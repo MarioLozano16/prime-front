@@ -100,7 +100,7 @@ function Agente({ children }: { children: ReactNode }) {
 function Conexiones() {
   const de = useDatos<Integraciones>("/integraciones");
   return (
-    <Datos de={de}>{({ whatsapp: w, openai: o }) => {
+    <Datos de={de}>{({ whatsapp: w, openai: o, c21 }) => {
       const completo = w.listo && !w.faltan.length;
       return (
         <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -114,6 +114,10 @@ function Conexiones() {
               <Faltan xs={o.faltan} />
             </>}
           </Tarjeta>
+          {c21 && <Tarjeta titulo="21Online" accion={<Etiqueta tono={c21.listo ? "bien" : "alerta"}>{c21.listo ? "Configurado" : "Sin conectar"}</Etiqueta>}>
+            {c21.ultima ? <p>Inventario actualizado: {cuando(c21.ultima.cuando)}, {c21.ultima.fuente === "EXCEL" ? "con el Excel" : "por la API oficial"}.</p> : <p>Todavía no se importa el inventario.</p>}
+            {!c21.listo && <><p className="my-3">Mientras tanto se actualiza a mano, en Propiedades › Importar de 21Online. Para que sea automático falta:</p><Variables xs={c21.faltan} /></>}
+          </Tarjeta>}
         </div>
       );
     }}</Datos>

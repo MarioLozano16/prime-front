@@ -77,7 +77,7 @@ const HERRAMIENTAS: Record<string, string> = {
   buscar_propiedades: "Buscó propiedades", consultar_propiedad: "Revisó una propiedad", consultar_cliente: "Revisó los datos del cliente", crear_lead: "Registró al cliente",
   actualizar_lead: "Actualizó la ficha", consultar_historial: "Leyó el historial", calificar_lead: "Calificó al cliente", consultar_asesores_disponibles: "Revisó qué asesores están disponibles",
   ejecutar_reparto: "Pidió el reparto", consultar_asignacion: "Revisó con quién está el cliente", solicitar_reasignacion: "Pidió cambiar de asesor", registrar_seguimiento: "Programó un seguimiento",
-  solicitar_visita: "Pidió una visita", transferir_a_humano: "Pasó la conversación a una persona", notificar_direccion: "Avisó a dirección", generar_resumen: "Escribió el resumen", registrar_baja: "Registró que ya no quiere mensajes",
+  consultar_horarios_visita: "Revisó horarios de visita", solicitar_visita: "Pidió una visita", transferir_a_humano: "Pasó la conversación a una persona", notificar_direccion: "Avisó a dirección", generar_resumen: "Escribió el resumen", registrar_baja: "Registró que ya no quiere mensajes",
 };
 /** costoUsd → «Costo usd». Para claves que manda el servidor y aquí no tienen nombre propio. */
 export const legible = (k: string) => {

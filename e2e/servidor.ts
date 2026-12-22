@@ -56,7 +56,7 @@ export async function montar(page: Page, x: Partial<Mundo> = {}) {
     "/citas": () => w.citas, "/resumen": () => w.resumen, "/inteligencia": () => w.inteligencia, "/inteligencia/actividad": () => w.inteligencia.actividad,
     "/agente/estado": () => w.estado, "/pruebas": () => w.pruebas, "/reportes": () => w.reportes,
     "/ajustes": () => [{ clave: "ia_tope_dia_usd", valor: "5", nota: "Gasto máximo de IA al día, en dólares" }, { clave: "bot_activo", valor: w.bot ? "si" : "no", nota: "El bot contesta a los clientes: si o no" }, { clave: "saludo", valor: w.saludo, nota: "Saludo" }, { clave: "guardia_minutos", valor: "10", nota: "Minutos de la guardia" }],
-    "/integraciones": () => ({ whatsapp: { listo: false, faltan: ["WHATSAPP_ACCESS_TOKEN", "META_APP_SECRET"], soloNumeros: 0 }, openai: { listo: false, faltan: ["OPENAI_API_KEY"] } }),
+    "/integraciones": () => ({ whatsapp: { listo: false, faltan: ["WHATSAPP_ACCESS_TOKEN", "META_APP_SECRET"], soloNumeros: 0 }, openai: { listo: false, faltan: ["OPENAI_API_KEY"] }, c21: { listo: false, faltan: ["C21_API_KEY"], ultima: { fuente: "EXCEL", cuando: new Date().toISOString(), resultado: "" } } }),
     "/prompts": () => [{ id: 1, clave: "AGENTE", version: 1, contenido: "Lees un mensaje.", publicado: true, autor: "sistema", en: T0 }],
     "/usuarios": () => [{ id: 1, correo: "qa@example.com", nombre: "Persona QA", rol: "ADMIN", asesorId: null, activo: true, debeCambiar: false, bloqueadoHasta: null }],
     "/auditoria": () => [{ id: 1, quien: "Persona QA", accion: "PRIMER_ADMIN", objeto: "usuario", detalle: "", en: T0 }],

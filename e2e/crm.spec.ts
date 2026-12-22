@@ -170,7 +170,7 @@ test("ajustes: lo que falta se nombra y encender el bot pide confirmación", asy
   await page.goto("/ajustes?ver=integraciones");
   await expect(page.getByText("META_APP_SECRET")).toBeVisible();
   await expect(page.getByText("OPENAI_API_KEY")).toBeVisible();
-  await expect(page.getByText("Sin conectar")).toHaveCount(2);
+  await expect(page.getByText("Sin conectar")).toHaveCount(3);
   w.bot = false;
   await page.getByRole("link", { name: "Agente, consumo y reparto" }).click();
   await page.getByRole("button", { name: "Reactivar agente" }).click();
