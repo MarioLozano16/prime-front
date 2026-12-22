@@ -17,17 +17,18 @@ const galleta = () => {
 };
 
 async function mandar(ruta: string, metodo: string, cuerpo?: unknown) {
+  const archivo = cuerpo instanceof FormData; // el navegador pone solo el Content-Type con su separador
   try {
     return await fetch(BASE + ruta, {
       method: metodo, credentials: "same-origin", cache: "no-store",
       headers: {
-        ...(cuerpo === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(cuerpo === undefined || archivo ? {} : { "Content-Type": "application/json" }),
         ...(metodo === "GET" ? {} : { "X-XSRF-TOKEN": galleta() }),
       },
-      body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+      body: cuerpo === undefined ? undefined : archivo ? cuerpo : JSON.stringify(cuerpo),
     });
   } catch {
-    throw new ErrorApi(0, "Sin conexión con el servidor. Revisa tu internet e intenta de nuevo.");
+    throw new ErrorApi(0, "Sin conexión con el servidor. Revise su internet e intente de nuevo.");
   }
 }
 
@@ -72,11 +73,11 @@ async function enTurno<T>(f: () => Promise<T>): Promise<T> {
 export const entrarDemo = (rol: Rol) => enTurno(() => api<Yo>("/auth/demo", "POST", { rol }));
 
 function porDefecto(estado: number) {
-  if (estado === 400) return "Revisa los datos: algo no es válido.";
-  if (estado === 401) return "Tu sesión terminó. Vuelve a entrar.";
-  if (estado === 403) return "No tienes permiso para hacer esto.";
+  if (estado === 400) return "Revise los datos: algo no es válido.";
+  if (estado === 401) return "Su sesión terminó. Vuelva a entrar.";
+  if (estado === 403) return "No tiene permiso para hacer esto.";
   if (estado === 404) return "No existe.";
-  return "El servidor no responde. Intenta de nuevo en un momento.";
+  return "El servidor no responde. Intente de nuevo en un momento.";
 }
 
 export async function api<T = void>(ruta: string, metodo = "GET", cuerpo?: unknown): Promise<T> {

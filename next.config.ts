@@ -11,7 +11,7 @@ export default function config(fase: string): NextConfig {
     // Next pone sus datos de arranque en scripts dentro de la página; por eso hace falta 'unsafe-inline'.
     `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data:",
+    "img-src 'self' data: https:", // las fotos de propiedades viven en el sitio que indique la oficina
     "font-src 'self'",
     `connect-src 'self' ${ws}`.trim(),
     "object-src 'none'",
@@ -25,9 +25,12 @@ export default function config(fase: string): NextConfig {
     turbopack: { rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },
     // Se resuelven al compilar: si cambia JLPRIME_API_URL hay que volver a desplegar.
     rewrites: async () => {
-      if (!/^https?:\/\/[^/]+$/.test(api)) throw new Error("Falta JLPRIME_API_URL: pon la dirección del servidor, sin ruta (ejemplo: https://api.ejemplo.com), y vuelve a compilar.");
+      if (!/^https?:\/\/[^/]+$/.test(api)) throw new Error("Falta JLPRIME_API_URL: ponga la dirección del servidor, sin ruta (ejemplo: https://api.ejemplo.com), y vuelva a compilar.");
       return [{ source: "/api/v1/:path*", destination: `${api}/api/v1/:path*` }];
     },
+    // Direcciones de antes, para no romper marcadores ni avisos ya enviados.
+    redirects: async () => Object.entries({ "/embudo": "/clientes", "/guardias": "/asesores?ver=guardias", "/reparto": "/asesores?ver=reparto", "/pruebas": "/inteligencia/agente" })
+      .map(([source, destination]) => ({ source, destination, permanent: false })),
     headers: async () => [
       {
         source: "/:path*",

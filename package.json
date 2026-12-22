@@ -10,6 +10,7 @@
     "lint": "eslint",
     "typecheck": "JLPRIME_API_URL=http://api.invalid next typegen && tsc --noEmit",
     "test": "vitest run",
+    "verificar": "npm run lint && npm run typecheck && npm test && npm run build",
     "e2e": "playwright test"
   },
   "dependencies": {

@@ -2,63 +2,124 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { Marcas } from "@/componentes/Marcas";
+import { Dinero } from "@/componentes/Cliente";
+import { Icono } from "@/componentes/Icono";
+import { hayMarcas, Marcas } from "@/componentes/Marcas";
 import { useYo } from "@/componentes/Sesion";
-import { Area, Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Formulario, Lista, Pagina, Vacio, valor } from "@/componentes/ui";
+import { Area, Avatar, Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Formulario, Lista, valor } from "@/componentes/ui";
 import { api } from "@/lib/api";
-import { filtrar } from "@/lib/filtros";
-import { CANALES, ETAPAS, hace, nombre, REPARTO, telefono, TIPOS } from "@/lib/formato";
+import { actividad, cerrado, COLUMNAS, enEtapa, FUERA, grupo, GRUPOS, recientes } from "@/lib/embudo";
+import { filtrar, SIN_FILTRO, type Filtro } from "@/lib/filtros";
+import { CANALES, ETAPAS, interes, momento, nombre, OPERACION, REPARTO, TIPOS } from "@/lib/formato";
 import { manda } from "@/lib/permisos";
 import type { Fila } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 
-export default function Pagina_() { return <Suspense><Clientes /></Suspense>; }
+export default function Pagina_() { return <Suspense><Prospectos /></Suspense>; }
 
-function Clientes() {
-  const yo = useYo(), inicial = useSearchParams().get("etapa") ?? "";
-  const de = useDatos<Fila[]>("/leads");
-  const [q, setQ] = useState(""), [etapa, setEtapa] = useState(inicial), [asesor, setAsesor] = useState(""), [reparto, setReparto] = useState("");
-  const [limite, setLimite] = useState(60), [nuevo, setNuevo] = useState(false);
+function Prospectos() {
+  const yo = useYo(), url = useSearchParams(), ir = useRouter(), de = useDatos<Fila[]>("/leads");
+  const lista = url.get("vista") === "lista", etapa = url.get("etapa") ?? "", nuevo = url.get("nuevo") === "1" && manda(yo);
+  const [f, setF] = useState<Omit<Filtro, "etapa">>(SIN_FILTRO), pon = (k: string) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
+  // Vista y etapa viven en la dirección: se pueden compartir y sobreviven al botón de regresar.
+  const mover = (c: Record<string, string>) => { const p = new URLSearchParams(url); for (const [k, v] of Object.entries(c)) if (v) p.set(k, v); else p.delete(k); ir.replace(`/clientes${p.size ? `?${p}` : ""}`, { scroll: false }); };
+  const todos = de.datos ?? [], base = filtrar(todos, { ...f, etapa: "" }), xs = recientes(base.filter((l) => enEtapa(l, etapa)));
+  const asesores = [...new Map(todos.filter((l) => l.asesorId).map((l) => [String(l.asesorId), l.asesor ?? ""])).entries()].sort((a, b) => a[1].localeCompare(b[1], "es"));
+  const hay = !!(f.q || f.asesor || f.tipo || f.reparto || etapa), limpiar = () => { setF(SIN_FILTRO); mover({ etapa: "" }); };
+  const pestana = (id: string, t: string) => <button key={id} type="button" aria-pressed={etapa === id} onClick={() => mover({ etapa: id })}>{t} <span>{base.filter((l) => enEtapa(l, id)).length}</span></button>;
+  const exacta = etapa in ETAPAS && !GRUPOS.some((g) => g.id === etapa); // llegó un enlace a una etapa que comparte columna
   return (
-    <Pagina titulo="Clientes" accion={manda(yo) && <Boton tono="oro" onClick={() => setNuevo(true)}>Agregar cliente</Boton>}>
-      <Datos de={de}>{(todos) => {
-        const asesores = [...new Map(todos.filter((l) => l.asesorId).map((l) => [String(l.asesorId), l.asesor ?? ""])).entries()].sort((a, b) => a[1].localeCompare(b[1], "es"));
-        const xs = filtrar(todos, { q, etapa, asesor, reparto });
-        return <>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
-            <Entrada className="col-span-2 lg:col-span-1" type="search" aria-label="Buscar por nombre, teléfono o propiedad" placeholder="Nombre, teléfono o propiedad" value={q} onChange={(e) => setQ(e.target.value)} />
-            <Lista aria-label="Etapa" vacia="Todas las etapas" opciones={ETAPAS} value={etapa} onChange={(e) => setEtapa(e.target.value)} />
-            <Lista aria-label="Reparto" vacia="Todo el reparto" opciones={REPARTO} value={reparto} onChange={(e) => setReparto(e.target.value)} />
-            {yo.rol !== "ASESOR" && <Lista aria-label="Asesor" className="col-span-2 lg:col-span-1" vacia="Todos los asesores" opciones={[["ninguno", "Sin asesor"], ...asesores]} value={asesor} onChange={(e) => setAsesor(e.target.value)} />}
+    <div className="pr-shell">
+      <div className="pr-between pr-mainhead">
+        <div><div className="eyebrow">Operación comercial</div><h1>Prospectos</h1></div>
+        <div className="row flex-wrap">
+          <div className="pr-view" role="group" aria-label="Vista de prospectos">
+            <button type="button" aria-pressed={!lista} onClick={() => mover({ vista: "" })}><Icono n="columns-3" />Tablero</button>
+            <button type="button" aria-pressed={lista} onClick={() => mover({ vista: "lista" })}><Icono n="rows-3" />Lista</button>
           </div>
-          <p role="status" className="text-suave">{xs.length} {xs.length === 1 ? "cliente" : "clientes"}{todos.length >= 500 && ". Solo se revisan los 500 más recientes"}</p>
-          {xs.length ? (
-            <ul className="overflow-hidden rounded-[20px] bg-tarjeta">
-              {xs.slice(0, limite).map((l) => (
-                <li key={l.id} className="border-b border-linea last:border-0">
-                  <Link href={`/clientes/${l.id}`} className="grid gap-x-4 gap-y-1 px-4 py-3 hover:bg-alta sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_minmax(0,1fr)] sm:items-center">
-                    <span className="min-w-0"><b className="block break-words">{l.cliente}</b><span className="text-[15px] text-suave">{telefono(l.telefono)} · {hace(l.llegoEn)}</span></span>
-                    <span className="min-w-0 text-[15px] text-suave"><span className="block break-words">{l.propiedad ?? "Sin propiedad"}</span>{l.asesor ?? "Sin asesor"}</span>
-                    <span className="flex flex-wrap gap-1.5 sm:justify-end"><Marcas l={l} /><Etiqueta>{ETAPAS[l.etapa]}</Etiqueta>{l.reparto !== "ATENDIDO" && !["GANADO", "PERDIDO"].includes(l.etapa) && <Etiqueta tono="oro">{REPARTO[l.reparto]}</Etiqueta>}{l.detenido && <Etiqueta tono="alerta">Detenido</Etiqueta>}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : <Vacio>{todos.length ? "Nadie coincide con esa búsqueda." : "Todavía no hay clientes. Aparecerán aquí cuando escriban o cuando los agregues."}</Vacio>}
-          {xs.length > limite && <Boton onClick={() => setLimite(limite + 60)}>Mostrar más</Boton>}
-        </>;
-      }}</Datos>
-      {nuevo && <Nuevo alCerrar={() => setNuevo(false)} />}
-    </Pagina>
+          {manda(yo) && <Boton tono="principal" onClick={() => mover({ nuevo: "1" })}><Icono n="user-round-plus" t={17} />Agregar prospecto</Boton>}
+        </div>
+      </div>
+      <div className="pr-tools">
+        <label className="pr-search"><Icono n="search" /><input type="search" aria-label="Buscar por nombre, teléfono, zona o propiedad" placeholder="Nombre, teléfono o zona" value={f.q} onChange={pon("q")} /></label>
+        {yo.rol !== "ASESOR" && <label className="pr-filter"><Icono n="users-round" /><Lista className="" aria-label="Asesor" vacia="Todos los asesores" opciones={[["ninguno", "Sin asignar"], ...asesores]} value={f.asesor} onChange={pon("asesor")} /><Icono n="chevron-down" /></label>}
+        <label className="pr-filter"><Icono n="house" /><Lista className="" aria-label="Operación" vacia="Operación" opciones={OPERACION} value={f.tipo} onChange={pon("tipo")} /><Icono n="chevron-down" /></label>
+        <label className="pr-filter"><Icono n="history" /><Lista className="" aria-label="Reparto" vacia="Reparto" opciones={REPARTO} value={f.reparto} onChange={pon("reparto")} /><Icono n="chevron-down" /></label>
+        {hay && <button type="button" className="pr-clear" onClick={limpiar}>Limpiar</button>}
+        <span className="pr-count" role="status">{xs.length} de {todos.length} prospectos</span>
+      </div>
+      <Datos de={de}>{() => <>
+        <div className="pr-tabs" role="group" aria-label="Etapa">
+          {pestana("", "Todos")}{COLUMNAS.map((c) => pestana(c.id, c.nombre))}{FUERA.map((c) => pestana(c.id, c.nombre))}{exacta && pestana(etapa, ETAPAS[etapa])}
+        </div>
+        {todos.length >= 500 && <p className="muted mb-4 text-sm">Se muestran los 500 prospectos más recientes.</p>}
+        {!xs.length ? <div className="pr-empty">{todos.length ? <>No encontramos prospectos con esos filtros. <button type="button" className="pr-clear" onClick={limpiar}>Ver todos</button></> : "Todavía no hay prospectos. Aparecerán aquí cuando escriban o cuando los agregue."}</div>
+          : lista ? <Renglones xs={xs} /> : <Columnas xs={xs} etapa={etapa} />}
+      </>}</Datos>
+      {nuevo && <Nuevo alCerrar={() => mover({ nuevo: "" })} />}
+    </div>
   );
 }
+
+const Asesor = ({ l }: { l: Fila }) => (l.asesor ? <span className="pr-agent"><Avatar de={l.asesor} id={3} className="pr-avatar" tono="pr-tone" />{l.asesor}</span> : <span className="pr-agent pr-open"><Icono n="user-round-plus" />Sin asignar</span>);
+function Senas({ l, exacta }: { l: Fila; exacta?: boolean }) {
+  const yo = useYo(), espera = l.reparto !== "ATENDIDO" && !cerrado(l), varias = exacta && grupo(l.etapa).etapas.length > 1;
+  if (!varias && !espera && !hayMarcas(l, yo.demo)) return null;
+  return <span className="pr-tags flex">{varias && <Etiqueta>{ETAPAS[l.etapa]}</Etiqueta>}{espera && <Etiqueta tono="aviso">{REPARTO[l.reparto]}</Etiqueta>}<Marcas l={l} /></span>;
+}
+
+const TOPE = 40;
+function Columnas({ xs, etapa }: { xs: Fila[]; etapa: string }) {
+  const cols = etapa ? GRUPOS.filter((g) => g.id === etapa || g.etapas.some((e) => e === etapa)) : COLUMNAS;
+  return (
+    <div className={`pr-board ${etapa ? "pr-focus" : ""}`} tabIndex={0} role="region" aria-label="Tablero por etapa">
+      {cols.map((c) => {
+        const suyos = xs.filter((l) => c.etapas.includes(l.etapa));
+        return (
+          <section key={c.id} className="pr-track" aria-label={c.nombre} style={{ "--pr-key": c.color } as React.CSSProperties}>
+            <div className="pr-trackhead"><h2>{c.nombre}</h2><span>{suyos.length}</span></div>
+            {suyos.slice(0, TOPE).map((l) => (
+              <Link key={l.id} href={`/clientes/${l.id}`} className="pr-card">
+                <span className="pr-name"><Avatar de={l.cliente} id={l.id} className="pr-avatar" tono="pr-tone" /><span>{l.cliente}</span><Icono n="chevron-right" /></span>
+                <span className="pr-caption"><Icono n="map-pin" /> {interes(l)}</span>
+                <span className="pr-amount"><Dinero n={l.presupuesto} /></span>
+                <Senas l={l} exacta />
+                <span className="pr-cardfoot"><Asesor l={l} /><time dateTime={actividad(l)}>{momento(actividad(l))}</time></span>
+              </Link>
+            ))}
+            {!suyos.length && <div className="pr-empty">Sin prospectos</div>}
+            {suyos.length > TOPE && <Link className="enlace px-2" href={`/clientes?vista=lista&etapa=${c.id}`}>Ver los {suyos.length}</Link>}
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+function Renglones({ xs }: { xs: Fila[] }) {
+  const [limite, setLimite] = useState(60);
+  return <>
+    <div className="panel pr-sheet">
+      <div className="pr-trow pr-thead" aria-hidden="true"><span>Prospecto</span><span>Interés</span><span>Presupuesto</span><span>Etapa</span><span>Asesor</span><span>Último mensaje</span></div>
+      {xs.slice(0, limite).map((l) => (
+        <Link key={l.id} href={`/clientes/${l.id}`} className="pr-trow">
+          <span className="pr-name"><Avatar de={l.cliente} id={l.id} className="pr-avatar" tono="pr-tone" /><span className="min-w-0">{l.cliente}<Senas l={l} /></span></span>
+          <span className="pr-location">{interes(l)}</span><span className="pr-estimate"><Dinero n={l.presupuesto} /></span>
+          <span className="pr-status"><i style={{ background: grupo(l.etapa).color }} />{ETAPAS[l.etapa]}</span><Asesor l={l} /><time dateTime={actividad(l)}>{momento(actividad(l))}</time><Icono n="chevron-right" />
+        </Link>
+      ))}
+    </div>
+    {xs.length > limite && <Boton className="mt-4" onClick={() => setLimite(limite + 60)}>Mostrar más</Boton>}
+  </>;
+}
+
 function Nuevo({ alCerrar }: { alCerrar: () => void }) {
   const ir = useRouter();
   const sin = (m: Record<string, string>, k: string) => Object.entries(m).filter(([x]) => x !== k);
   return (
-    <Dialogo titulo="Agregar cliente" alCerrar={alCerrar}>
-      <Formulario boton="Agregar" alEnviar={async (f) => {
-        if (!valor(f, "telefono") && !valor(f, "correo")) throw new Error("Escribe un teléfono o un correo");
+    <Dialogo titulo="Agregar prospecto" alCerrar={alCerrar}>
+      <Formulario boton="Agregar" listo="Prospecto registrado" alEnviar={async (f) => {
+        if (!valor(f, "telefono") && !valor(f, "correo")) throw new Error("Escriba un teléfono o un correo");
         const x = Object.fromEntries(["nombre", "telefono", "correo", "canal", "tipo", "clave", "texto"].map((k) => [k, valor(f, k)]));
         const { id } = await api<{ id: number }>("/leads", "POST", x);
         ir.push(`/clientes/${id}`);
@@ -67,7 +128,7 @@ function Nuevo({ alCerrar }: { alCerrar: () => void }) {
         <Campo etiqueta="Teléfono" ayuda="10 dígitos. Si ya existe, se abre su mismo expediente."><Entrada name="telefono" type="tel" maxLength={30} /></Campo>
         <Campo etiqueta="Correo"><Entrada name="correo" type="email" maxLength={200} /></Campo>
         <div className="grid grid-cols-2 gap-3">
-          <Campo etiqueta="¿Por dónde llegó?"><Lista name="canal" required vacia="Elige…" opciones={sin(CANALES, "WHATSAPP")} /></Campo>
+          <Campo etiqueta="¿Por dónde llegó?"><Lista name="canal" required vacia="Elija…" opciones={sin(CANALES, "WHATSAPP")} /></Campo>
           <Campo etiqueta="Busca"><Lista name="tipo" vacia={nombre(TIPOS, "SIN_TIPO")} opciones={sin(TIPOS, "SIN_TIPO")} /></Campo>
         </div>
         <Campo etiqueta="Clave de la propiedad" ayuda="Si preguntó por una del inventario."><Entrada name="clave" maxLength={40} /></Campo>

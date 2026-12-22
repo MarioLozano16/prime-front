@@ -21,7 +21,7 @@ En el servidor, `JLPRIME_ALLOWED_ORIGINS` debe incluir el dominio exacto de este
 ## Comprobar
 
 ```
-npm run typecheck && npm run lint && npm test
+npm run verificar                 # lint, tipos, unitarias y compilación; se detiene en el primer error
 npx playwright install chromium   # solo la primera vez
 npm run e2e                       # compila y prueba con la API interceptada
 ```
@@ -29,7 +29,10 @@ npm run e2e                       # compila y prueba con la API interceptada
 ## Dónde está cada cosa
 
 - `app/`: una carpeta por pantalla. `componentes/`: lo que se comparte.
-- `app/pruebas/`: conversación simulada con el agente de IA. `componentes/Agente.tsx`: qué hizo la IA con un cliente.
+- Rutas: `/` inicio, `/bandeja` conversaciones, `/clientes` prospectos (tablero y lista), `/agenda`, `/propiedades`, `/asesores` equipo (carga, guardias y reparto), `/inteligencia` centro y `/inteligencia/agente` configuración y simulador. `/embudo`, `/guardias`, `/reparto` y `/pruebas` redirigen.
+- `app/salvia/`: estilos del diseño Salvia, uno por pantalla; lo propio va en `ajustes.css`. El tema se guarda en el navegador y empieza en claro.
+- `componentes/Inventario.tsx`: importación del Excel de 21Online. El archivo solo viaja al servidor: no lo suba al repositorio, que es público.
+- `componentes/Agente.tsx`: qué hizo la IA con un cliente.
 - `lib/api.ts`: CSRF y refresco de sesión. `lib/vivo.ts`: avisos en vivo y sondeo. `lib/permisos.ts`: qué ve cada rol. `lib/csv.ts`: importación.
 
-La letra es Carlito (licencia en `app/fuentes/`).
+La letra es Hanken Grotesk (`app/fuentes/OFL-Hanken.txt`) y los iconos son de Lucide (`public/LICENCIA-Lucide.txt`).

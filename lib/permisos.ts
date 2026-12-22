@@ -15,24 +15,31 @@ const esSuyo = (u: Yo, l: Turno) => opera(u) && u.asesorId !== null && u.asesorI
 export const puedeAceptar = (u: Yo, l: Turno) => esSuyo(u, l) && l.reparto === "AVISADO";
 export const puedeSoltar = (u: Yo, l: Turno) => esSuyo(u, l) && ["AVISADO", "ACEPTADO"].includes(l.reparto);
 
-export const SECCIONES: { ruta: string; nombre: string; ve?: (u: Quien) => boolean }[] = [
-  { ruta: "/", nombre: "Hoy" },
-  { ruta: "/bandeja", nombre: "Bandeja" },
-  { ruta: "/clientes", nombre: "Clientes" },
-  { ruta: "/agenda", nombre: "Agenda" },
-  { ruta: "/embudo", nombre: "Embudo" },
-  { ruta: "/reparto", nombre: "Reparto" },
-  { ruta: "/asesores", nombre: "Asesores" },
-  { ruta: "/guardias", nombre: "Guardias" },
-  { ruta: "/propiedades", nombre: "Propiedades" },
-  { ruta: "/reportes", nombre: "Reportes", ve: dirige },
-  { ruta: "/pruebas", nombre: "Probar al agente", ve: dirige },
-  { ruta: "/ajustes", nombre: "Ajustes" },
+type Seccion = { ruta: string; nombre: string; icono: string; ve?: (u: Quien) => boolean };
+export const SECCIONES: Seccion[] = [
+  { ruta: "/", nombre: "Inicio", icono: "layout-dashboard" },
+  { ruta: "/bandeja", nombre: "Conversaciones", icono: "message-circle-more" },
+  { ruta: "/clientes", nombre: "Prospectos", icono: "contact-round" },
+  { ruta: "/agenda", nombre: "Agenda", icono: "calendar-days" },
+  { ruta: "/propiedades", nombre: "Propiedades", icono: "house" },
+  { ruta: "/asesores", nombre: "Equipo", icono: "users-round" },
+  { ruta: "/inteligencia", nombre: "Inteligencia", icono: "sparkles", ve: dirige },
 ];
-export const puedeVer = (ruta: string, u: Quien) => SECCIONES.every((s) => !s.ve || s.ve(u) || !ruta.startsWith(s.ruta));
+/** Lo de administración: se llega desde el menú de las iniciales. */
+export const ADMINISTRACION: Seccion[] = [
+  { ruta: "/inteligencia/agente", nombre: "Configurar y probar al agente", icono: "sliders-horizontal", ve: dirige },
+  { ruta: "/reportes", nombre: "Reportes", icono: "file-text", ve: dirige },
+  { ruta: "/ajustes?ver=reglas", nombre: "Agente, consumo y reparto", icono: "settings-2", ve: manda },
+  { ruta: "/ajustes?ver=prompts", nombre: "Instrucciones de la IA", icono: "notebook-pen", ve: dirige },
+  { ruta: "/ajustes?ver=integraciones", nombre: "Integraciones", icono: "key-round", ve: manda },
+  { ruta: "/ajustes?ver=usuarios", nombre: "Usuarios", icono: "user-round-cog", ve: administra },
+  { ruta: "/ajustes?ver=auditoria", nombre: "Auditoría", icono: "history", ve: dirige },
+  { ruta: "/ajustes", nombre: "Mi cuenta", icono: "user-round" },
+];
+export const puedeVer = (ruta: string, u: Quien) => dirige(u) || !["/inteligencia", "/reportes"].some((r) => ruta.startsWith(r));
 export const AJUSTES: { id: string; nombre: string; ve: (u: Quien) => boolean }[] = [
   { id: "cuenta", nombre: "Mi cuenta", ve: () => true },
-  { id: "reglas", nombre: "Bot y reparto", ve: manda },
+  { id: "reglas", nombre: "Agente, consumo y reparto", ve: manda },
   { id: "integraciones", nombre: "Integraciones", ve: manda },
   { id: "prompts", nombre: "Instrucciones de la IA", ve: dirige },
   { id: "usuarios", nombre: "Usuarios", ve: administra },

@@ -48,7 +48,7 @@ describe("CSRF", () => {
     expect(s.pedidos).toEqual(["PUT /x", "GET /auth/inicio", "PUT /x"]);
   });
   it("un 403 por permisos no se repite sin fin y se explica en español", async () => {
-    await expect(m.api("/ajeno", "POST")).rejects.toThrow("No tienes permiso para hacer esto.");
+    await expect(m.api("/ajeno", "POST")).rejects.toThrow("No tiene permiso para hacer esto.");
     expect(s.pedidos.filter((p) => p === "POST /ajeno")).toHaveLength(2);
   });
 });

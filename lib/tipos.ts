@@ -11,6 +11,7 @@ export type Fila = {
   propiedad: string | null; zona: string | null; presupuesto: number | null; formaPago: string | null; plazo: string | null;
   llegoEn: string; relojEn: string | null; quedan: number | null; atendidoEn: string | null; baja: boolean; botPausado: boolean; version: number;
   prueba: boolean; temperatura: Temperatura | null;
+  ultimoTexto: string | null; ultimoEn: string | null; ultimoAutor: "CLIENTE" | "BOT" | "PERSONA" | null; sinResponder: number; propiedadId: number | null;
 };
 export type Mensaje = { id: number; autor: "CLIENTE" | "BOT" | "PERSONA"; quien: string | null; canal: string; texto: string; en: string; estado: string | null; error: string | null };
 export type Evento = { id: number; leadId: number; asesorId: number | null; tipo: string; detalle: string; autor: string; en: string };
@@ -32,9 +33,28 @@ export type Guardia = { id: number; asesorId: number; fecha: string; inicio: str
 export type PropiedadDatos = {
   clave: string; titulo: string; operacion: string; tipo: string; zona: string; precio: number; estado: string;
   caracteristicas: string; fichaUrl: string; captadorId: number | null;
+  recamaras: number | null; banos: number | null; superficieM2: number | null; fotoUrl: string | null;
 };
-export type Propiedad = Omit<PropiedadDatos, "fichaUrl"> & { id: number; moneda: string; fichaUrl: string | null; actualizadaEn: string };
+export type Propiedad = Omit<PropiedadDatos, "fichaUrl"> & { id: number; moneda: string; fichaUrl: string | null; actualizadaEn: string; origenId?: string | null };
+export type AccionInventario = "NUEVA" | "CAMBIA" | "IGUAL" | "OMITIDA" | "ERROR";
+export type RenglonInventario = { fila: number; id: string; clave: string; titulo: string; accion: AccionInventario; motivo: string | null; cambios: { campo: string; antes: string; despues: string }[] };
+export type Inventario = { total: number; cuenta: Record<AccionInventario, number>; avisos: number; asesoresSinAlta?: string[]; huella: string; filas: RenglonInventario[] };
 
+type Cuenta = { total: number; anterior: number; serie: number[] };
+export type Resumen = { desde: string; hasta: string; zona: string; nuevos: Cuenta; contactados: Cuenta; visitas: Cuenta; cierres: Cuenta; dias: { fecha: string; actual: number; anterior: number }[] };
+export type Actividad = {
+  id: number; en: string; herramienta: string; titulo: string; ok: boolean; resultado: string; criterio: string | null; modelo: string | null; duracionMs: number | null;
+  tokensEntrada: number | null; tokensSalida: number | null; costoUsd: number | null; leadId: number | null; cliente: string | null; motivoModelo?: string | null;
+};
+export type Limite = "OK" | "CERCA" | "ALCANZADO";
+export type Inteligencia = {
+  agente: { estado: "ACTIVO" | "PAUSA" | "DESCONECTADO" | "SIN_CREDENCIALES"; detalle: string | null; modelo: string | null; conversaciones: number; enVisita: number; sinAsesor: number };
+  consumo: { desde: string; hasta: string; moneda: string; total: number; hoy: number; topeDia: number; limite: Limite; topeMes?: number | null; limiteMes?: Limite | null; porModelo: { modelo: string; costo: number; tokensEntrada: number; tokensSalida: number; llamadas: number }[] };
+  actividad: Actividad[];
+};
+export type Tema = "ATENCION" | "VISITAS" | "SIN_ASESOR" | "CONSUMO";
+export type Propuesta = { id: number; titulo: string; resumen: string; venceEn: string };
+export type Consulta = { propuesta?: Propuesta | null; texto: string; origen: "SISTEMA" | "IA"; modelo: string | null; registros: { tipo: "LEAD" | "CITA"; id: number; leadId: number | null; titulo: string; detalle: string }[] };
 export type Integraciones = { whatsapp: { listo: boolean; faltan: string[]; soloNumeros: number }; openai: { listo: boolean; faltan: string[] } };
 export type Ajuste = { clave: string; valor: string; nota: string };
 export type Prompt = { id: number; clave: string; version: number; contenido: string; publicado: boolean; autor: string; en: string };
@@ -45,7 +65,7 @@ export type AgenteEstado = {
 export type Accion = { id: number; herramienta: string; argumentos: Record<string, unknown> | null; resultado: string | null; ok: boolean; en: string };
 export type TurnoIa = {
   id: number; estado: "PENDIENTE" | "HECHO" | "RESPALDO" | "OMITIDO"; modelo: string | null; costoUsd: number | null; tokensEntrada: number | null; tokensSalida: number | null;
-  error: string | null; creadoEn: string; terminadoEn: string | null; acciones: Accion[];
+  error: string | null; creadoEn: string; terminadoEn: string | null; motivoModelo?: string | null; acciones: Accion[];
 };
 export type Seguimiento = { id: number; paraEl: string; nota: string; estado: "PENDIENTE" | "HECHO"; autor: string };
 export type AgenteLead = { resumen: string | null; temperatura: Temperatura | null; turnos: TurnoIa[]; seguimientos: Seguimiento[] };

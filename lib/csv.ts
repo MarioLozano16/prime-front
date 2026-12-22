@@ -34,7 +34,7 @@ export function leerCsv(texto: string): { linea: number; celdas: string[] }[] {
   return filas;
 }
 
-export const COLUMNAS = ["clave", "titulo", "operacion", "tipo", "zona", "precio", "estado", "caracteristicas", "ficha", "captador"];
+export const COLUMNAS = ["clave", "titulo", "operacion", "tipo", "zona", "precio", "estado", "caracteristicas", "ficha", "captador", "recamaras", "banos", "superficie", "foto"];
 const OBLIGATORIAS = COLUMNAS.slice(0, 7);
 export type Renglon = { linea: number; clave: string; titulo: string; errores: string[]; datos: PropiedadDatos | null };
 
@@ -46,7 +46,7 @@ export function revisar(texto: string, asesores: { id: number; nombre: string }[
   const faltan = OBLIGATORIAS.filter((c) => !nombres.includes(c));
   if (faltan.length) throw new Error("Faltan columnas: " + faltan.join(", "));
   if (!filas.length) throw new Error("El archivo no tiene propiedades");
-  if (filas.length > 1000) throw new Error("Son más de 1,000 propiedades: divide el archivo");
+  if (filas.length > 1000) throw new Error("Son más de 1,000 propiedades: divida el archivo");
 
   const vistas = new Map<string, number>();
   return filas.map(({ linea, celdas }) => {
@@ -73,12 +73,22 @@ export function revisar(texto: string, asesores: { id: number; nombre: string }[
     if (nombres.includes("moneda") && !["", "MXN"].includes(v("moneda").toUpperCase())) errores.push("solo se aceptan precios en MXN");
     const caracteristicas = texto("caracteristicas", 600, false), fichaUrl = texto("ficha", 500, false);
     if (fichaUrl && !/^https:\/\/.+/.test(fichaUrl)) errores.push("la ficha debe empezar con https://");
+    const medida = (c: string, ok: (n: number) => boolean) => {
+      const x = v(c);
+      if (!x) return null;
+      const n = /^\d+(\.\d+)?$/.test(x) ? Number(x) : NaN;
+      if (!ok(n)) errores.push(`${c} no válido`);
+      return n;
+    };
+    const recamaras = medida("recamaras", (n) => Number.isInteger(n) && n <= 99), banos = medida("banos", (n) => Number.isInteger(n * 2) && n <= 99), superficieM2 = medida("superficie", (n) => n > 0 && n < 1e7);
+    const fotoUrl = texto("foto", 500, false) || null;
+    if (fotoUrl && !/^https:\/\/.+/.test(fotoUrl)) errores.push("la foto debe empezar con https://");
     const quien = plano(v("captador"));
     const iguales = quien ? asesores.filter((a) => plano(a.nombre) === quien) : [];
     if (quien && iguales.length !== 1) errores.push(iguales.length ? "hay varios asesores con ese nombre" : "ese captador no está en Asesores");
     return {
       linea, clave, titulo, errores,
-      datos: errores.length ? null : { clave, titulo, operacion, tipo, zona, precio, estado, caracteristicas, fichaUrl, captadorId: iguales[0]?.id ?? null },
+      datos: errores.length ? null : { clave, titulo, operacion, tipo, zona, precio, estado, caracteristicas, fichaUrl, captadorId: iguales[0]?.id ?? null, recamaras, banos, superficieM2, fotoUrl },
     };
   });
 }

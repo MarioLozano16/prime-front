@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { decodificar, leerCsv, revisar } from "../lib/csv";
+import { COLUMNAS, enEtapa, enReparto, FUERA, GRUPOS, siguiente } from "../lib/embudo";
 import { filtrar } from "../lib/filtros";
-import { cuando, dia, envio, estadoAgente, hace, herramienta, hora, legible, lunes, masDias, queda } from "../lib/formato";
+import { cambio, curva, marcas } from "../lib/grafica";
+import { cuando, dia, envio, estadoAgente, hace, herramienta, hora, iniciales, legible, lunes, masDias, momento, queda, rango, ETAPAS } from "../lib/formato";
 import { AJUSTES, administra, captura, configura, dirige, manda, opera, puedeAceptar, puedeSoltar, puedeVer } from "../lib/permisos";
 import type { Fila, Rol, Yo } from "../lib/tipos";
 import { espera } from "../lib/vivo";
@@ -20,9 +22,9 @@ describe("permisos", () => {
     expect([configura(yo("ADMIN", null, true)), captura(yo("OFICINA", null, true))]).toEqual([false, false]);
     expect(puedeAceptar(yo("ASESOR", 7, true), { asesorId: 7, reparto: "AVISADO" })).toBe(true);
   });
-  it("pruebas y reportes son de dirección", () => {
-    expect(["/pruebas", "/reportes", "/clientes/1", "/"].map((r) => puedeVer(r, yo("OFICINA")))).toEqual([false, false, true, true]);
-    expect(puedeVer("/pruebas", yo("DIRECCION"))).toBe(true);
+  it("inteligencia y reportes son de dirección", () => {
+    expect(["/inteligencia/agente", "/reportes", "/clientes/1", "/"].map((r) => puedeVer(r, yo("OFICINA")))).toEqual([false, false, true, true]);
+    expect(puedeVer("/inteligencia", yo("DIRECCION"))).toBe(true);
   });
   it("solo el dueño del turno acepta o suelta", () => {
     expect(puedeAceptar(yo("ASESOR", 7), { asesorId: 7, reparto: "AVISADO" })).toBe(true);
@@ -76,7 +78,7 @@ it("el estado del agente dice quién contesta de verdad", () => {
 it("busca sin acentos, por teléfono y por propiedad", () => {
   const l = (x: Partial<Fila>) => ({ cliente: "", telefono: null, propiedad: null, etapa: "NUEVO", reparto: "PENDIENTE", asesorId: null, ...x }) as Fila;
   const xs = [l({ cliente: "José Núñez", telefono: "7771234567" }), l({ cliente: "Ana", propiedad: "C21-9 · Casa en Sumiya", asesorId: 3 })];
-  const f = (q: string, asesor = "") => filtrar(xs, { q, asesor, etapa: "", reparto: "" }).map((x) => x.cliente);
+  const f = (q: string, asesor = "") => filtrar(xs, { q, asesor, etapa: "", reparto: "", tipo: "" }).map((x) => x.cliente);
   expect(f("nunez")).toEqual(["José Núñez"]);
   expect(f("777 123")).toEqual(["José Núñez"]);
   expect(f("sumiya")).toEqual(["Ana"]);
@@ -84,7 +86,38 @@ it("busca sin acentos, por teléfono y por propiedad", () => {
   expect(f("", "3")).toEqual(["Ana"]);
 });
 
+describe("tablero de cinco columnas", () => {
+  const l = (x: Partial<Fila>) => ({ etapa: "NUEVO", reparto: "ATENDIDO", asesorId: 1, sinResponder: 0, quedan: null, llegoEn: "2026-12-22T10:00:00Z", ...x }) as Fila;
+  it("cada una de las nueve etapas cae en un solo grupo", () => {
+    expect(GRUPOS.flatMap((g) => g.etapas).sort()).toEqual(Object.keys(ETAPAS).sort());
+    expect([COLUMNAS.length, FUERA.map((f) => f.id)]).toEqual([5, ["PERDIDO", "OTRO"]]);
+    expect([enEtapa(l({ etapa: "CALIFICADO" }), "contacto"), enEtapa(l({ etapa: "CALIFICADO" }), "CONTACTADO"), enEtapa(l({ etapa: "PERDIDO" }), "")]).toEqual([true, false, true]);
+  });
+  it("dice lo que sigue sin inventar", () => {
+    expect([l({ reparto: "MANUAL", asesorId: null }), l({ reparto: "PENDIENTE", asesorId: null }), l({ reparto: "AVISADO" }), l({ reparto: "ACEPTADO" }), l({ sinResponder: 2 })].map((x) => siguiente(x)?.texto)).toEqual(["Asignar asesor", "Buscando asesor", "Aceptar prospecto", "Escribirle", "Responder"]);
+    expect([siguiente(l({})), siguiente(l({ etapa: "GANADO", sinResponder: 3 }))]).toEqual([null, null]);
+    expect(enReparto([l({ reparto: "AVISADO", quedan: 8 }), l({ reparto: "AVISADO", quedan: 2 }), l({ reparto: "AVISADO", etapa: "PERDIDO", quedan: 1 })]).map((x) => x.quedan)).toEqual([2, 8]);
+  });
+});
+
+describe("cifras y gráfica", () => {
+  it("sin periodo anterior no hay porcentaje", () => { expect([cambio(6, 0), cambio(186, 150), cambio(5, 10), cambio(0, 0)]).toEqual([null, 24, -50, null]); });
+  it("el eje usa enteros y cubre el máximo", () => { for (const n of [0, 1, 3, 7, 20, 21, 97, 1234]) { const m = marcas(n); expect(m[4]).toBeGreaterThanOrEqual(n); expect(m.every(Number.isInteger)).toBe(true); } });
+  it("la curva pasa por todos los puntos y aguanta series cortas", () => { expect(curva([])).toBe(""); expect(curva([[0, 1]])).toBe("M0 1"); expect(curva([[0, 0], [10, 5], [20, 0]])).toContain("10 5"); });
+  it("periodos, horas e iniciales", () => {
+    expect([rango("2026-12-09", "2026-12-22"), rango("2026-11-24", "2026-12-22"), rango("2025-12-30", "2026-01-02")]).toEqual(["9 – 22 dic 2026", "24 nov – 22 dic 2026", "30 dic 2025 – 2 ene 2026"]);
+    expect([momento("2026-12-22T15:05:00Z", new Date("2026-12-22T20:00:00Z")), momento("2026-12-20T15:05:00Z", new Date("2026-12-22T20:00:00Z"))]).toEqual(["09:05", "20 dic"]);
+    expect(iniciales("  María  Fernanda López ")).toBe("MF");
+  });
+});
+
 describe("CSV", () => {
+  it("lee las medidas y la foto, y rechaza lo que no cuadra", () => {
+    const cab = "clave,titulo,operacion,tipo,zona,precio,estado,recamaras,banos,superficie,foto\n", r = (x: string) => revisar(cab + "A-1,Casa,VENTA,Casa,Centro,100,ACTIVA," + x, [])[0];
+    expect(r("3,2.5,240,https://x.mx/a.jpg").datos).toMatchObject({ recamaras: 3, banos: 2.5, superficieM2: 240, fotoUrl: "https://x.mx/a.jpg" });
+    expect(r(",,,").datos).toMatchObject({ recamaras: null, banos: null, superficieM2: null, fotoUrl: null });
+    expect(r("3.5,2.3,0,http://x").errores).toEqual(["recamaras no válido", "banos no válido", "superficie no válido", "la foto debe empezar con https://"]);
+  });
   const CAB = "clave,titulo,operacion,tipo,zona,precio,estado,caracteristicas,ficha,captador\n";
   const uno = (r: string) => revisar(CAB + r, [{ id: 4, nombre: "Ana Díaz" }])[0];
   it("respeta comillas, comas y saltos dentro de una celda", () => {

@@ -1,17 +1,17 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, ErrorApi } from "./api";
-import { avisar, escuchar } from "./vivo";
+import { ErrorApi } from "./api";
+import { avisar, escuchar, leer } from "./vivo";
 
-/** Datos de la API que se mantienen al día. Si un sondeo falla, se conserva lo último que llegó y se avisa. */
-export function useDatos<T>(ruta: string | null) {
+/** Datos de la API que se mantienen al día (con «alDia» en falso se piden una sola vez). Si un sondeo falla, se conserva lo último que llegó y se avisa. */
+export function useDatos<T>(ruta: string | null, alDia = true) {
   const [x, poner] = useState<{ ruta: string | null; texto: string; datos: T | null; error: string | null }>({ ruta: null, texto: "", datos: null, error: null });
   const turno = useRef(0);
   const recargar = useCallback(async () => {
     if (!ruta) return;
     const mio = ++turno.current;
     try {
-      const datos = await api<T>(ruta);
+      const datos = await leer<T>(ruta);
       if (mio !== turno.current) return;
       const texto = JSON.stringify(datos);
       poner((a) => (a.ruta === ruta && a.texto === texto && !a.error ? a : { ruta, texto, datos, error: null }));
@@ -24,10 +24,10 @@ export function useDatos<T>(ruta: string | null) {
   useEffect(() => {
     // La primera carga es una petición; el estado cambia cuando responde.
     void Promise.resolve().then(recargar);
-    return escuchar(recargar);
-  }, [recargar]);
+    return alDia ? escuchar(recargar) : undefined;
+  }, [recargar, alDia]);
   const esta = x.ruta === ruta;
-  return { datos: esta ? x.datos : null, error: esta ? x.error : null };
+  return { datos: esta ? x.datos : null, error: esta ? x.error : null, recargar };
 }
 
 /** Una orden al servidor: evita el doble toque, guarda el error y al terminar refresca todas las pantallas. */

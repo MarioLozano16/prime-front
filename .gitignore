@@ -18,3 +18,5 @@ _continuidad/
 storage-private/
 credenciales-locales/
 conversacion-claude/
+*.xlsx
+*.xls

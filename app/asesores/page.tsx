@@ -1,64 +1,149 @@
 "use client";
-import { useState } from "react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
+import { Ordenar } from "@/componentes/Cliente";
+import { EnReparto, EnVivo } from "@/componentes/EnReparto";
+import { Guardias } from "@/componentes/Guardias";
+import { Icono } from "@/componentes/Icono";
 import { useYo } from "@/componentes/Sesion";
-import { Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Formulario, Interruptor, Lista, Orden, Pagina, Tarjeta, Vacio, valor } from "@/componentes/ui";
+import { Avatar, Boton, Campo, claseBoton, Datos, Dialogo, Entrada, Etiqueta, Formulario, Interruptor, Lista, Orden, Pagina, Pestanas, Vacio, valor } from "@/componentes/ui";
 import { api } from "@/lib/api";
-import { ESTADOS_ASESOR, hora, telefono } from "@/lib/formato";
-import { configura } from "@/lib/permisos";
-import type { Asesor, Fila } from "@/lib/tipos";
+import { cerrado, enReparto, recientes, sinAsesor } from "@/lib/embudo";
+import { ESTADOS_ASESOR, ETAPAS, hora, hoy, interes, telefono, titular } from "@/lib/formato";
+import { configura, manda } from "@/lib/permisos";
+import type { Asesor, CitaVista, Fila, Tablero } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 
-export default function Asesores() {
-  const yo = useYo(), de = useDatos<Asesor[]>("/asesores"), leads = useDatos<Fila[]>("/leads");
-  const [edita, setEdita] = useState<Asesor | "nuevo" | null>(null);
+export default function Pagina_() { return <Suspense><Equipo /></Suspense>; }
+
+function Equipo() {
+  const yo = useYo(), pide = useSearchParams().get("ver"), ver = pide === "guardias" || pide === "reparto" ? pide : "carga", solo = yo.rol === "ASESOR";
+  const de = useDatos<Asesor[]>("/asesores"), leads = useDatos<Fila[]>("/leads"), citas = useDatos<CitaVista[]>(`/citas?desde=${hoy()}&hasta=${hoy()}`), t = useDatos<Tablero>("/tablero");
+  const [asigna, setAsigna] = useState<Fila[] | null>(null), [edita, setEdita] = useState<Asesor | "nuevo" | null>(null), [ve, setVe] = useState<number | null>(null);
+  const ls = leads.datos ?? [], libres = recientes(ls.filter(sinAsesor)), espera = enReparto(ls).length;
+  const suyo = de.datos?.find((a) => a.id === ve);
   return (
-    <Pagina titulo={yo.rol === "ASESOR" ? "Mi desempeño" : "Asesores"} accion={configura(yo) && <Boton tono="oro" onClick={() => setEdita("nuevo")}>Agregar asesor</Boton>}>
-      <Datos de={de}>{(xs) => xs.length ? (
-        <div className="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
-          {xs.map((a) => {
-            const suyos = leads.datos?.filter((l) => l.asesorId === a.id);
-            const n = (f: (l: Fila) => boolean) => suyos?.filter(f).length ?? "—";
-            return (
-              <Tarjeta key={a.id} titulo={a.nombre} accion={<Etiqueta tono={a.estado === "ACTIVO" ? "bien" : "alerta"}>{ESTADOS_ASESOR[a.estado]}</Etiqueta>}>
-                <p className="break-words text-suave">{telefono(a.telefono)}{a.correo && ` · ${a.correo}`}</p>
-                {!a.recibe && <p className="text-suave">No recibe clientes del reparto.</p>}
-                {!a.telefono && a.recibe && <p className="font-bold text-alerta-texto">Sin teléfono no le llegan avisos.</p>}
-                <dl className="mt-4 grid grid-cols-3 gap-2">
-                  <Numero n={a.recibidosHoy} de="recibidos hoy" /><Numero n={a.abiertos} de="abiertos" /><Numero n={n((l) => l.reparto !== "ATENDIDO" && !["GANADO", "PERDIDO"].includes(l.etapa))} de="por atender" />
-                  <Numero n={n((l) => ["VISITA", "PROPUESTA", "NEGOCIACION"].includes(l.etapa))} de="de visita a trato" /><Numero n={n((l) => l.etapa === "GANADO")} de="ganados" /><Numero n={n((l) => l.etapa === "PERDIDO")} de="perdidos" />
-                </dl>
-                {a.faltas.length > 0 && (
-                  <ul className="mt-4">{a.faltas.map((f) => (
-                    <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-linea py-2">
-                      <span className="min-w-0 flex-1 basis-40"><b>{f.cuenta ? "Falta" : "Aviso, no cuenta"}</b> · {hora(f.en)}<span className="block text-[15px] text-suave">{f.motivo}</span></span>
-                      {configura(yo) && <Orden hace={() => api(`/faltas/${f.id}`, "DELETE")}>Quitar</Orden>}
-                    </li>
-                  ))}</ul>
-                )}
-                {configura(yo) && <Boton className="mt-4 w-full" onClick={() => setEdita(a)}>Editar</Boton>}
-              </Tarjeta>
-            );
-          })}
-        </div>
-      ) : <Vacio>{yo.rol === "ASESOR" ? "Tu usuario no está ligado a un asesor. Pídelo a tu administrador." : "Todavía no hay asesores."}</Vacio>}</Datos>
-      {(leads.datos?.length ?? 0) >= 500 && <p className="text-suave">Por atender, ganados y perdidos se cuentan sobre los 500 clientes más recientes.</p>}
-      {edita && <Editar a={edita === "nuevo" ? null : edita} alCerrar={() => setEdita(null)} />}
+    <Pagina className="eq-page" sobre="Operación comercial" titulo={solo ? "Mi desempeño" : "Equipo y reparto"} accion={<>
+      {configura(yo) && <Boton onClick={() => setEdita("nuevo")}><Icono n="user-round-cog" />Agregar asesor</Boton>}
+      {manda(yo) ? <Boton tono="principal" disabled={!leads.datos} onClick={() => setAsigna(libres)}><Icono n="user-round-plus" />Asignar prospecto</Boton> : <Link href="/clientes" className={claseBoton()}><Icono n="contact-round" />Prospectos</Link>}
+    </>}>
+      <Pestanas etiqueta="Partes de Equipo" activa={ver} opciones={[{ id: "carga", texto: solo ? "Mis cifras" : "Carga", ruta: "/asesores" }, { id: "guardias", texto: "Guardias", ruta: "/asesores?ver=guardias" }, { id: "reparto", texto: `Reparto en vivo ${leads.datos ? espera : ""}`, ruta: "/asesores?ver=reparto" }]} />
+      {ver === "guardias" && <Guardias asesores={de.datos ?? []} />}
+      {ver === "reparto" && <>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><div><h2>Reparto en vivo</h2><p className="muted text-sm">Quién espera, con quién está y cuánto tiempo queda.</p></div><div className="row flex-wrap"><EnVivo /><Link href="/monitor" className={claseBoton()}><Icono n="monitor" t={17} />Pantalla completa</Link></div></div>
+        {t.datos && !t.datos.abierto && <p className="nota mb-4">La oficina está cerrada: los relojes están detenidos.</p>}
+        <Datos de={leads}>{(xs) => <EnReparto leads={xs} />}</Datos>
+      </>}
+      {ver === "carga" && <Datos de={de}>{(as) => !as.length ? <Vacio>{solo ? "Su usuario no está ligado a un asesor. Pídalo a su administrador." : "Todavía no hay asesores."}</Vacio>
+        : <Datos de={leads}>{() => <>
+          {solo ? as.map((a) => <section key={a.id} className="panel max-w-2xl p-6"><h2 className="mb-3">{a.nombre}</h2><Cifras a={a} ls={ls} citas={citas.datos} /></section>)
+            : <Carga as={as} ls={ls} citas={citas.datos} libres={libres} alAsignar={(l) => setAsigna([l])} alVer={setVe} />}
+          {ls.length >= 500 && <p className="muted mt-4 text-sm">Los casos se cuentan sobre los 500 prospectos más recientes.</p>}
+        </>}</Datos>}</Datos>}
+      {asigna && <Ordenar leads={asigna} accion="asignar" alCerrar={() => setAsigna(null)} />}
+      {suyo && !edita && (
+        <Dialogo titulo={suyo.nombre} alCerrar={() => setVe(null)}>
+          <Cifras a={suyo} ls={ls} citas={citas.datos} />
+          <h3 className="mb-1 mt-5">Prospectos a cargo</h3>
+          <div className="eq-boxlink">{ls.filter((l) => l.asesorId === suyo.id && !cerrado(l)).slice(0, 20).map((l) => <Link key={l.id} className="eq-line" href={`/clientes/${l.id}`}>{l.cliente} <span className="eq-tiny">{ETAPAS[l.etapa]} <Icono n="chevron-right" t={14} /></span></Link>)}{!ls.some((l) => l.asesorId === suyo.id && !cerrado(l)) && <p className="eq-small">Sin casos abiertos.</p>}</div>
+          {configura(yo) && <Boton className="mt-5" onClick={() => setEdita(suyo)}><Icono n="square-pen" t={16} />Editar asesor</Boton>}
+        </Dialogo>
+      )}
+      {edita && <Editar a={edita === "nuevo" ? null : edita} alCerrar={() => { setEdita(null); setVe(null); }} />}
     </Pagina>
   );
 }
-const Numero = ({ n, de }: { n: number | string; de: string }) => <div className="flex flex-col-reverse rounded-xl bg-alta px-3 py-2"><dt className="text-sm leading-tight text-suave">{de}</dt><dd className="text-2xl font-bold tabular-nums">{n}</dd></div>;
+
+const PASTILLA: Record<Asesor["estado"], [string, string]> = { ACTIVO: ["eq-green", "Disponible"], PAUSA: ["eq-amber", "En pausa"], APAGADO: ["eq-red", "Apagado"] };
+function Estado({ a }: { a: Asesor }) {
+  const [clase, texto] = a.estado === "ACTIVO" && !a.recibe ? ["eq-amber", "Sin reparto"] : PASTILLA[a.estado];
+  return <span className={`eq-pill ${clase}`}>{texto}</span>;
+}
+const guardar = (a: Asesor, cambio: Partial<Asesor>) => { const { nombre, telefono, correo, estado, recibe } = { ...a, ...cambio }; return api(`/asesores/${a.id}`, "PUT", { nombre, telefono: telefono ?? "", correo: correo ?? "", estado, recibe }); };
+const deHoy = (citas: CitaVista[] | null, id?: number) => citas?.filter((c) => c.cita.estado !== "CANCELADA" && (id === undefined || c.cita.asesorId === id)).length ?? "—";
+
+function Carga({ as, ls, citas, libres, alAsignar, alVer }: { as: Asesor[]; ls: Fila[]; citas: CitaVista[] | null; libres: Fila[]; alAsignar: (l: Fila) => void; alVer: (id: number) => void }) {
+  const yo = useYo(), cambia = configura(yo);
+  const [filtro, setFiltro] = useState(""), listo = (a: Asesor) => a.estado === "ACTIVO" && a.recibe, max = Math.max(1, ...as.map((a) => a.abiertos));
+  const xs = as.filter((a) => !filtro || (filtro === "si") === listo(a)), ya = recientes(ls.filter((l) => l.asesorId !== null && !cerrado(l))).slice(0, 3);
+  const cifra = (icono: string, t: string, n: React.ReactNode) => <div><div className="eq-line"><Icono n={icono} /> {t}</div><div className="eq-num">{n}</div></div>;
+  return <>
+    <div className="panel eq-kpi">
+      {cifra("users-round", "Disponibles", <>{as.filter(listo).length}<span>/ {as.length}</span></>)}{cifra("clock-3", "Sin asesor", libres.length)}
+      {cifra("messages-square", "Casos abiertos", ls.filter((l) => !cerrado(l)).length)}{cifra("calendar-days", "Visitas de hoy", deHoy(citas))}
+    </div>
+    <div className={`eq-main ${cambia ? "" : "eq-sinactivo"}`}>
+      <section className="panel">
+        <div className="eq-line eq-top"><div><h2 className="eq-head">Carga por asesor</h2><p className="eq-small">Cuernavaca · {titular(hoy())}</p></div>
+          <Lista className="" aria-label="Disponibilidad" vacia="Todos" opciones={{ si: "Disponibles", no: "No disponibles" }} value={filtro} onChange={(e) => setFiltro(e.target.value)} /></div>
+        <div className="eq-grid eq-cols" aria-hidden="true"><span>Asesor</span><span>Abiertos</span><span>Visitas</span><span>Estado</span>{cambia && <span className="eq-end">Activo</span>}</div>
+        {xs.map((a) => (
+          <div key={a.id} className="eq-grid eq-ag">
+            <button type="button" className="eq-name" aria-haspopup="dialog" onClick={() => alVer(a.id)}><Avatar de={a.nombre} className="eq-ava" tono="" />{a.nombre}</button>
+            <div className="eq-flow">{a.abiertos}<span className="eq-onlymobile">abiertos</span><div className="eq-meter"><i style={{ width: `${(100 * a.abiertos) / max}%` }} /></div></div>
+            <div className="eq-flow">{deHoy(citas, a.id)}<span className="eq-onlymobile">visitas</span></div>
+            <div className="eq-status"><Estado a={a} /></div>
+            {cambia && <div className="eq-flow eq-end eq-tog"><Palanca a={a} /></div>}
+          </div>
+        ))}
+        {!xs.length && <div className="eq-empty">No hay asesores con este estado.</div>}
+        <div className="eq-hint eq-ticket !m-0 border-t border-line"><Icono n="circle-pause" />Pausar a un asesor conserva sus prospectos y detiene las nuevas asignaciones.</div>
+      </section>
+      <aside className="eq-block eq-side">
+        <section className="panel">
+          <div className="eq-line eq-top"><h2 className="eq-head">Por asignar</h2><span className="eq-count">{libres.length}</span></div>
+          {libres.slice(0, 8).map((l) => <div key={l.id} className="eq-line eq-ticket"><div className="min-w-0"><Link className="eq-current" href={`/clientes/${l.id}`}>{l.cliente}</Link><div className="eq-small">{interes(l)}</div></div>{manda(yo) && <button type="button" className="eq-flow eq-a" aria-label={`Asignar a ${l.cliente}`} onClick={() => alAsignar(l)}>Asignar <Icono n="arrow-right" t={16} /></button>}</div>)}
+          {!libres.length && <div className="eq-empty">Todos los prospectos tienen asesor.</div>}
+          {libres.length > 8 && <div className="eq-ticket"><Link className="eq-flow eq-a" href="/clientes?vista=lista">Ver los {libres.length} <Icono n="arrow-right" t={16} /></Link></div>}
+        </section>
+        <section className="panel eq-pad">
+          <h2 className="eq-head mb-2">Prospectos asignados</h2>
+          {ya.map((l) => <Link key={l.id} className="eq-route" href={`/clientes/${l.id}`}><span className="eq-icon"><Icono n="user-round-check" /></span><span><span className="eq-badge">{l.cliente}</span><span className="eq-tiny">Con {l.asesor}</span></span><Icono n="chevron-right" t={15} /></Link>)}
+          {!ya.length && <p className="eq-small">Todavía no hay asignaciones.</p>}
+          <Link className="eq-flow eq-a mt-3" href="/clientes">Ver todos <Icono n="arrow-right" t={16} /></Link>
+        </section>
+      </aside>
+    </div>
+  </>;
+}
+function Palanca({ a }: { a: Asesor }) {
+  const si = a.estado === "ACTIVO";
+  return <Orden role="switch" aria-checked={si} aria-label={`Disponibilidad de ${a.nombre}`} disabled={a.estado === "APAGADO"} title={a.estado === "APAGADO" ? "Está apagado: se cambia al editarlo" : undefined} tono="palanca"
+    listo={si ? `${a.nombre} queda en pausa` : `${a.nombre} vuelve a recibir prospectos`} hace={() => guardar(a, { estado: si ? "PAUSA" : "ACTIVO" })} />;
+}
+
+function Cifras({ a, ls, citas }: { a: Asesor; ls: Fila[]; citas: CitaVista[] | null }) {
+  const yo = useYo(), suyos = ls.filter((l) => l.asesorId === a.id), n = (f: (l: Fila) => boolean) => suyos.filter(f).length;
+  const numero = (x: number | string, t: string) => <div className="flex flex-col-reverse rounded-[10px] bg-soft px-3 py-2"><dt className="text-[13px] leading-tight text-muted">{t}</dt><dd className="text-xl font-semibold tabular-nums">{x}</dd></div>;
+  return <>
+    <p className="flex flex-wrap items-center gap-2 text-sm"><Estado a={a} /><span className="muted break-words">{telefono(a.telefono)}{a.correo && ` · ${a.correo}`}</span></p>
+    {!a.recibe && <p className="muted mt-2 text-sm">No recibe prospectos del reparto.</p>}
+    {!a.telefono && a.recibe && <p className="mt-2 text-sm font-semibold text-red">Sin teléfono no le llegan avisos.</p>}
+    <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {numero(a.recibidosHoy, "recibidos hoy")}{numero(a.abiertos, "abiertos")}{numero(n((l) => l.reparto !== "ATENDIDO" && !cerrado(l)), "por atender")}{numero(deHoy(citas, a.id), "visitas hoy")}
+      {numero(n((l) => l.sinResponder > 0), "sin responder")}{numero(n((l) => ["VISITA", "PROPUESTA", "NEGOCIACION"].includes(l.etapa)), "de visita a trato")}{numero(n((l) => l.etapa === "GANADO"), "ganados")}{numero(n((l) => l.etapa === "PERDIDO"), "perdidos")}
+    </dl>
+    {a.faltas.length > 0 && <ul className="mt-4">{a.faltas.map((f) => (
+      <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-2 text-sm">
+        <span className="min-w-0 flex-1 basis-40"><Etiqueta tono={f.cuenta ? "alerta" : "normal"}>{f.cuenta ? "Falta" : "Aviso, no cuenta"}</Etiqueta> {hora(f.en)}<span className="muted block text-[13px]">{f.motivo}</span></span>
+        {configura(yo) && <Orden className="small" listo="Falta quitada" hace={() => api(`/faltas/${f.id}`, "DELETE")}>Quitar</Orden>}
+      </li>
+    ))}</ul>}
+  </>;
+}
 
 function Editar({ a, alCerrar }: { a: Asesor | null; alCerrar: () => void }) {
   return (
     <Dialogo titulo={a ? `Editar a ${a.nombre}` : "Agregar asesor"} alCerrar={alCerrar}>
-      <Formulario boton="Guardar" alListo={alCerrar} alEnviar={(f) => api(a ? `/asesores/${a.id}` : "/asesores", a ? "PUT" : "POST", {
+      <Formulario boton="Guardar" listo="Asesor guardado" alListo={alCerrar} alEnviar={(f) => api(a ? `/asesores/${a.id}` : "/asesores", a ? "PUT" : "POST", {
         nombre: valor(f, "nombre"), telefono: valor(f, "telefono"), correo: valor(f, "correo"), estado: valor(f, "estado"), recibe: f.has("recibe"),
       })}>
         <Campo etiqueta="Nombre"><Entrada name="nombre" required maxLength={120} defaultValue={a?.nombre} /></Campo>
         <Campo etiqueta="WhatsApp" ayuda="A este número le llegan los avisos."><Entrada name="telefono" type="tel" maxLength={30} defaultValue={a?.telefono ?? ""} /></Campo>
         <Campo etiqueta="Correo"><Entrada name="correo" type="email" maxLength={200} defaultValue={a?.correo ?? ""} /></Campo>
         <Campo etiqueta="Estado"><Lista name="estado" opciones={ESTADOS_ASESOR} defaultValue={a?.estado ?? "ACTIVO"} /></Campo>
-        <Interruptor name="recibe" defaultChecked={a?.recibe ?? true}>Recibe clientes del reparto</Interruptor>
+        <Interruptor name="recibe" defaultChecked={a?.recibe ?? true}>Recibe prospectos del reparto</Interruptor>
       </Formulario>
     </Dialogo>
   );

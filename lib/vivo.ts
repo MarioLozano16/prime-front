@@ -4,7 +4,16 @@ import { api } from "./api";
 const oyentes = new Set<() => void>();
 export const escuchar = (f: () => void) => { oyentes.add(f); return () => { oyentes.delete(f); }; };
 let ultimo = 0;
-export function avisar() { ultimo = Date.now(); oyentes.forEach((f) => f()); }
+const enVuelo = new Map<string, Promise<unknown>>();
+/** Junta las lecturas iguales de un mismo aviso. Un aviso nuevo empieza de cero: nunca se sirve algo pedido antes de guardar. */
+export function leer<T>(ruta: string): Promise<T> {
+  const ya = enVuelo.get(ruta);
+  if (ya) return ya as Promise<T>;
+  const p = api<T>(ruta).finally(() => { if (enVuelo.get(ruta) === p) enVuelo.delete(ruta); });
+  enVuelo.set(ruta, p);
+  return p;
+}
+export function avisar() { ultimo = Date.now(); enVuelo.clear(); oyentes.forEach((f) => f()); }
 
 let conectado = false;
 const curiosos = new Set<() => void>();

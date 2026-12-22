@@ -1,261 +1,208 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
-import { CANALES, cuando, dinero, envio, ETAPAS, hoy, masDias, nombre, NIVELES, queda, REPARTO, telefono, TIPOS } from "@/lib/formato";
+import { cerrado, grupo } from "@/lib/embudo";
+import { cuando, dinero, ETAPAS, hoy, masDias, nombre, NIVELES, OPERACION, queda, REPARTO, TIPOS } from "@/lib/formato";
 import { manda, opera, puedeAceptar, puedeSoltar } from "@/lib/permisos";
-import type { AgenteLead, Asesor, Detalle, Evento, Fila, Mensaje } from "@/lib/tipos";
+import type { Asesor, Cita, Etapa, Fila, Tablero } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
-import { QueHizo, Resumen, Seguimientos } from "./Agente";
-import { Marcas } from "./Marcas";
+import { Icono } from "./Icono";
 import { useYo } from "./Sesion";
-import { Area, Aviso, Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Formulario, Lista, Orden, Pestanas, Tarjeta, Vacio, valor } from "./ui";
+import { Area, Aviso, Boton, Campo, Datos, Dialogo, Entrada, Formulario, Lista, Orden, valor } from "./ui";
 import { Visita } from "./Visita";
 
-const cerrado = (l: Fila) => l.etapa === "GANADO" || l.etapa === "PERDIDO";
+/** Las ventanas de un prospecto. «etapa:contacto» abre el cambio de etapa ya apuntando a esa columna. */
+export type Ventana = null | "acciones" | "nota" | "visita" | "visitas" | "editar" | `etapa:${string}` | "asignar" | "al_reparto" | "ya_atendido" | "quitar_baja";
+type Abrir = (v: Ventana) => void;
 
-export function Cliente({ id }: { id: number }) {
-  const de = useDatos<Detalle>(`/leads/${id}`);
-  return <Datos de={de}>{(d) => <Contenido d={d} />}</Datos>;
+export function Ventanas({ l, citas = [], abre, abrir }: { l: Fila; citas?: Cita[]; abre: Ventana; abrir: Abrir }) {
+  const cerrar = () => abrir(null);
+  switch (abre) {
+    case null: return null;
+    case "acciones": return <Acciones l={l} citas={citas} abrir={abrir} />;
+    case "nota": return (
+      <Dialogo titulo="Agregar nota" alCerrar={cerrar}>
+        <Formulario boton="Guardar nota" listo="Nota guardada" alListo={cerrar} alEnviar={(f) => api(`/leads/${l.id}/notas`, "POST", { texto: valor(f, "texto") })}>
+          <Campo etiqueta="Nota interna" ayuda="El cliente nunca la ve."><Area name="texto" rows={4} required maxLength={4000} placeholder="Escriba el acuerdo o el siguiente paso…" /></Campo>
+        </Formulario>
+      </Dialogo>
+    );
+    case "visita": return <NuevaVisita leads={[l]} alCerrar={cerrar} />;
+    case "visitas": return <Dialogo titulo={`Visitas de ${l.cliente}`} alCerrar={cerrar}>{citas.map((c) => <Visita key={c.id} cita={c} />)}{puedeVisitar(l) && <Boton className="mt-4" onClick={() => abrir("visita")}><Icono n="plus" />Proponer otra</Boton>}</Dialogo>;
+    case "editar": return <Dialogo titulo="Editar ficha" alCerrar={cerrar}><EditarFicha l={l} alCerrar={cerrar} /></Dialogo>;
+    case "asignar": case "al_reparto": case "ya_atendido": case "quitar_baja": return <Ordenar leads={[l]} accion={abre} alCerrar={cerrar} />;
+    default: return <CambiarEtapa l={l} columna={abre.slice(6)} alCerrar={cerrar} />;
+  }
+}
+export const puedeVisitar = (l: Fila) => !cerrado(l) && l.asesorId !== null;
+
+function Acciones({ l, citas, abrir }: { l: Fila; citas: Cita[]; abrir: Abrir }) {
+  const yo = useYo(), abierto = !cerrado(l);
+  const boton = (v: Ventana, icono: string, texto: string) => <button type="button" onClick={() => abrir(v)}><Icono n={icono} />{texto}<Icono n="chevron-right" t={16} /></button>;
+  return (
+    <Dialogo titulo="Acciones" alCerrar={() => abrir(null)}>
+      <div className="jlviews">
+        <Link href={`/clientes/${l.id}`} onClick={() => abrir(null)}><Icono n="contact" />Ver ficha<Icono n="chevron-right" t={16} /></Link>
+        <Link href={`/bandeja?cliente=${l.id}`} onClick={() => abrir(null)}><Icono n="messages-square" />Ver conversación<Icono n="chevron-right" t={16} /></Link>
+        {citas.length > 0 && boton("visitas", "calendar-check", "Ver y confirmar visitas")}
+        {opera(yo) && <>
+          {puedeVisitar(l) && boton("visita", "calendar", "Proponer visita")}
+          {boton("nota", "notebook-pen", "Agregar nota")}
+          {boton("editar", "square-pen", "Editar ficha")}
+        </>}
+        {manda(yo) && abierto && <>
+          {boton("asignar", "user-round-plus", l.asesorId === null ? "Asignar asesor" : "Cambiar asesor")}
+          {boton("al_reparto", "history", "Regresar al reparto")}
+          {l.asesorId !== null && l.reparto !== "ATENDIDO" && boton("ya_atendido", "check-check", "Marcar como atendido")}
+        </>}
+        {manda(yo) && l.baja && boton("quitar_baja", "message-circle", "Quitar la baja")}
+      </div>
+      {opera(yo) && abierto && <div className="mt-3 flex flex-col gap-2"><Pausa l={l} /></div>}
+    </Dialogo>
+  );
+}
+/** Tomar la conversación detiene al agente solo en este chat; la pausa de todos vive en Inteligencia. */
+function Pausa({ l, className }: { l: Fila; className?: string }) {
+  return <Orden className={className} listo={l.botPausado ? "El agente vuelve a atender este chat" : "Conversación tomada: el agente guarda silencio"} hace={() => api(`/leads/${l.id}/bot/${l.botPausado ? "reactivar" : "pausar"}`, "POST")}>{l.botPausado ? "Reactivar agente" : <>Tomar conversación <Icono n="arrow-right" t={16} /></>}</Orden>;
 }
 
-function Contenido({ d }: { d: Detalle }) {
-  const l = d.lead;
-  const ia = useDatos<AgenteLead>(`/leads/${l.id}/agente`);
-  const [ver, setVer] = useState("conversacion");
-  const en = (x: string) => (ver === x ? "" : "hidden @4xl:block");
+/** Quién atiende este chat, a quién le toca y cuánto tiempo queda. */
+export function Turno({ l }: { l: Fila }) {
+  const yo = useYo(), ir = useRouter(), t = useDatos<Tablero>("/tablero");
+  if (cerrado(l)) return <div className="iHandoff"><Icono n="check-check" t={22} /><div><b>Caso cerrado</b><p>{ETAPAS[l.etapa]} desde {cuando(l.etapaEn)}.</p></div></div>;
+  const espera = l.reparto !== "ATENDIDO", tiempo = queda(l), global = t.datos && !t.datos.bot;
+  const [titulo, texto] = l.baja ? ["Pidió no recibir mensajes", "No se le puede escribir hasta quitar la baja."]
+    : l.botPausado ? ["Una persona atiende esta conversación", "Las respuestas automáticas están suspendidas en este chat."]
+    : global ? ["Agente pausado por Dirección", "Atención manual disponible."]
+    : t.datos && !t.datos.whatsapp && !l.prueba ? ["WhatsApp sin conectar", "Ni el agente ni el equipo pueden enviar mensajes todavía."]
+    : ["Agente de IA activo", "Puede intervenir en cualquier momento."];
   return (
-    <div className="@container flex min-w-0 flex-col gap-4">
-      <Cabecera l={l} />
-      {ia.datos?.resumen && <Resumen texto={ia.datos.resumen} />}
-      <div className="@4xl:hidden"><Pestanas etiqueta="Partes del cliente" activa={ver} alElegir={setVer} opciones={[["conversacion", "Chat"], ["ficha", "Ficha"], ["visitas", "Visitas"], ["historial", "Historial"]]} /></div>
-      <div className="grid min-w-0 gap-4 @4xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] @4xl:items-start">
-        <div className={en("conversacion")}><Conversacion d={d} /></div>
-        <div className="flex min-w-0 flex-col gap-4">
-          <div className={en("ficha")}><Ficha l={l} /></div>
-          <div className={en("ficha")}><Datos de={ia}>{(a) => <Seguimientos a={a} />}</Datos></div>
-          <div className={en("visitas")}><Visitas d={d} /></div>
-          {ia.datos && <div className={en("historial")}><QueHizo a={ia.datos} /></div>}
-          <div className={en("historial")}><Historial d={d} /></div>
-        </div>
+    <div className="iHandoff">
+      <Icono n="users-round" t={22} />
+      <div>
+        <b>{titulo}</b><p>{texto}</p>
+        {espera && <p className="!text-ink">{REPARTO[l.reparto]} · {l.asesor ?? "Sin asesor"}{l.nivel && (l.asesor || l.nivel === "DIRECCION") && ` (${nombre(NIVELES, l.nivel).toLowerCase()})`}</p>}
+        {espera && tiempo && <p role="timer" className={l.quedan !== null && l.quedan <= 3 ? "urge" : ""}>{tiempo}</p>}
+        {l.reparto === "AVISADO" && !l.relojEn && <p>El aviso al asesor todavía no sale; su tiempo no ha empezado.</p>}
+      </div>
+      <div className="botones empty:hidden">
+        {puedeAceptar(yo, l) && <Orden tono="principal" icono="check" listo="Prospecto aceptado" hace={() => api(`/leads/${l.id}/aceptar`, "POST")}>Acepto</Orden>}
+        {puedeSoltar(yo, l) && <Orden hace={async () => { await api(`/leads/${l.id}/no-disponible`, "POST"); if (!manda(yo)) ir.push("/bandeja"); }}>No disponible</Orden>}
+        {opera(yo) && !l.baja && <Pausa l={l} className={`iTake ${l.botPausado ? "claro" : ""}`} />}
       </div>
     </div>
   );
 }
 
-function Cabecera({ l }: { l: Fila }) {
-  const yo = useYo(), ir = useRouter();
-  const [orden, setOrden] = useState<string | null>(null);
-  const tiempo = queda(l), abierto = !cerrado(l);
-  return (
-    <Tarjeta>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="break-words text-[26px] leading-tight">{l.cliente}</h2>
-          <p className="text-suave">{l.telefono ? <a href={`tel:${l.telefono}`} className="hover:underline">{telefono(l.telefono)}</a> : "Sin teléfono"} · {nombre(CANALES, l.canal)} · llegó {cuando(l.llegoEn)}</p>
-          {l.propiedad && <p className="break-words text-suave">{l.propiedad}</p>}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Etiqueta tono="oro">{ETAPAS[l.etapa]}</Etiqueta>
-          <Marcas l={l} />
-          {l.detenido && <Etiqueta tono="alerta">Detenido</Etiqueta>}
-          {l.colega && <Etiqueta>Colega</Etiqueta>}
-          {l.baja && <Etiqueta tono="alerta">Pidió no recibir mensajes</Etiqueta>}
-          {l.botPausado && <Etiqueta>Bot en pausa</Etiqueta>}
-        </div>
-      </div>
-      <div className="mt-4 border-t border-linea pt-4">
-        <p><b>{abierto ? REPARTO[l.reparto] : "Caso cerrado"}</b>{l.asesor ? ` · ${l.asesor}` : " · Sin asesor"}{l.nivel && (l.asesor || l.nivel === "DIRECCION") && <span className="text-suave"> ({nombre(NIVELES, l.nivel)})</span>}</p>
-        {abierto && tiempo && <p role="timer" className={`mt-1 text-xl font-bold ${l.quedan !== null && l.quedan <= 3 ? "text-alerta-texto" : "text-oro"}`}>{tiempo}</p>}
-        {abierto && l.reparto === "AVISADO" && !l.relojEn && <p className="mt-1 text-suave">El aviso al asesor todavía no sale; su tiempo no ha empezado.</p>}
-      </div>
-      {abierto && (puedeAceptar(yo, l) || puedeSoltar(yo, l)) && (
-        <div className="mt-4 flex flex-wrap gap-2">
-          {puedeAceptar(yo, l) && <Orden tono="oro" className="flex-1" hace={() => api(`/leads/${l.id}/aceptar`, "POST")}>Acepto</Orden>}
-          {puedeSoltar(yo, l) && <Orden className="flex-1" hace={async () => { await api(`/leads/${l.id}/no-disponible`, "POST"); if (!manda(yo)) ir.push("/bandeja"); }}>No disponible</Orden>}
-        </div>
-      )}
-      <div className="mt-4 flex flex-wrap gap-2 empty:hidden">
-        {opera(yo) && abierto && <Orden hace={() => api(`/leads/${l.id}/bot/${l.botPausado ? "reactivar" : "pausar"}`, "POST")}>{l.botPausado ? "Reactivar bot" : "Pausar bot"}</Orden>}
-        {manda(yo) && abierto && <>
-          <Boton onClick={() => setOrden("asignar")}>Asignar</Boton>
-          <Boton onClick={() => setOrden("al_reparto")}>Al reparto</Boton>
-          {l.asesorId !== null && l.reparto !== "ATENDIDO" && <Boton onClick={() => setOrden("ya_atendido")}>Ya atendido</Boton>}
-        </>}
-        {manda(yo) && l.baja && <Boton onClick={() => setOrden("quitar_baja")}>Quitar baja</Boton>}
-      </div>
-      {orden && <Ordenar id={l.id} cliente={l.cliente} accion={orden} alCerrar={() => setOrden(null)} />}
-    </Tarjeta>
-  );
-}
-
 const ORDENES: Record<string, [string, string]> = {
-  asignar: ["Asignar a un asesor", "Se le avisa y empieza su tiempo para aceptar."],
+  asignar: ["Asignar asesor", "Se le avisa y empieza su tiempo para aceptar."],
   al_reparto: ["Regresar al reparto", "Deja a su asesor actual y el sistema busca otro."],
-  ya_atendido: ["Marcar como atendido", "Se detiene el reloj. Úsalo solo si el asesor ya le escribió o le llamó."],
-  quitar_baja: ["Quitar la baja", "Volverá a recibir mensajes. Hazlo solo si el cliente lo pidió."],
+  ya_atendido: ["Marcar como atendido", "Se detiene el reloj. Úselo solo si el asesor ya le escribió o le llamó."],
+  quitar_baja: ["Quitar la baja", "Volverá a recibir mensajes. Hágalo solo si el cliente lo pidió."],
 };
-function Ordenar({ id, cliente, accion, alCerrar }: { id: number; cliente: string; accion: string; alCerrar: () => void }) {
+/** Con varios prospectos, primero se elige cuál. */
+export function Ordenar({ leads, accion, alCerrar }: { leads: Fila[]; accion: string; alCerrar: () => void }) {
   const as = useDatos<Asesor[]>(accion === "asignar" ? "/asesores" : null);
-  const [titulo, explica] = ORDENES[accion];
+  const [titulo, explica] = ORDENES[accion], uno = leads.length === 1 ? leads[0] : null;
+  if (!leads.length) return <Dialogo titulo={titulo} alCerrar={alCerrar}><p>Todos los prospectos tienen asesor.</p></Dialogo>;
   return (
     <Dialogo titulo={titulo} alCerrar={alCerrar}>
-      <p className="mb-4 text-suave"><b className="text-texto">{cliente}.</b> {explica}</p>
-      <Formulario boton="Confirmar" alListo={alCerrar} alEnviar={(f) => api(`/leads/${id}/ordenes`, "POST", { accion, asesorId: Number(f.get("asesorId")) || null, motivo: valor(f, "motivo") })}>
+      <Formulario boton="Confirmar" listo="Listo: quedó registrado" alListo={alCerrar} alEnviar={(f) => api(`/leads/${uno?.id ?? Number(f.get("leadId"))}/ordenes`, "POST", { accion, asesorId: Number(f.get("asesorId")) || null, motivo: valor(f, "motivo") })}>
+        <p className="muted">{uno && <b className="text-ink">{uno.cliente}. </b>}{explica}</p>
+        {!uno && <Campo etiqueta="Prospecto"><Lista name="leadId" required vacia="Elija…" opciones={leads.map((l) => [String(l.id), `${l.cliente} · ${nombre(OPERACION, l.tipo)}${l.zona ? ` · ${l.zona}` : ""}`])} /></Campo>}
         {accion === "asignar" && <Datos de={as}>{(xs) => (
-          <Campo etiqueta="Asesor"><Lista name="asesorId" required vacia="Elige…" opciones={xs.filter((a) => a.recibe && a.estado !== "APAGADO").map((a) => [String(a.id), `${a.nombre}${a.estado === "PAUSA" ? " (en pausa)" : ""} · ${a.abiertos} abiertos`])} /></Campo>
+          <Campo etiqueta="Asesor"><Lista name="asesorId" required vacia="Elija…" opciones={xs.filter((a) => a.recibe && a.estado !== "APAGADO" && a.id !== uno?.asesorId).map((a) => [String(a.id), `${a.nombre}${a.estado === "PAUSA" ? " (en pausa)" : ""} · ${a.abiertos} abiertos`])} /></Campo>
         )}</Datos>}
-        <Campo etiqueta="Motivo"><Entrada name="motivo" required minLength={3} maxLength={300} placeholder="Por qué lo haces" /></Campo>
+        <Campo etiqueta="Motivo"><Entrada name="motivo" required minLength={3} maxLength={300} placeholder="Por qué lo hace" /></Campo>
       </Formulario>
     </Dialogo>
   );
 }
 
-const borradores = new Map<number, string>(); // lo que se deja a medias al cambiar de conversación
-function Conversacion({ d }: { d: Detalle }) {
-  const yo = useYo(), id = d.lead.id;
-  const caja = useRef<HTMLDivElement>(null), abajo = useRef(true);
-  const [texto, setTexto] = useState(() => borradores.get(id) ?? "");
-  const escribir = (t: string) => { setTexto(t); borradores.set(id, t); };
-  const ultimo = d.mensajes.at(-1)?.id;
-  useEffect(() => { if (abajo.current && caja.current) caja.current.scrollTop = caja.current.scrollHeight; }, [ultimo]);
+export function NuevaVisita({ leads, dia, alCerrar }: { leads: Fila[]; dia?: string; alCerrar: () => void }) {
+  const uno = leads.length === 1 ? leads[0] : null;
   return (
-    <Tarjeta titulo="Conversación">
-      <div ref={caja} tabIndex={0} role="log" aria-label="Mensajes" onScroll={(e) => { const c = e.currentTarget; abajo.current = c.scrollHeight - c.scrollTop - c.clientHeight < 60; }}
-        className="flex max-h-[56dvh] min-h-40 flex-col gap-2 overflow-y-auto overscroll-contain">
-        {d.mensajes.length ? d.mensajes.map((m) => <Globo key={m.id} m={m} />) : <Vacio>Todavía no hay mensajes.</Vacio>}
-      </div>
-      <div className="mt-4 border-t border-linea pt-4">
-        {d.puedeEscribir ? (
-          <Formulario boton={d.lead.prueba ? "Enviar (simulado)" : "Enviar por WhatsApp"} className="gap-3" alEnviar={async () => {
-            await api(`/leads/${id}/mensajes`, "POST", { texto: texto.trim() });
-            abajo.current = true; escribir("");
-          }}>
-            <Campo etiqueta={`Escribir a ${d.lead.cliente}`}><Area name="texto" required maxLength={4000} value={texto} onChange={(e) => escribir(e.target.value)} /></Campo>
-          </Formulario>
-        ) : <p className="text-suave"><b className="text-texto">No puedes escribirle ahora.</b> {d.porQueNo}{opera(yo) && "."}</p>}
-      </div>
-    </Tarjeta>
-  );
-}
-export function Globo({ m }: { m: Mensaje }) {
-  const e = envio(m.estado), suyo = m.autor === "CLIENTE";
-  const quien = suyo ? "Cliente" : m.autor === "BOT" ? "Bot" : m.quien ?? "Oficina";
-  return (
-    <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 ${suyo ? "self-start bg-alta" : e?.fallo ? "self-end border-2 border-dashed border-alerta-texto" : "self-end border border-marca/50 bg-marca/15"}`}>
-      <p className="text-sm text-suave"><b>{quien}</b> · {cuando(m.en)}{m.canal !== "WHATSAPP" && ` · ${nombre(CANALES, m.canal)}`}</p>
-      <p className="whitespace-pre-wrap break-words">{m.texto}</p>
-      {e && <p className={`mt-1 text-sm ${e.fallo ? "font-bold text-alerta-texto" : "text-suave"}`}>{e.fallo && "⚠ "}{e.texto}{e.fallo && m.error && m.estado !== "SIN_CANAL" && `. ${m.error}`}</p>}
-    </div>
+    <Dialogo titulo="Proponer visita" alCerrar={alCerrar}>
+      {!leads.length ? <p>Para proponer una visita, el prospecto primero necesita asesor.</p> : (
+        <Formulario boton="Proponer" icono="calendar-check" listo="Visita propuesta: falta confirmarla" alListo={alCerrar} alEnviar={(f) => api("/citas", "POST", { leadId: uno?.id ?? Number(f.get("leadId")), inicio: `${valor(f, "dia")}T${valor(f, "hora")}`, lugar: valor(f, "lugar") })}>
+          {uno ? <p><b>{uno.cliente}</b> <span className="muted">· {uno.asesor}</span></p>
+            : <Campo etiqueta="Prospecto"><Lista name="leadId" required vacia="Elija…" opciones={leads.map((l) => [String(l.id), `${l.cliente} · ${l.asesor}`])} /></Campo>}
+          <div className="grid grid-cols-2 gap-3">
+            <Campo etiqueta="Día"><Entrada name="dia" type="date" required min={hoy()} max={masDias(hoy(), 365)} defaultValue={dia && dia >= hoy() ? dia : undefined} /></Campo>
+            <Campo etiqueta="Hora"><Entrada name="hora" type="time" required min="09:00" max="17:00" /></Campo>
+          </div>
+          <Campo etiqueta="Lugar"><Entrada name="lugar" required maxLength={200} /></Campo>
+          <p className="muted text-sm">Hora de Cuernavaca, con al menos 4 horas de anticipación. Queda por confirmar hasta que acepten el cliente, el asesor y quien da el acceso.</p>
+        </Formulario>
+      )}
+    </Dialogo>
   );
 }
 
-function Dato({ de, children }: { de: string; children: React.ReactNode }) {
-  return <div className="flex justify-between gap-4 border-b border-linea py-2 last:border-0"><dt className="flex-none text-suave">{de}</dt><dd className="min-w-0 break-words text-right">{children || <span className="text-suave">Sin dato</span>}</dd></div>;
-}
-export function DatosFicha({ l }: { l: Fila }) {
-  return (
-    <dl>
-      <Dato de="Etapa">{ETAPAS[l.etapa]} <span className="text-suave">desde {cuando(l.etapaEn)}</span></Dato>
-      <Dato de="Busca">{nombre(TIPOS, l.tipo)}</Dato>
-      <Dato de="Zona">{l.zona}</Dato>
-      <Dato de="Presupuesto">{l.presupuesto !== null && dinero(l.presupuesto)}</Dato>
-      <Dato de="Forma de pago">{l.formaPago}</Dato>
-      <Dato de="Plazo">{l.plazo}</Dato>
-    </dl>
-  );
-}
-function Ficha({ l }: { l: Fila }) {
-  const yo = useYo();
-  const [edita, setEdita] = useState(false);
-  return (
-    <Tarjeta titulo="Ficha" accion={opera(yo) && !edita && <Boton onClick={() => setEdita(true)}>Editar</Boton>}>
-      {edita ? <EditarFicha l={l} alCerrar={() => setEdita(false)} /> : (
-        <DatosFicha l={l} />
-      )}
-    </Tarjeta>
-  );
-}
+const ficha = (l: Fila) => ({ nombre: l.cliente, tipo: l.tipo, zona: l.zona ?? "", presupuesto: l.presupuesto, formaPago: l.formaPago ?? "", plazo: l.plazo ?? "" });
 const CAMPOS = ["cliente", "tipo", "zona", "presupuesto", "formaPago", "plazo", "etapa"] as const;
-function EditarFicha({ l, alCerrar }: { l: Fila; alCerrar: () => void }) {
-  const [antes] = useState(l); // foto al abrir: lo que llegue después no pisa lo escrito
-  const [etapa, setEtapa] = useState<string>(l.etapa);
+const PIDE_MOTIVO = "Escriba el motivo: ningún caso se pierde sin motivo";
+const AYUDA_VISITA = "Visita no se elige: se acredita con el reporte de la visita.";
+/** Foto de la ficha al abrir la ventana: lo que llegue después no pisa lo escrito. */
+function useFoto(l: Fila) {
+  const [antes] = useState(l);
   // El reparto también mueve la versión. Si la ficha sigue igual se usa la nueva; si alguien la cambió, el servidor lo rechaza.
   const igual = CAMPOS.every((c) => l[c] === antes[c]);
+  return { antes, igual, version: igual ? l.version : antes.version };
+}
+const Cambio = () => <Aviso>Alguien cambió esta ficha mientras la editaba. Copie lo que escribió, cierre y vuelva a abrirla.</Aviso>;
+const Etapas = ({ antes, valor: v, alCambiar }: { antes: Etapa; valor: string; alCambiar: (e: string) => void }) => (
+  <select name="etapa" className="entrada" value={v} onChange={(e) => alCambiar(e.target.value)}>
+    {Object.entries(ETAPAS).map(([k, t]) => <option key={k} value={k} disabled={k === "VISITA" && antes !== "VISITA"}>{t}</option>)}
+  </select>
+);
+const Motivo = () => <Campo etiqueta="Motivo de la pérdida (obligatorio)"><Entrada name="motivo" maxLength={300} aria-required="true" /></Campo>;
+
+function CambiarEtapa({ l, columna, alCerrar }: { l: Fila; columna: string; alCerrar: () => void }) {
+  const { antes, igual, version } = useFoto(l);
+  const pedida = { nuevo: "NUEVO", contacto: "CONTACTADO", negociacion: "PROPUESTA", cierre: "GANADO" }[columna] ?? antes.etapa;
+  const [etapa, setEtapa] = useState<string>(grupo(antes.etapa).id === columna ? antes.etapa : pedida);
   return (
-    <Formulario boton="Guardar" alListo={alCerrar} alEnviar={(f) => {
-      if (etapa === "PERDIDO" && antes.etapa !== "PERDIDO" && !valor(f, "motivo")) throw new Error("Escribe el motivo: ningún caso se pierde sin motivo");
+    <Dialogo titulo="Cambiar etapa" alCerrar={alCerrar}>
+      <Formulario boton="Cambiar etapa" listo="Etapa actualizada" alListo={alCerrar} alEnviar={(f) => {
+        if (etapa === antes.etapa) throw new Error("Elija una etapa distinta");
+        if (etapa === "PERDIDO" && !valor(f, "motivo")) throw new Error(PIDE_MOTIVO);
+        return api(`/leads/${l.id}`, "PUT", { ...ficha(antes), etapa, motivo: valor(f, "motivo"), version });
+      }}>
+        {!igual && <Cambio />}
+        <p><b>{antes.cliente}</b> está en <b>{ETAPAS[antes.etapa]}</b>.</p>
+        <Campo etiqueta="Nueva etapa" ayuda={AYUDA_VISITA}><Etapas antes={antes.etapa} valor={etapa} alCambiar={setEtapa} /></Campo>
+        {etapa === "PERDIDO" && antes.etapa !== "PERDIDO" && <Motivo />}
+      </Formulario>
+    </Dialogo>
+  );
+}
+function EditarFicha({ l, alCerrar }: { l: Fila; alCerrar: () => void }) {
+  const { antes, igual, version } = useFoto(l);
+  const [etapa, setEtapa] = useState<string>(antes.etapa);
+  return (
+    <Formulario boton="Guardar" listo="Ficha guardada" alListo={alCerrar} alEnviar={(f) => {
+      if (etapa === "PERDIDO" && antes.etapa !== "PERDIDO" && !valor(f, "motivo")) throw new Error(PIDE_MOTIVO);
       return api(`/leads/${l.id}`, "PUT", {
         nombre: valor(f, "nombre"), tipo: valor(f, "tipo"), zona: valor(f, "zona"), presupuesto: valor(f, "presupuesto") ? Number(valor(f, "presupuesto")) : null,
-        formaPago: valor(f, "formaPago"), plazo: valor(f, "plazo"), etapa, motivo: valor(f, "motivo"), version: igual ? l.version : antes.version,
+        formaPago: valor(f, "formaPago"), plazo: valor(f, "plazo"), etapa, motivo: valor(f, "motivo"), version,
       });
     }}>
-      {!igual && <Aviso>Alguien cambió esta ficha mientras la editabas. Copia lo que escribiste, cierra y vuelve a abrirla.</Aviso>}
+      {!igual && <Cambio />}
       <Campo etiqueta="Nombre"><Entrada name="nombre" required maxLength={120} defaultValue={antes.cliente} /></Campo>
-      <Campo etiqueta="Etapa" ayuda="Visita no se elige: se acredita con el reporte de la visita.">
-        <select name="etapa" className="entrada" value={etapa} onChange={(e) => setEtapa(e.target.value)}>
-          {Object.entries(ETAPAS).map(([v, t]) => <option key={v} value={v} disabled={v === "VISITA" && antes.etapa !== "VISITA"}>{t}</option>)}
-        </select>
-      </Campo>
-      {etapa === "PERDIDO" && antes.etapa !== "PERDIDO" && <Campo etiqueta="Motivo de la pérdida (obligatorio)"><Entrada name="motivo" maxLength={300} aria-required="true" /></Campo>}
-      <Campo etiqueta="Busca"><Lista name="tipo" opciones={TIPOS} defaultValue={antes.tipo} /></Campo>
-      <Campo etiqueta="Zona"><Entrada name="zona" maxLength={80} defaultValue={antes.zona ?? ""} /></Campo>
-      <Campo etiqueta="Presupuesto en pesos"><Entrada name="presupuesto" type="number" inputMode="numeric" min={1000} step="any" defaultValue={antes.presupuesto ?? ""} /></Campo>
-      <Campo etiqueta="Forma de pago"><Entrada name="formaPago" maxLength={80} defaultValue={antes.formaPago ?? ""} /></Campo>
-      <Campo etiqueta="Plazo"><Entrada name="plazo" maxLength={80} defaultValue={antes.plazo ?? ""} /></Campo>
-      <Boton onClick={alCerrar}>Cancelar</Boton>
+      <Campo etiqueta="Etapa" ayuda={AYUDA_VISITA}><Etapas antes={antes.etapa} valor={etapa} alCambiar={setEtapa} /></Campo>
+      {etapa === "PERDIDO" && antes.etapa !== "PERDIDO" && <Motivo />}
+      <Campo etiqueta="Operación"><Lista name="tipo" opciones={TIPOS} defaultValue={antes.tipo} /></Campo>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Campo etiqueta="Zona"><Entrada name="zona" maxLength={80} defaultValue={antes.zona ?? ""} /></Campo>
+        <Campo etiqueta="Presupuesto en pesos"><Entrada name="presupuesto" type="number" inputMode="numeric" min={1000} step="any" defaultValue={antes.presupuesto ?? ""} /></Campo>
+        <Campo etiqueta="Forma de pago"><Entrada name="formaPago" maxLength={80} defaultValue={antes.formaPago ?? ""} /></Campo>
+        <Campo etiqueta="Plazo"><Entrada name="plazo" maxLength={80} defaultValue={antes.plazo ?? ""} /></Campo>
+      </div>
     </Formulario>
   );
 }
 
-function Visitas({ d }: { d: Detalle }) {
-  const yo = useYo(), l = d.lead;
-  const [nueva, setNueva] = useState(false);
-  const puede = opera(yo) && !cerrado(l) && l.asesorId !== null;
-  return (
-    <Tarjeta titulo="Visitas" accion={puede && <Boton onClick={() => setNueva(true)}>Proponer visita</Boton>}>
-      {d.citas.length ? d.citas.map((c) => <Visita key={c.id} cita={c} />) : <Vacio>No hay visitas.{opera(yo) && !cerrado(l) && l.asesorId === null && " Para proponer una, primero necesita asesor."}</Vacio>}
-      {nueva && (
-        <Dialogo titulo="Proponer visita" alCerrar={() => setNueva(false)}>
-          <Formulario boton="Proponer" alListo={() => setNueva(false)} alEnviar={(f) => api("/citas", "POST", { leadId: l.id, inicio: `${valor(f, "dia")}T${valor(f, "hora")}`, lugar: valor(f, "lugar") })}>
-            <div className="grid grid-cols-2 gap-3">
-              <Campo etiqueta="Día"><Entrada name="dia" type="date" required min={hoy()} max={masDias(hoy(), 365)} /></Campo>
-              <Campo etiqueta="Hora"><Entrada name="hora" type="time" required min="09:00" max="17:00" /></Campo>
-            </div>
-            <Campo etiqueta="Lugar"><Entrada name="lugar" required maxLength={200} /></Campo>
-            <p className="text-suave">Hora de Cuernavaca. Con al menos 4 horas de anticipación. Se le pregunta al cliente por WhatsApp solo si está conectado.</p>
-          </Formulario>
-        </Dialogo>
-      )}
-    </Tarjeta>
-  );
-}
-
-/** El historial guarda claves internas; aquí se leen como en el resto de la app. */
-function detalle(e: Evento) {
-  if (e.tipo === "ETAPA") return e.detalle.replace(/^([A-Z_]+) → ([A-Z_]+)/, (_, a, b) => `${nombre(ETAPAS, a)} → ${nombre(ETAPAS, b)}`);
-  if (e.tipo === "ASIGNADO") return e.detalle.replace(/^([A-Z_]+) · /, (_, n) => (n === "MANUAL" ? "Asignado a " : `Asignado por el reparto (${nombre(NIVELES, n).toLowerCase()}): `));
-  return e.detalle.replace(/^Llegó por ([A-Z]+)/, (_, c) => `Llegó por ${nombre(CANALES, c)}`);
-}
-function Historial({ d }: { d: Detalle }) {
-  const yo = useYo();
-  const [solo, setSolo] = useState(false);
-  const xs = d.historia.filter((e) => !solo || e.tipo === "NOTA").toReversed();
-  return (
-    <Tarjeta titulo="Notas e historial" accion={<Boton aria-pressed={solo} onClick={() => setSolo(!solo)}>{solo ? "Ver todo" : "Solo notas"}</Boton>}>
-      {opera(yo) && (
-        <Formulario boton="Guardar nota" tono="normal" className="mb-4 gap-3" alListo={(f) => f.reset()} alEnviar={(f) => api(`/leads/${d.lead.id}/notas`, "POST", { texto: valor(f, "texto") })}>
-          <Campo etiqueta="Nota interna" ayuda="El cliente nunca la ve."><Area name="texto" rows={2} required maxLength={4000} /></Campo>
-        </Formulario>
-      )}
-      {xs.length ? (
-        <ul>{xs.map((e) => (
-          <li key={e.id} className="border-t border-linea py-2.5">
-            <p className="whitespace-pre-wrap break-words">{e.tipo === "NOTA" && <b className="text-oro">Nota: </b>}{detalle(e)}</p>
-            <p className="text-sm text-suave">{cuando(e.en)} · {e.autor}</p>
-          </li>
-        ))}</ul>
-      ) : <Vacio>{solo ? "No hay notas." : "Sin movimientos."}</Vacio>}
-    </Tarjeta>
-  );
-}
+export const Dinero = ({ n }: { n: number | null }): ReactNode => (n === null ? "Por definir" : <>{dinero(n)} <small>MXN</small></>);

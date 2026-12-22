@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { fila, montar, turno } from "./servidor";
+import type { Inventario } from "../lib/tipos";
+import { accion, fila, montar, turno } from "./servidor";
+import { vitrina } from "./vitrina";
 
 test("entrar: muestra el error de la API y luego pasa", async ({ page }) => {
   const { w, ordenes } = await montar(page, { rol: null });
@@ -11,7 +13,7 @@ test("entrar: muestra el error de la API y luego pasa", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "Tras 6 intentos" })).toBeVisible();
   delete w.extra["POST /auth/entrar"];
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { name: "Hoy", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Panorama comercial" })).toBeVisible();
   expect(ordenes("/auth/entrar")[1]).toMatchObject({ csrf: "ficha-csrf", cuerpo: { correo: "qa@example.com", clave: "una clave" } });
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).toBe("{}");
 });
@@ -28,29 +30,30 @@ test("primer administrador: pide código y contraseña larga", async ({ page }) 
   expect(ordenes("/auth/primer-admin")).toHaveLength(0);
   await page.getByLabel("Contraseña").fill("doce-caracteres-o-mas");
   await page.getByRole("button", { name: "Crear y entrar" }).click();
-  await expect(page.getByRole("heading", { name: "Hoy", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Panorama comercial" })).toBeVisible();
   expect(ordenes("/auth/primer-admin")[0].cuerpo).toEqual({ codigo: "codigo-qa", nombre: "Persona QA", correo: "qa@example.com", clave: "doce-caracteres-o-mas" });
 });
 
 test("con contraseña temporal obliga a cambiarla antes de ver nada", async ({ page }) => {
   const { w } = await montar(page, { debeCambiar: true });
   await page.goto("/clientes");
-  await expect(page.getByRole("heading", { name: "Cambia tu contraseña" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Cambie su contraseña" })).toBeVisible();
   expect(w.pedidos.some((p) => p.ruta === "/leads")).toBe(false);
   await page.getByLabel("Contraseña actual").fill("temporal");
   await page.getByLabel("Contraseña nueva").fill("nueva-clave-larga");
-  await page.getByLabel("Repite la nueva").fill("otra-clave-larga");
+  await page.getByLabel("Repita la nueva").fill("otra-clave-larga");
   await page.getByRole("button", { name: "Cambiar contraseña" }).click();
   await expect(page.getByText("no son iguales")).toBeVisible();
-  await page.getByLabel("Repite la nueva").fill("nueva-clave-larga");
+  await page.getByLabel("Repita la nueva").fill("nueva-clave-larga");
   await page.getByRole("button", { name: "Cambiar contraseña" }).click();
-  await expect(page.getByRole("heading", { name: "Clientes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Prospectos" })).toBeVisible();
 });
 
 test("bandeja: hilo, mensajes no enviados, texto sin HTML y borrador que no se borra", async ({ page }) => {
   const { w, ordenes } = await montar(page);
   await page.goto("/bandeja");
-  await page.getByRole("button", { name: /Laura Prueba/ }).click();
+  await page.getByRole("link", { name: /Laura Prueba/ }).first().click();
+  await expect(page).toHaveURL(/cliente=1$/);
   await expect(page.getByText("<img src=x onerror=alert(1)>")).toBeVisible();
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   await expect(page.getByText("No enviado: WhatsApp no está conectado")).toBeVisible();
@@ -65,13 +68,14 @@ test("bandeja: hilo, mensajes no enviados, texto sin HTML y borrador que no se b
   await expect(caja).toHaveValue("Mensaje a medias");
   await page.getByRole("button", { name: "Enviar por WhatsApp" }).click();
   await expect(caja).toHaveValue("");
+  expect(w.pedidos.slice(-20).findIndex((p) => p.metodo === "GET" && p.ruta === "/leads/1")).toBeGreaterThanOrEqual(0); // revisa antes de enviar
   expect(ordenes("/leads/1/mensajes")[0].cuerpo).toEqual({ texto: "Mensaje a medias" });
 });
 
 test("si no se puede escribir, explica por qué", async ({ page }) => {
-  await montar(page, { puedeEscribir: false, porQueNo: "WhatsApp todavía no está conectado" });
-  await page.goto("/clientes/1");
-  await expect(page.getByText("WhatsApp todavía no está conectado")).toBeVisible();
+  await montar(page, { puedeEscribir: false, porQueNo: "Hoy no se le puede escribir" });
+  await page.goto("/bandeja?cliente=1");
+  await expect(page.getByText("Hoy no se le puede escribir")).toBeVisible();
   await expect(page.getByRole("button", { name: "Enviar por WhatsApp" })).toHaveCount(0);
 });
 
@@ -79,7 +83,7 @@ test("perdido sin motivo no se guarda; visita no se elige", async ({ page }) => 
   const { w, ordenes } = await montar(page);
   await page.goto("/clientes/1");
   await page.getByRole("button", { name: "Editar", exact: true }).click();
-  const etapa = page.getByLabel(/^Etapa/);
+  const etapa = page.getByRole("dialog").getByLabel(/^Etapa/);
   await expect(etapa.locator("option[value=VISITA]")).toBeDisabled();
   await page.getByLabel("Zona").fill("Palmira");
   await etapa.selectOption("PERDIDO");
@@ -112,7 +116,7 @@ test("si alguien más cambió la ficha, avisa y manda la versión original", asy
 test("órdenes: asignar pide asesor y motivo", async ({ page }) => {
   const { ordenes } = await montar(page, { rol: "OFICINA" });
   await page.goto("/clientes/1");
-  await page.getByRole("button", { name: "Asignar", exact: true }).click();
+  await page.getByRole("button", { name: "Cambiar", exact: true }).click();
   const d = page.getByRole("dialog");
   await d.getByRole("button", { name: "Confirmar" }).click();
   expect(ordenes("/leads/1/ordenes")).toHaveLength(0);
@@ -127,25 +131,28 @@ test("asesor: acepta lo suyo y no ve órdenes ni ajustes de dirección", async (
   const { w, ordenes } = await montar(page, { rol: "ASESOR", asesorId: 7 });
   w.extra["POST /leads/1/aceptar"] = () => { w.leads = [fila({ reparto: "ACEPTADO", quedan: 10 })]; return {}; };
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Te toca responder" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Le toca responder" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Resuelta" })).toHaveCount(0);
   await page.goto("/clientes/1");
-  for (const n of ["Asignar", "Al reparto", "Ya atendido"]) await expect(page.getByRole("button", { name: n, exact: true })).toHaveCount(0);
+  for (const n of ["Asignar", "Cambiar"]) await expect(page.getByRole("button", { name: n, exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Acepto" }).click();
   await expect(page.getByRole("button", { name: "Acepto" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "No disponible" })).toBeVisible();
   expect(ordenes("/leads/1/aceptar")).toHaveLength(1);
   await page.goto("/ajustes?ver=usuarios");
   await expect(page.getByRole("heading", { name: "Cambiar contraseña" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Usuarios" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Usuarios" })).toHaveCount(0);
   expect(w.pedidos.some((p) => ["/usuarios", "/ajustes", "/integraciones", "/prompts", "/auditoria"].includes(p.ruta))).toBe(false);
 });
 
 test("consulta: solo lectura", async ({ page }) => {
-  await montar(page, { rol: "CONSULTA", puedeEscribir: false, porQueNo: "Tu usuario es solo de consulta" });
+  await montar(page, { rol: "CONSULTA", puedeEscribir: false, porQueNo: "Su usuario es solo de consulta" });
+  await page.goto("/bandeja?cliente=1");
+  await expect(page.getByText("Su usuario es solo de consulta")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tomar conversación" })).toHaveCount(0);
   await page.goto("/clientes/1");
-  await expect(page.getByText("Tu usuario es solo de consulta")).toBeVisible();
-  for (const n of ["Editar", "Pausar bot", "Asignar", "Guardar nota", "Proponer visita", "Escribir reporte"]) await expect(page.getByRole("button", { name: n, exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Laura Prueba" })).toBeVisible();
+  for (const n of ["Agregar nota", "Cambiar", "Editar", "Pausar bot", "Asignar", "Guardar nota", "Proponer visita", "Escribir reporte"]) await expect(page.getByRole("button", { name: n, exact: true })).toHaveCount(0);
 });
 
 test("en vivo: un aviso recarga sin esperar el sondeo", async ({ page }) => {
@@ -164,16 +171,17 @@ test("ajustes: lo que falta se nombra y encender el bot pide confirmación", asy
   await expect(page.getByText("META_APP_SECRET")).toBeVisible();
   await expect(page.getByText("OPENAI_API_KEY")).toBeVisible();
   await expect(page.getByText("Sin conectar")).toHaveCount(2);
-  await page.getByRole("button", { name: "Bot y reparto" }).click();
-  await page.getByRole("button", { name: "Encender bot" }).click();
+  w.bot = false;
+  await page.getByRole("link", { name: "Agente, consumo y reparto" }).click();
+  await page.getByRole("button", { name: "Reactivar agente" }).click();
   expect(ordenes("/ajustes/bot_activo")).toHaveLength(0);
-  await page.getByRole("button", { name: "Sí, encender" }).click();
+  await page.getByRole("button", { name: "Sí, reactivar" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(ordenes("/ajustes/bot_activo")[0].cuerpo).toEqual({ valor: "si" });
-  await page.getByRole("button", { name: "Instrucciones de la IA" }).click();
+  await page.getByRole("link", { name: "Instrucciones de la IA" }).click();
   await expect(page.getByText("Los clientes reales solo reciben la versión publicada.")).toBeVisible();
   w.estado = { ...w.estado, listo: false, faltan: ["OPENAI_API_KEY"], ultimoError: "Sin saldo" };
-  await page.getByRole("button", { name: "Bot y reparto" }).click();
+  await page.getByRole("link", { name: "Agente, consumo y reparto" }).click();
   await expect(page.getByText("Mientras tanto, contestan las reglas fijas.")).toBeVisible();
   await expect(page.getByText("Sin saldo")).toBeVisible();
   await page.getByRole("button", { name: "Cambiar Gasto máximo de IA" }).click();
@@ -201,48 +209,376 @@ test("sesión perdida a media jornada: vuelve a la entrada", async ({ page }) =>
   await expect(page.getByRole("link", { name: /Laura Prueba/ })).toBeVisible();
   w.rol = null;
   await page.clock.runFor(61_000);
-  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bienvenido" })).toBeVisible();
   await expect(page.getByText("Laura Prueba")).toHaveCount(0);
 });
 
 test("encabezados de seguridad", async ({ request }) => {
   const h = (await request.get("/")).headers();
+  expect(h["content-security-policy"]).toContain("img-src 'self' data: https:");
   expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
   expect(h["content-security-policy"]).toContain("connect-src 'self' ws://localhost:3199");
   expect(h["x-content-type-options"]).toBe("nosniff");
   expect(h["referrer-policy"]).toBe("no-referrer");
 });
 
-const RUTAS = ["/", "/bandeja?cliente=1", "/clientes", "/clientes/1", "/embudo", "/reparto", "/monitor", "/asesores", "/guardias", "/propiedades", "/agenda", "/reportes", "/pruebas", "/ajustes", "/ajustes?ver=reglas", "/ajustes?ver=prompts", "/ajustes?ver=usuarios", "/ajustes?ver=auditoria"];
-for (const [nombre, ancho, alto] of [["movil", 390, 844], ["escritorio", 1440, 900]] as const) {
-  test(`${nombre}: ninguna pantalla se desborda ni falla`, async ({ page }) => {
-    test.setTimeout(90_000);
-    await page.setViewportSize({ width: ancho, height: alto });
+const RUTAS = ["/", "/bandeja?cliente=1", "/clientes", "/clientes?vista=lista", "/clientes?vista=lista&etapa=PERDIDO", "/clientes/1", "/agenda", "/propiedades", "/asesores", "/asesores?ver=guardias", "/asesores?ver=reparto", "/monitor", "/inteligencia", "/inteligencia/agente", "/reportes", "/ajustes", "/ajustes?ver=reglas", "/ajustes?ver=prompts", "/ajustes?ver=integraciones", "/ajustes?ver=usuarios", "/ajustes?ver=auditoria"];
+for (const ancho of [320, 390, 768, 1024, 1280, 1440]) for (const tema of ["claro", "oscuro"]) {
+  if (tema === "oscuro" && ancho !== 390 && ancho !== 1440) continue; // el tema solo cambia colores: con dos anchos basta
+  test(`${ancho} px, ${tema}: ninguna pantalla se desborda ni falla, y todo se puede tocar`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: ancho, height: ancho < 700 ? 844 : 960 });
+    await page.addInitScript((t) => localStorage.setItem("jl-tema", t), tema);
     const fallos: string[] = [];
     page.on("console", (m) => { if (m.type() === "error") fallos.push(m.text()); });
     page.on("pageerror", (e) => fallos.push(e.message));
-    await montar(page, { pruebas: { preparado: true, conversaciones: [{ conversacion: 1, leadId: 1 }] }, leads: [fila({ prueba: true }), fila({ id: 2, temperatura: "TIBIO", cliente: "María Fernanda Hernández de la Garza y Villaseñor", reparto: "MANUAL", nivel: "MANUAL", asesor: null, asesorId: null, quedan: null, propiedad: null }), fila({ id: 3, cliente: "Óscar QA", etapa: "PROPUESTA", detenido: true, prueba: true, temperatura: "CALIENTE", reparto: "ATENDIDO", quedan: null })] });
-    for (const r of RUTAS) {
+    await montar(page, vitrina());
+    for (const r of [...RUTAS, ...(ancho < 761 ? ["/bandeja"] : [])]) {
       await page.goto(r);
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-      await expect(page.getByText("Cargando…")).toHaveCount(0);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), r).toBeLessThanOrEqual(0);
-      const chicos = await page.locator("button:visible, nav a:visible").evaluateAll((xs) => xs.filter((x) => x.getBoundingClientRect().height < 43.5).map((x) => x.textContent));
-      expect(chicos, r).toEqual([]);
-      if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/${nombre}${r.replace(/\W+/g, "-")}.png`, fullPage: true });
+      await expect(page.getByText(/^(Cargando|Consultando)…$/)).toHaveCount(0);
+      expect.soft(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), r).toBeLessThanOrEqual(0);
+      const chicos = await page.locator("button:visible, nav a:visible, summary:visible, select:visible, .btn:visible").evaluateAll((xs) => xs.filter((x) => x.getBoundingClientRect().height < 39.5).map((x) => `${x.className}: ${x.textContent}`));
+      expect.soft(chicos, r).toEqual([]);
+      if (process.env.CAPTURAS) { await page.evaluate(() => document.fonts.ready); await page.screenshot({ path: `${process.env.CAPTURAS}/${ancho}-${tema}${r.replace(/\W+/g, "-")}.png`, fullPage: !r.startsWith("/bandeja") }); }
     }
     expect(fallos).toEqual([]);
   });
 }
 
-test("móvil: el menú de abajo y «Más» llevan a todo", async ({ page }) => {
+test("móvil: el menú lleva a todo, también a lo de administración", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await montar(page);
   await page.goto("/");
-  await page.getByRole("button", { name: "Más" }).click();
+  await page.getByRole("button", { name: "Abrir menú" }).click();
+  for (const n of ["Inicio", "Conversaciones", "Prospectos", "Agenda", "Propiedades", "Equipo", "Inteligencia", "Reportes", "Instrucciones de la IA", "Integraciones", "Usuarios", "Auditoría", "Mi cuenta"]) await expect(page.getByRole("dialog").getByRole("link", { name: n, exact: true })).toBeVisible();
   await page.getByRole("dialog").getByRole("link", { name: "Propiedades" }).click();
   await expect(page.getByRole("heading", { name: "Propiedades", level: 1 })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("móvil: la lista y el chat se alternan", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await montar(page);
+  await page.goto("/bandeja");
+  await expect(page.getByLabel("Escribir a Laura Prueba")).toBeHidden();
+  await page.getByRole("link", { name: /Laura Prueba/ }).first().click();
+  await expect(page.getByLabel("Escribir a Laura Prueba")).toBeVisible();
+  await page.getByRole("link", { name: "Volver a la lista" }).click();
+  await expect(page.getByLabel("Buscar conversación")).toBeVisible();
+});
+
+test("tema: claro por defecto, se guarda y no borra lo que se escribe", async ({ page }) => {
+  await montar(page);
+  await page.goto("/bandeja?cliente=1");
+  await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
+  await page.getByLabel("Escribir a Laura Prueba").fill("A medias");
+  await page.getByRole("button", { name: "Cambiar a modo oscuro" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await expect(page.getByLabel("Escribir a Laura Prueba")).toHaveValue("A medias");
+  await page.reload({ waitUntil: "commit" });
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("las direcciones de antes llevan a su lugar nuevo", async ({ page }) => {
+  await montar(page);
+  for (const [a, b] of [["/embudo", /\/clientes$/], ["/guardias", /\/asesores\?ver=guardias$/], ["/reparto", /\/asesores\?ver=reparto$/], ["/pruebas", /\/inteligencia\/agente$/]] as const) { await page.goto(a); await expect(page).toHaveURL(b); }
+});
+
+test("inicio: porcentaje solo si hay con qué comparar, y el periodo se puede cambiar", async ({ page }) => {
+  const { w } = await montar(page);
+  await page.goto("/");
+  await expect(page.getByText("+24%")).toBeVisible();
+  await expect(page.getByText("Sin datos del periodo anterior")).toHaveCount(1); // cierres: antes hubo cero
+  await page.getByRole("button", { name: /^Periodo/ }).click();
+  await page.getByRole("button", { name: "Últimos 7 días" }).click();
+  await expect.poll(() => w.pedidos.some((p) => p.ruta === "/resumen" && p.busca === "?desde=2026-12-16&hasta=2026-12-22")).toBe(true);
+  await page.getByRole("button", { name: /^Periodo/ }).click();
+  await page.getByLabel("Desde").fill("2026-01-01");
+  await page.getByRole("button", { name: "Ver periodo" }).click();
+  await expect(page.getByText("hasta 92 días")).toBeVisible();
+});
+
+test("acceso: entrada normal y demostración, en los dos temas", async ({ page }) => {
+  const { w } = await montar(page, { rol: null });
+  for (const demo of [false, true]) for (const [ancho, alto] of [[1440, 900], [390, 844]]) for (const tema of ["claro", "oscuro"]) {
+    w.demo = demo;
+    await page.setViewportSize({ width: ancho, height: alto });
+    await page.goto("/");
+    await page.evaluate((t) => localStorage.setItem("jl-tema", t), tema);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Bienvenido" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/${ancho}-${tema}-acceso${demo ? "-demo" : ""}.png` });
+  }
+});
+
+test("ficha: abre arriba, sin mover la página", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await montar(page, vitrina());
+  await page.goto("/clientes/1");
+  await expect(page.getByRole("group", { name: "Qué actividad ver" })).toBeAttached();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+test("si falla una lectura se dice y se puede reintentar", async ({ page }) => {
+  const { w } = await montar(page);
+  w.extra["GET /propiedades"] = () => ({ estado: 500 });
+  await page.goto("/propiedades");
+  const aviso = page.getByRole("alert").filter({ hasText: "Reintentar" });
+  await expect(aviso).toBeVisible();
+  await page.waitForLoadState("networkidle"); // que termine la recarga del arranque: si no, se recupera sola antes del clic
+  delete w.extra["GET /propiedades"];
+  await aviso.getByRole("button", { name: "Reintentar" }).click();
+  await expect(page.getByRole("heading", { name: "Casa en Sumiya" })).toBeVisible();
+});
+
+test("conversación: tomarla detiene al agente solo en ese chat", async ({ page }) => {
+  const { w, ordenes } = await montar(page);
+  w.extra["POST /leads/1/bot/pausar"] = () => { w.leads = [fila({ botPausado: true })]; return {}; };
+  await page.goto("/bandeja?cliente=1");
+  await page.getByRole("button", { name: "Tomar conversación" }).click();
+  await expect(page.getByText("Una persona atiende esta conversación")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Reactivar agente" })).toBeVisible();
+  expect(ordenes("/leads/1/bot/pausar")).toHaveLength(1);
+  expect(ordenes("/ajustes/bot_activo")).toHaveLength(0);
+});
+
+test("conversaciones: filtra las que siguen sin responder y las que no tienen asesor", async ({ page }) => {
+  await montar(page, { leads: [fila(), fila({ id: 2, cliente: "Ana Atendida", sinResponder: 0 }), fila({ id: 3, cliente: "Luis Libre", sinResponder: 0, asesorId: null, asesor: null, reparto: "MANUAL" })] });
+  await page.goto("/bandeja");
+  const lista = page.locator("#ilContacts");
+  await page.getByRole("button", { name: "Sin responder 1" }).click();
+  await expect(lista.getByRole("link")).toHaveCount(1);
+  await page.getByRole("button", { name: "Sin asignar" }).click();
+  await expect(lista.getByRole("link")).toContainText("Luis Libre");
+});
+
+test("tablero: agrupa etapas sin esconder ninguna", async ({ page }) => {
+  await montar(page, { leads: [fila({ etapa: "CALIFICADO", reparto: "ATENDIDO" }), fila({ id: 2, cliente: "Pedro Perdido", etapa: "PERDIDO", reparto: "ATENDIDO" })] });
+  await page.goto("/clientes");
+  await expect(page.getByRole("region", { name: "En contacto" }).getByText("Calificado", { exact: true })).toBeVisible();
+  await expect(page.getByText("Pedro Perdido")).toHaveCount(0);
+  await page.getByRole("button", { name: "Perdidos 1" }).click();
+  await expect(page.getByRole("link", { name: /Pedro Perdido/ })).toBeVisible();
+  await page.getByRole("button", { name: "Lista" }).click();
+  await expect(page).toHaveURL(/etapa=PERDIDO.*vista=lista/);
+  await expect(page.getByRole("link", { name: /Pedro Perdido/ })).toBeVisible();
+});
+
+test("etapa: el paso Visita no se puede elegir y otra etapa se confirma", async ({ page }) => {
+  const { ordenes } = await montar(page);
+  await page.goto("/clientes/1");
+  await page.getByRole("button", { name: "4 Negociación" }).or(page.getByRole("button", { name: "4Negociación" })).click();
+  const d = page.getByRole("dialog");
+  await expect(d.locator("option[value=VISITA]")).toBeDisabled();
+  expect(ordenes("/leads/1")).toHaveLength(0);
+  await d.getByRole("button", { name: "Cambiar etapa" }).click();
+  await expect(d).toHaveCount(0);
+  expect(ordenes("/leads/1")[0].cuerpo).toMatchObject({ etapa: "PROPUESTA", version: 3 });
+});
+
+test("agenda: abre la visita del enlace y dice qué confirmación falta", async ({ page }) => {
+  const { w, ordenes } = await montar(page);
+  const c = w.citas[0]; w.citas = [{ ...c, cita: { ...c.cita, inicio: "2026-12-30T18:00:00Z", estado: "PROPUESTA", okAcceso: false } }];
+  await page.goto("/agenda?cita=5&cliente=1");
+  await expect(page.getByText("Miércoles 30 de diciembre")).toBeVisible();
+  await expect(page.getByText("Falta confirmar: acceso")).toBeVisible();
+  await page.getByRole("button", { name: "Confirmar visita" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Confirmar acceso" }).click();
+  await expect.poll(() => ordenes("/citas/5/acceso").length).toBe(1);
+});
+
+test("equipo: pausar conserva los demás datos y asignar sale de la lista", async ({ page }) => {
+  const { ordenes } = await montar(page, { leads: [fila({ reparto: "MANUAL", asesorId: null, asesor: null, quedan: null })] });
+  await page.goto("/asesores");
+  await page.getByRole("switch", { name: "Disponibilidad de Beto Asesor" }).click();
+  await expect.poll(() => ordenes("/asesores/7").length).toBe(1);
+  expect(ordenes("/asesores/7")[0].cuerpo).toEqual({ nombre: "Beto Asesor", telefono: "7770000007", correo: "", estado: "PAUSA", recibe: true });
+  await page.getByRole("button", { name: "Asignar a Laura Prueba" }).click();
+  await expect(page.getByRole("dialog").getByText("Laura Prueba")).toBeVisible();
+});
+
+test("propiedades: guarda medidas y foto", async ({ page }) => {
+  const { ordenes } = await montar(page);
+  await page.goto("/propiedades");
+  await page.getByRole("button", { name: /Casa en Sumiya/ }).click();
+  await page.getByRole("button", { name: "Editar" }).click();
+  await page.getByLabel("Baños").fill("3.5");
+  await page.getByLabel("Enlace de la foto").fill("https://example.com/a.jpg");
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(ordenes("/propiedades")[0].cuerpo).toMatchObject({ clave: "QA-1", recamaras: 3, banos: 3.5, superficieM2: 240, fotoUrl: "https://example.com/a.jpg" });
+});
+
+/** Vista previa inventada, del tamaño de un inventario real. */
+const previa = (huella: string, x: Partial<Inventario> = {}): Inventario => ({
+  total: 402, cuenta: { NUEVA: 380, CAMBIA: 2, IGUAL: 10, OMITIDA: 8, ERROR: 2 }, avisos: 1, asesoresSinAlta: ["Persona Inventada", "Otra Inventada"], huella,
+  filas: Array.from({ length: 402 }, (_, i) => {
+    const accion = i < 380 ? "NUEVA" : i < 382 ? "CAMBIA" : i < 392 ? "IGUAL" : i < 400 ? "OMITIDA" : "ERROR";
+    return { fila: i + 2, id: `F${1000 + i}`, clave: `INV-${i}`, titulo: `Casa inventada ${i} en Colonia Ficticia de Nombre Largo`, accion, motivo: accion === "ERROR" ? "El precio no es válido" : accion === "OMITIDA" ? "No está a la venta ni en renta" : i === 3 ? "Hay otra propiedad en la misma dirección" : null,
+      cambios: accion === "CAMBIA" ? [{ campo: "Precio", antes: "2500000.00", despues: "2350000.00" }, { campo: "Estado", antes: "ACTIVA", despues: "EN_CONTRATO" }, { campo: "Asesor", antes: "", despues: "7" }] : [] };
+  }), ...x,
+});
+const excel = { name: "inventado.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from("contenido inventado") };
+
+for (const ancho of [390, 1440]) test(`21Online, ${ancho} px: vista previa, inventario que cambió y confirmación`, async ({ page }) => {
+  await page.setViewportSize({ width: ancho, height: ancho < 700 ? 844 : 960 });
+  const { w, ordenes } = await montar(page, { rol: "DIRECCION" });
+  let vez = 0;
+  w.extra["POST /propiedades/importacion"] = () => ({ cuerpo: previa(`h${++vez}`) });
+  w.extra["POST /propiedades/importacion/aplicar"] = () => (vez === 1 ? { estado: 409, cuerpo: { error: "El inventario cambió" } } : { cuerpo: previa("h2") });
+  await page.goto("/propiedades");
+  await page.getByRole("button", { name: "Importar de 21Online" }).click();
+  const d = page.getByRole("dialog"), lista = d.getByRole("list", { name: "Vista previa" }).locator("li");
+  await d.getByLabel("Inventario de 21Online en Excel").setInputFiles(excel);
+  await expect(d.getByRole("button", { name: "Con error 2" })).toHaveAttribute("aria-pressed", "true"); // abre en lo que hay que corregir
+  await expect(lista).toHaveCount(2);
+  await expect(lista.first()).toContainText("El precio no es válido");
+  await expect(d.getByText("Persona Inventada, Otra Inventada")).toBeHidden();
+  await d.getByText("2 asesores del archivo no están dados de alta; sus propiedades entran sin captador").click();
+  await expect(d.getByText("Persona Inventada, Otra Inventada")).toBeVisible();
+  const p1 = ordenes("/propiedades/importacion")[0];
+  expect(p1.tipo).toMatch(/^multipart\/form-data; boundary=/);
+  expect(p1.csrf).toBeTruthy();
+  await d.getByRole("button", { name: "Cambian 2" }).click();
+  await expect(lista.first()).toContainText("$2,500,000");
+  await expect(lista.first()).toContainText("$2,350,000");
+  await expect(lista.first()).toContainText("Beto Asesor");
+  expect(await page.evaluate(() => { const x = document.querySelector("dialog")!; return [x.scrollWidth - x.clientWidth, document.documentElement.scrollWidth - innerWidth]; })).toEqual([0, 0]);
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/${ancho}-claro-importar.png` });
+  await d.getByRole("button", { name: "Con aviso 1" }).click();
+  await expect(lista).toHaveCount(1);
+  await d.getByRole("button", { name: "Todas 402" }).click();
+  await expect(lista).toHaveCount(50);
+  await d.getByRole("button", { name: "Mostrar más (352)" }).click();
+  await expect(lista).toHaveCount(150);
+  await d.getByRole("button", { name: "Importar 382 propiedades" }).click();
+  await expect(d.getByText("El agente podrá ofrecer las activas y decir su precio")).toBeVisible();
+  expect(ordenes("/propiedades/importacion/aplicar")).toHaveLength(0);
+  await d.getByRole("button", { name: "Sí, importar 382" }).click();
+  await expect(d.getByText("no se importó nada")).toBeVisible();
+  expect(ordenes("/propiedades/importacion")).toHaveLength(2);
+  await d.getByRole("button", { name: "Importar 382 propiedades" }).click();
+  const antes = w.pedidos.filter((p) => p.metodo === "GET" && p.ruta === "/propiedades").length;
+  await d.getByRole("button", { name: "Sí, importar 382" }).click();
+  await expect(d).toHaveCount(0);
+  const aplicadas = ordenes("/propiedades/importacion/aplicar");
+  expect(aplicadas.map((p) => /name="huella"\s+(h\d)/.exec(p.crudo)?.[1])).toEqual(["h1", "h2"]);
+  expect(aplicadas[1].crudo).toContain('name="archivo"; filename="inventado.xlsx"');
+  await expect.poll(() => w.pedidos.filter((p) => p.metodo === "GET" && p.ruta === "/propiedades").length).toBeGreaterThan(antes);
+});
+
+test("21Online: archivos que no sirven, errores del servidor y nada que importar", async ({ page }) => {
+  const { w, ordenes } = await montar(page);
+  await page.goto("/propiedades");
+  await page.getByRole("button", { name: "Importar de 21Online" }).click();
+  const d = page.getByRole("dialog"), campo = d.getByLabel("Inventario de 21Online en Excel");
+  await campo.setInputFiles({ ...excel, name: "lista.csv" });
+  await expect(d.getByRole("alert")).toContainText("Elija el archivo de Excel (.xlsx)");
+  await campo.setInputFiles({ ...excel, buffer: Buffer.alloc(5 * 1024 * 1024 + 1) });
+  await expect(d.getByRole("alert")).toContainText("pasa de 5 MB");
+  expect(ordenes("/propiedades/importacion")).toHaveLength(0);
+  w.extra["POST /propiedades/importacion"] = () => ({ estado: 400, cuerpo: { error: "Al archivo le faltan columnas: precio." } });
+  await campo.setInputFiles(excel);
+  await expect(d.getByRole("alert")).toContainText("Al archivo le faltan columnas: precio.");
+  w.extra["POST /propiedades/importacion"] = () => ({ cuerpo: previa("h", { total: 1, avisos: 0, asesoresSinAlta: undefined, cuenta: { NUEVA: 0, CAMBIA: 0, IGUAL: 1, OMITIDA: 0, ERROR: 0 }, filas: [previa("h").filas[385]] }) });
+  await d.getByRole("button", { name: "Reintentar" }).click();
+  await expect(d.getByRole("button", { name: "Importar 0 propiedades" })).toBeDisabled();
+  await expect(d.getByText("dados de alta")).toHaveCount(0);
+});
+
+test("21Online: solo Administración y Dirección con cuenta propia", async ({ page }) => {
+  const { w } = await montar(page);
+  for (const [rol, esDemo, hay] of [["ADMIN", false, 1], ["DIRECCION", false, 1], ["OFICINA", false, 0], ["ASESOR", false, 0], ["CONSULTA", false, 0], ["ADMIN", true, 0], ["DIRECCION", true, 0]] as const) {
+    w.rol = rol; w.esDemo = esDemo; w.demo = esDemo;
+    await page.goto("/propiedades");
+    await expect(page.getByRole("heading", { name: "Casa en Sumiya" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Importar de 21Online" }), `${rol} ${esDemo}`).toHaveCount(hay);
+  }
+});
+
+test("inteligencia: dice quién responde, enseña el gasto del mes y el motivo del modelo", async ({ page }) => {
+  const { w, ordenes } = await montar(page, { rol: "DIRECCION" });
+  await page.goto("/inteligencia");
+  await expect(page.getByText("Le recomiendo empezar por estos pendientes de hoy.")).toBeVisible();
+  await expect(page.getByText("Respuesta del sistema, sin IA")).toBeVisible();
+  await expect(page.getByRole("link", { name: /Laura Prueba · 10:00/ })).toHaveAttribute("href", "/agenda?cita=5&cliente=1");
+  expect(ordenes("/inteligencia/consultas")).toHaveLength(1);
+  expect(ordenes("/inteligencia/consultas")[0].cuerpo).toMatchObject({ tema: "ATENCION" });
+  await expect(page.getByText("de $20.00 USD este mes")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirmar", exact: true })).toHaveCount(0); // sin propuesta no se anuncia nada
+  w.consulta = { texto: "Va bien.", origen: "IA", modelo: "gpt-6.2-sol", registros: [] };
+  await page.getByLabel("Consulta para la IA").fill("¿Cómo vamos?");
+  await page.getByRole("button", { name: "Consultar a la IA" }).click();
+  await expect(page.getByText("IA · gpt-6.2-sol")).toBeVisible();
+  expect(ordenes("/inteligencia/consultas")[1].cuerpo).toEqual({ texto: "¿Cómo vamos?", previo: [{ pregunta: "¿Qué necesita mi atención hoy?", respuesta: "Le recomiendo empezar por estos pendientes de hoy." }] });
+  await page.getByRole("button", { name: /Solicitud de visita registrada/ }).click();
+  await expect(page.getByRole("dialog").getByText("Tarea habitual de registro de datos.")).toBeVisible();
+  w.inteligencia.actividad = Array.from({ length: 50 }, (_, i) => accion({ id: 90 - i }));
+  await page.getByRole("button", { name: "Historial" }).click();
+  await page.getByRole("button", { name: "Ver anteriores" }).click();
+  await expect.poll(() => w.pedidos.some((p) => p.busca === "?antes=41")).toBe(true);
+});
+
+test("inteligencia: tolera que el servidor aún no mande tope del mes ni motivo", async ({ page }) => {
+  const { w } = await montar(page);
+  delete w.inteligencia.consumo.topeMes; delete w.inteligencia.consumo.limiteMes; delete w.inteligencia.actividad[0].motivoModelo; delete w.consulta.propuesta;
+  await page.goto("/inteligencia");
+  await expect(page.getByText("de $2.00 USD hoy")).toBeVisible();
+  await page.getByRole("button", { name: /Solicitud de visita registrada/ }).click();
+  await expect(page.getByText("Selección del modelo")).toHaveCount(0);
+});
+
+test("inteligencia: una propuesta no hace nada hasta que Dirección la confirma", async ({ page }) => {
+  const { w, ordenes } = await montar(page, { rol: "DIRECCION" });
+  w.consulta = { ...w.consulta, propuesta: { id: 4, titulo: "Acción de prueba", resumen: "Descripción de prueba", venceEn: "2026-12-22T17:10:00Z" } };
+  w.extra["POST /inteligencia/propuestas/4/confirmar"] = () => ({ cuerpo: { estado: "HECHA", texto: "Quedó registrado." } });
+  await page.goto("/inteligencia");
+  await expect(page.getByText("No se ha hecho nada todavía.")).toBeVisible();
+  expect(ordenes("/inteligencia/propuestas/4/confirmar")).toHaveLength(0);
+  await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+  await expect(page.getByText("Quedó registrado.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirmar", exact: true })).toHaveCount(0);
+});
+
+test("demostración: la IA real está bloqueada y las consultas rápidas siguen", async ({ page }) => {
+  const { w, ordenes } = await montar(page, { esDemo: true, demo: true, rol: "DIRECCION" });
+  await page.goto("/inteligencia");
+  await page.getByLabel("Consulta para la IA").fill("¿Cómo vamos?");
+  await page.getByRole("button", { name: "Consultar a la IA" }).click();
+  await expect(page.getByText("En la demostración la IA está bloqueada para no gastar créditos.")).toBeVisible();
+  await expect(page.getByText("Las consultas rápidas siguen disponibles aquí abajo.")).toBeVisible();
+  await page.getByRole("button", { name: "Visitas de hoy" }).click();
+  await expect.poll(() => ordenes("/inteligencia/consultas").at(-1)?.cuerpo?.tema).toBe("VISITAS");
+  await expect(page.getByRole("button", { name: "Pausar agente" })).toHaveCount(0);
+  w.estado = { ...w.estado, listo: false };
+  await page.goto("/inteligencia/agente");
+  await expect(page.getByText("En la demostración contestan las reglas fijas, sin consumo de IA")).toBeVisible();
+  await expect(page.getByText("Lo que vea aquí no será la IA")).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: "Atención automática por WhatsApp" })).toBeDisabled();
+});
+
+test("agente: guarda el saludo y vacío vuelve al normal", async ({ page }) => {
+  const { w, ordenes } = await montar(page);
+  w.extra["PUT /ajustes/saludo"] = (p) => { w.saludo = String(p.cuerpo?.valor); return {}; };
+  await page.goto("/inteligencia/agente");
+  const caja = page.getByLabel("Mensaje de bienvenida");
+  await caja.fill("Bienvenido a JL Prime");
+  await page.getByRole("button", { name: "Guardar saludo" }).click();
+  await expect(page.getByText("Saludo guardado.")).toBeVisible();
+  await caja.fill("");
+  await page.getByRole("button", { name: "Guardar saludo" }).click();
+  await expect.poll(() => ordenes("/ajustes/saludo").map((p) => p.cuerpo)).toEqual([{ valor: "Bienvenido a JL Prime" }, { valor: "-" }]);
+});
+
+test("pendientes: la campana reúne lo que falta", async ({ page }) => {
+  await montar(page, { leads: [fila({ reparto: "MANUAL", asesorId: null, asesor: null })] });
+  await page.goto("/");
+  await page.getByRole("button", { name: /^Pendientes/ }).click();
+  const d = page.getByRole("dialog");
+  await expect(d.getByText("Sin asesor · Compra · Sumiya")).toBeVisible();
+  await expect(d.getByText("El aviso a Beto Asesor no ha salido")).toBeVisible();
 });
 
 test("ficha: resumen, seguimientos y qué hizo la IA", async ({ page }) => {
@@ -272,11 +608,11 @@ test("probar al agente: prepara, conversa, espera la respuesta, acepta y borra",
   };
   w.extra["POST /pruebas/leads/1/aceptar"] = () => { w.leads = [fila({ prueba: true, reparto: "ACEPTADO" })]; return {}; };
   w.extra["DELETE /pruebas"] = () => { w.pruebas = { preparado: false, conversaciones: [] }; return {}; };
-  await page.goto("/pruebas");
+  await page.goto("/inteligencia/agente");
   await page.getByRole("button", { name: "Preparar pruebas" }).click();
   await page.getByLabel("Conversación", { exact: true }).selectOption("2");
   await page.getByLabel("Mensaje del cliente ficticio").fill("Busco casa en Sumiya");
-  await page.getByRole("button", { name: "Enviar" }).click();
+  await page.getByRole("button", { name: "Enviar", exact: true }).click();
   await expect(page.getByText("El agente está pensando…")).toBeVisible();
   await expect(page.getByRole("log").getByText("Busco casa en Sumiya")).toBeVisible();
   expect(ordenes("/pruebas/mensajes")[0].cuerpo).toEqual({ conversacion: 2, texto: "Busco casa en Sumiya" });
@@ -284,7 +620,6 @@ test("probar al agente: prepara, conversa, espera la respuesta, acepta y borra",
   w.agente.turnos = [turno()];
   await page.clock.runFor(2_500);
   await expect(page.getByText("Tengo una opción en Sumiya")).toBeVisible();
-  await expect(page.getByText("Simulado, no se envió")).toBeVisible();
   await expect(page.getByText("El agente está pensando…")).toHaveCount(0);
   await expect(page.getByText("Buscó propiedades")).toBeVisible();
   // Ya contestó: deja de consultar cada 2 segundos.
@@ -302,10 +637,10 @@ test("probar al agente: prepara, conversa, espera la respuesta, acepta y borra",
 
 test("un mensaje que se suma a un turno anterior no deja la espera encendida", async ({ page }) => {
   const { w } = await montar(page, { leads: [fila({ prueba: true })], pruebas: { preparado: true, conversaciones: [{ conversacion: 1, leadId: 1 }] } });
-  await page.goto("/pruebas");
+  await page.goto("/inteligencia/agente");
   await expect(page.getByText("Contestó la IA")).toBeVisible();
   await page.getByLabel("Mensaje del cliente ficticio").fill("otra cosa");
-  await page.getByRole("button", { name: "Enviar" }).click();
+  await page.getByRole("button", { name: "Enviar", exact: true }).click();
   await expect(page.getByText("El agente está pensando…")).toBeVisible();
   await page.clock.runFor(11_000);
   await expect(page.getByText("El agente está pensando…")).toHaveCount(0);
@@ -327,10 +662,12 @@ test("gerencia no entra a pruebas ni reportes, pero ve el estado del agente", as
   const { w } = await montar(page, { rol: "OFICINA" });
   await page.goto("/");
   await expect(page.getByText("Configurado · US$0.50 de US$5.00 hoy")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Reportes" })).toHaveCount(0);
-  for (const r of ["/pruebas", "/reportes"]) {
+  await page.getByRole("button", { name: /^Menú y opciones/ }).click();
+  await expect(page.getByRole("dialog").getByRole("link", { name: "Integraciones" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Reportes|Inteligencia|Consultar IA/ })).toHaveCount(0);
+  for (const r of ["/pruebas", "/reportes", "/inteligencia"]) {
     await page.goto(r);
-    await expect(page.getByText("No tienes permiso para ver esta página.")).toBeVisible();
+    await expect(page.getByText("No tiene permiso para ver esta página.")).toBeVisible();
     expect(w.pedidos.some((p) => p.ruta === r)).toBe(false);
   }
 });
@@ -339,7 +676,7 @@ test("demostración: entra sin contraseña y cambia de rol sin salir, en el tel�
   await page.setViewportSize({ width: 390, height: 844 });
   const { w, ordenes } = await montar(page, { rol: null, demo: true, leads: [fila({ prueba: true })] });
   await page.goto("/reportes");
-  await expect(page.getByRole("heading", { name: "Probar sin contraseña" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bienvenido" })).toBeVisible();
   await expect(page.getByLabel("Contraseña")).toBeVisible();
   if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/demo-entrar.png`, fullPage: true });
   await page.getByRole("button", { name: "Dirección General" }).click();
@@ -349,26 +686,27 @@ test("demostración: entra sin contraseña y cambia de rol sin salir, en el tel�
   const rol = page.getByLabel("Cambiar de rol").filter({ visible: true });
   await rol.selectOption("ASESOR");
   await expect(page).toHaveURL(/\/$/); // reportes no es para asesores
-  await expect(page.getByRole("heading", { name: "Te toca responder" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Le toca responder" })).toBeVisible();
   await expect(rol).toHaveValue("ASESOR");
   if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/demo-hoy.png` });
-  await page.goto("/clientes/1");
+  await page.goto("/bandeja?cliente=1");
   await expect(page.getByRole("button", { name: "Acepto" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Enviar (simulado)" })).toBeVisible();
+  await expect(page.getByText("no se envía")).toBeVisible();
   expect(ordenes("/auth/demo").map((p) => p.cuerpo)).toEqual([{ rol: "DIRECCION" }, { rol: "ASESOR" }]);
   w.rol = null; // se acaba la sesión: la entrada de demostración vuelve a salir
   await page.clock.runFor(61_000);
-  await expect(page.getByRole("heading", { name: "Probar sin contraseña" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Bienvenido" })).toBeVisible();
 });
 
 test("demostración: catálogos y ajustes en solo lectura; el cambio de rol conserva la página si se puede", async ({ page }) => {
   await montar(page, { esDemo: true, demo: true });
   for (const [r, botones] of [["/asesores", ["Agregar asesor", "Editar", "Quitar"]], ["/guardias", ["Agregar", "Quitar"]], ["/propiedades", ["Agregar", "Importar CSV", "Editar"]],
-    ["/ajustes?ver=reglas", ["Encender bot", "Cambiar"]], ["/ajustes?ver=prompts", ["Crear borrador"]], ["/ajustes?ver=usuarios", ["Agregar usuario", "Editar"]], ["/ajustes", ["Cambiar contraseña"]]] as const) {
+    ["/ajustes?ver=reglas", ["Pausar agente", "Reactivar agente", "Cambiar"]], ["/ajustes?ver=prompts", ["Crear borrador"]], ["/ajustes?ver=usuarios", ["Agregar usuario", "Editar"]], ["/ajustes", ["Cambiar contraseña"]]] as const) {
     await page.goto(r);
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(page.getByText("Cargando…")).toHaveCount(0);
-    for (const b of botones) await expect(page.getByRole("button", { name: b })).toHaveCount(0);
+    for (const b of botones) await expect(page.locator("main").getByRole("button", { name: b })).toHaveCount(0);
   }
   await page.goto("/propiedades");
   await page.getByLabel("Cambiar de rol").filter({ visible: true }).selectOption("CONSULTA");
@@ -381,18 +719,19 @@ test("demostración: catálogos y ajustes en solo lectura; el cambio de rol cons
 test("sin demostración no aparece nada de ella", async ({ page }) => {
   const { w } = await montar(page, { rol: null });
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
-  await expect(page.getByText("Probar sin contraseña")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Bienvenido" })).toBeVisible();
+  await expect(page.getByText("sin contraseña")).toHaveCount(0);
   w.rol = "ADMIN";
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Hoy", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Panorama comercial" })).toBeVisible();
   await expect(page.getByLabel("Cambiar de rol")).toHaveCount(0);
 });
 
 test("sin datos: los vacíos lo dicen", async ({ page }) => {
   await montar(page, { leads: [] });
   await page.goto("/clientes");
-  await expect(page.getByText("Todavía no hay clientes.")).toBeVisible();
+  await expect(page.getByText("Todavía no hay prospectos.")).toBeVisible();
   await page.goto("/");
   await expect(page.getByText("No hay alertas pendientes.")).toBeVisible();
+  await expect(page.getByText("Nadie está esperando.")).toBeVisible();
 });

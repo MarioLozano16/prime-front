@@ -1,0 +1,59 @@
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { useState } from "react";
+import { grupo } from "@/lib/embudo";
+import { dinero, PROPIEDADES } from "@/lib/formato";
+import type { Fila, Propiedad } from "@/lib/tipos";
+import { useDatos } from "@/lib/usar";
+import { Icono } from "./Icono";
+import { claseBoton, Datos, Dialogo, Etiqueta, Vacio } from "./ui";
+
+/** El inventario cambia poco: fuera de su propia pantalla se pide una vez. */
+export const usePropiedades = () => useDatos<Propiedad[]>("/propiedades", false);
+
+/** La foto autorizada o, si no hay (o no carga), un marcador neutro. */
+export function Foto({ p, alt = "", t = 28 }: { p?: Pick<Propiedad, "fotoUrl"> | null; alt?: string; t?: number }) {
+  const [mala, setMala] = useState<string | null>(null), url = p?.fotoUrl?.startsWith("https://") ? p.fotoUrl : null;
+  if (!url || url === mala) return <span className="sinfoto"><Icono n="house" t={t} /></span>;
+  return <span className="foto"><Image src={url} alt={alt} fill sizes="50vw" unoptimized referrerPolicy="no-referrer" onError={() => setMala(url)} /></span>;
+}
+export const operacion = (p: Propiedad) => (p.operacion === "RENTA" ? "Renta" : "Venta");
+export const Precio = ({ p }: { p: Propiedad }) => <div className="ag-price">{dinero(p.precio)} <small>{p.moneda}{p.operacion === "RENTA" && " / mes"}</small></div>;
+export function Medidas({ p, corto, className = "ag-specs" }: { p: Propiedad; corto?: boolean; className?: string }) {
+  if (p.recamaras == null && p.banos == null && p.superficieM2 == null) return null;
+  return (
+    <div className={className}>
+      {p.recamaras != null && <span><Icono n="bed-double" t={16} />{p.recamaras} {corto ? "rec." : p.recamaras === 1 ? "recámara" : "recámaras"}</span>}
+      {p.banos != null && <span><Icono n="bath" t={16} />{p.banos} {p.banos === 1 ? "baño" : "baños"}</span>}
+      {p.superficieM2 != null && <span><Icono n="ruler" t={16} />{p.superficieM2.toLocaleString("es-MX")} m²</span>}
+    </div>
+  );
+}
+
+export function VerPropiedad({ p, captador, alEditar, alCerrar }: { p: Propiedad; captador?: string; alEditar?: () => void; alCerrar: () => void }) {
+  const leads = useDatos<Fila[]>("/leads");
+  return (
+    <Dialogo titulo={p.titulo} alCerrar={alCerrar}>
+      <div className="ag-detail">
+        <Foto p={p} alt={p.titulo} t={44} />
+        <div className="ag-line"><span className="min-w-0 break-words">{p.tipo} · {p.zona}</span><small className="muted">ID {p.clave}{p.origenId && ` · 21Online ${p.origenId}`}</small></div>
+        <Precio p={p} />
+        <div className="mt-3"><Medidas p={p} /></div>
+        <p className="mb-3 flex flex-wrap gap-2"><Etiqueta tono={p.estado === "ACTIVA" ? "bien" : "aviso"}>{PROPIEDADES[p.estado]}</Etiqueta><Etiqueta>{operacion(p)}</Etiqueta></p>
+        {p.caracteristicas && <p className="mb-3 whitespace-pre-wrap break-words">{p.caracteristicas}</p>}
+        {captador && <p className="muted mb-4">Captador: {captador}</p>}
+        <h3>Prospectos interesados</h3>
+        <Datos de={leads}>{(ls) => {
+          const xs = ls.filter((l) => l.propiedadId === p.id);
+          return xs.length ? xs.map((l) => <Link key={l.id} href={`/clientes/${l.id}`} className="ag-line border-b border-line py-3"><b>{l.cliente}</b><span className="muted">{grupo(l.etapa).nombre} <Icono n="chevron-right" t={15} /></span></Link>) : <Vacio>Sin prospectos vinculados.</Vacio>;
+        }}</Datos>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {alEditar && <button type="button" className={claseBoton()} onClick={alEditar}><Icono n="square-pen" t={16} />Editar</button>}
+          {p.fichaUrl?.startsWith("https://") && <a href={p.fichaUrl} target="_blank" rel="noopener noreferrer" className={claseBoton()}>Abrir ficha <Icono n="arrow-up-right" t={16} /></a>}
+          <Link href="/agenda" className={claseBoton("principal")}><Icono n="calendar-days" t={17} />Ver agenda</Link>
+        </div>
+      </div>
+    </Dialogo>
+  );
+}
