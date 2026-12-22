@@ -1,0 +1,39 @@
+@import "tailwindcss";
+
+/* Calibri no viene en todos los aparatos ni se puede repartir: donde falta se usa Carlito (libre, mismas medidas). */
+@font-face { font-family: "JL Texto"; font-weight: 400; font-display: swap; src: url(./fuentes/texto-regular.woff) format("woff"); }
+@font-face { font-family: "JL Texto"; font-weight: 700; font-display: swap; src: url(./fuentes/texto-bold.woff) format("woff"); }
+
+:root {
+  color-scheme: dark;
+  --fondo: #000; --tarjeta: #1c1c1e; --alta: #2c2c2e; --linea: #38383a; --borde: #77777c; --texto: #fff; --suave: #a1a1a6;
+  --oro: #beaf87; --alerta: #43201c; --alerta-texto: #ffb9b0; --bien: #1d3524; --bien-texto: #a8dcb6;
+}
+:root[data-tema="claro"] {
+  color-scheme: light;
+  --fondo: #f4f3ef; --tarjeta: #fff; --alta: #e9e7e0; --linea: #dcd9cf; --borde: #85827a; --texto: #17171a; --suave: #5c5b60;
+  --oro: #6f6034; --alerta: #fbe3df; --alerta-texto: #8c1d10; --bien: #dcefe1; --bien-texto: #1c5a31;
+}
+@theme inline {
+  --color-fondo: var(--fondo); --color-tarjeta: var(--tarjeta); --color-alta: var(--alta); --color-linea: var(--linea); --color-borde: var(--borde);
+  --color-texto: var(--texto); --color-suave: var(--suave); --color-oro: var(--oro); --color-marca: #beaf87;
+  --color-alerta: var(--alerta); --color-alerta-texto: var(--alerta-texto); --color-bien: var(--bien); --color-bien-texto: var(--bien-texto);
+  --font-sans: Calibri, "JL Texto", -apple-system, sans-serif;
+}
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body { background: var(--fondo); color: var(--texto); font-size: 17px; line-height: 1.45; }
+  button:not(:disabled), summary, select { cursor: pointer; }
+  button, a { touch-action: manipulation; }
+  :focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
+  h1, h2, h3 { font-weight: 700; text-wrap: balance; }
+  h2 { font-size: 20px; line-height: 1.3; }
+}
+@layer components {
+  .entrada { display: block; width: 100%; min-height: 44px; border: 1px solid var(--borde); border-radius: 12px; background: var(--alta); padding: 9px 14px; font-size: 17px; }
+  .entrada:disabled { opacity: .6; }
+  select.entrada {
+    appearance: none; padding-right: 38px; text-overflow: ellipsis; background-repeat: no-repeat; background-position: right 14px center;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238c8c91' stroke-width='2'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E");
+  }
+}

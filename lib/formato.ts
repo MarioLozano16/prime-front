@@ -1,0 +1,70 @@
+const ZONA = "America/Mexico_City";
+const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("es-MX", { timeZone: ZONA, ...o });
+const HORA = f({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const FECHA = f({ day: "numeric", month: "short" });
+const DIA_LARGO = f({ weekday: "long", day: "numeric", month: "long" });
+const ISO = new Intl.DateTimeFormat("en-CA", { timeZone: ZONA, year: "numeric", month: "2-digit", day: "2-digit" });
+
+/** Día de Cuernavaca como AAAA-MM-DD, sin importar la zona del aparato. */
+export const dia = (t: string | Date) => ISO.format(new Date(t));
+export const hoy = () => dia(new Date());
+export const hora = (t: string) => HORA.format(new Date(t));
+export const cuando = (t: string, ahora = new Date()) => (dia(t) === dia(ahora) ? "" : FECHA.format(new Date(t)) + ", ") + hora(t);
+
+/** Aritmética de días de calendario (AAAA-MM-DD); no pasa por la zona horaria. */
+export function masDias(d: string, n: number) {
+  const x = new Date(d + "T00:00:00Z");
+  x.setUTCDate(x.getUTCDate() + n);
+  return x.toISOString().slice(0, 10);
+}
+export const lunes = (d: string) => masDias(d, -((new Date(d + "T00:00:00Z").getUTCDay() + 6) % 7));
+/** Mediodía UTC cae siempre en el mismo día en Cuernavaca. */
+export const diaLargo = (d: string) => DIA_LARGO.format(new Date(d + "T12:00:00Z"));
+export const diaCorto = (d: string) => FECHA.format(new Date(d + "T12:00:00Z"));
+
+export function hace(t: string, ahora = Date.now()) {
+  const m = Math.floor((ahora - Date.parse(t)) / 60000);
+  if (m < 1) return "ahora";
+  if (m < 60) return `hace ${m} min`;
+  if (m < 1440) return `hace ${Math.floor(m / 60)} h`;
+  const d = Math.floor(m / 1440);
+  return `hace ${d} ${d === 1 ? "día" : "días"}`;
+}
+/** Lo que queda del turno. El servidor solo cuenta minutos con la oficina abierta. */
+export function queda(l: { quedan: number | null; relojEn: string | null }, ahora = Date.now()) {
+  if (l.quedan === null) return null;
+  if (l.relojEn && Date.parse(l.relojEn) > ahora) return `Empieza a las ${hora(l.relojEn)}`;
+  return l.quedan === 0 ? "Se acabó el tiempo" : l.quedan === 1 ? "Queda 1 minuto" : `Quedan ${l.quedan} minutos`;
+}
+
+export const dinero = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(n);
+export function telefono(t: string | null) {
+  return !t ? "Sin teléfono" : t.length === 10 ? `${t.slice(0, 3)} ${t.slice(3, 6)} ${t.slice(6)}` : t;
+}
+export const plano = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+export const ETAPAS: Record<string, string> = { NUEVO: "Nuevo", CONTACTADO: "Contactado", CALIFICADO: "Calificado", VISITA: "Visita", PROPUESTA: "Propuesta", NEGOCIACION: "Negociación", GANADO: "Ganado", PERDIDO: "Perdido", OTRO: "Otro" };
+export const TIPOS: Record<string, string> = { SIN_TIPO: "Sin definir", COMPRADOR: "Comprador", VENDEDOR: "Vendedor", ARRENDATARIO: "Busca renta", ARRENDADOR: "Da en renta", INVERSIONISTA: "Inversionista" };
+export const REPARTO: Record<string, string> = { PENDIENTE: "Buscando asesor", AVISADO: "Falta que acepte", ACEPTADO: "Falta que escriba", MANUAL: "Lo asigna la oficina", ATENDIDO: "Atendido" };
+export const NIVELES: Record<string, string> = { SU_ASESOR: "Su asesor de siempre", CAPTADOR: "Captador de la propiedad", GUARDIA: "Guardia", MENOS_CLIENTES: "Quien tiene menos clientes", MANUAL: "Asignado a mano", DIRECCION: "Lo ve dirección" };
+export const CANALES: Record<string, string> = { WHATSAPP: "WhatsApp", FACEBOOK: "Facebook", INSTAGRAM: "Instagram", LLAMADA: "Llamada", PORTAL: "Portal", OFICINA: "Oficina", OTRO: "Otro" };
+export const ROLES: Record<string, string> = { ADMIN: "Administrador", DIRECCION: "Dirección General", OFICINA: "Gerencia", ASESOR: "Asesor", CONSULTA: "Solo consulta" };
+export const CITAS: Record<string, string> = { PROPUESTA: "Por confirmar", CONFIRMADA: "Confirmada", REALIZADA: "Realizada", NO_LLEGO: "No llegó", CANCELADA: "Cancelada" };
+export const PROPIEDADES: Record<string, string> = { BORRADOR: "Borrador", ACTIVA: "Activa", EN_CONTRATO: "En contrato", PENDIENTE: "Pendiente", CERRADA: "Cerrada", CANCELADA: "Cancelada" };
+export const ESTADOS_ASESOR: Record<string, string> = { ACTIVO: "Activo", PAUSA: "En pausa hoy", APAGADO: "Apagado" };
+export const nombre = (m: Record<string, string>, k: string | null) => (k ? m[k] ?? k : "");
+
+/** Qué pasó con un mensaje nuestro. Lo que no salió debe verse como NO enviado. */
+export function envio(estado: string | null): { texto: string; fallo: boolean } | null {
+  switch (estado) {
+    case null: return null;
+    case "PENDIENTE": case "ENVIANDO": return { texto: "Por enviar", fallo: false };
+    case "ENVIADA": return { texto: "Enviado", fallo: false };
+    case "ENTREGADA": return { texto: "Entregado", fallo: false };
+    case "LEIDA": return { texto: "Leído", fallo: false };
+    case "SIN_CANAL": return { texto: "No enviado: WhatsApp no está conectado", fallo: true };
+    case "CANCELADA": return { texto: "No enviado: se canceló", fallo: true };
+    case "FALLIDA": return { texto: "No enviado: falló", fallo: true };
+    default: return { texto: estado, fallo: true };
+  }
+}
