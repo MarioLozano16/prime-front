@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { decodificar, leerCsv, revisar } from "../lib/csv";
 import { filtrar } from "../lib/filtros";
-import { cuando, dia, envio, hace, hora, lunes, masDias, queda } from "../lib/formato";
-import { AJUSTES, administra, dirige, manda, opera, puedeAceptar, puedeSoltar } from "../lib/permisos";
+import { cuando, dia, envio, estadoAgente, hace, herramienta, hora, legible, lunes, masDias, queda } from "../lib/formato";
+import { AJUSTES, administra, captura, configura, dirige, manda, opera, puedeAceptar, puedeSoltar, puedeVer } from "../lib/permisos";
 import type { Fila, Rol, Yo } from "../lib/tipos";
 import { espera } from "../lib/vivo";
 
-const yo = (rol: Rol, asesorId: number | null = null): Yo => ({ id: 1, nombre: "X", correo: "x@x", rol, asesorId, debeCambiar: false });
+const yo = (rol: Rol, asesorId: number | null = null, demo = false): Yo => ({ id: 1, nombre: "X", correo: "x@x", rol, asesorId, debeCambiar: false, demo });
 
 describe("permisos", () => {
   it("cada rol ve lo que el servidor le permite", () => {
@@ -14,6 +14,15 @@ describe("permisos", () => {
     expect(tabla).toEqual([[true, true, true, true], [true, true, false, true], [true, false, false, true], [false, false, false, true], [false, false, false, false]]);
     expect(AJUSTES.filter((a) => a.ve(yo("OFICINA"))).map((a) => a.id)).toEqual(["cuenta", "reglas", "integraciones"]);
     expect(AJUSTES.filter((a) => a.ve(yo("ASESOR"))).map((a) => a.id)).toEqual(["cuenta"]);
+  });
+  it("en la demostración los catálogos son de solo lectura, pero el asesor sí atiende", () => {
+    expect([configura(yo("ADMIN")), captura(yo("OFICINA"))]).toEqual([true, true]);
+    expect([configura(yo("ADMIN", null, true)), captura(yo("OFICINA", null, true))]).toEqual([false, false]);
+    expect(puedeAceptar(yo("ASESOR", 7, true), { asesorId: 7, reparto: "AVISADO" })).toBe(true);
+  });
+  it("pruebas y reportes son de dirección", () => {
+    expect(["/pruebas", "/reportes", "/clientes/1", "/"].map((r) => puedeVer(r, yo("OFICINA")))).toEqual([false, false, true, true]);
+    expect(puedeVer("/pruebas", yo("DIRECCION"))).toBe(true);
   });
   it("solo el dueño del turno acepta o suelta", () => {
     expect(puedeAceptar(yo("ASESOR", 7), { asesorId: 7, reparto: "AVISADO" })).toBe(true);
@@ -53,6 +62,15 @@ it("lo que no salió se ve como NO enviado", () => {
   for (const e of ["SIN_CANAL", "FALLIDA", "CANCELADA"]) expect(envio(e)).toMatchObject({ fallo: true, texto: expect.stringMatching(/^No enviado/) });
   expect(envio("PENDIENTE")?.texto).toBe("Por enviar");
   expect(envio(null)).toBeNull();
+  expect(envio("SIMULADA")).toEqual({ texto: "Simulado, no se envió", fallo: false });
+});
+
+it("el estado del agente dice quién contesta de verdad", () => {
+  const e = { listo: true, faltan: [], modelo: "m", gastoHoy: 0.5, topeDia: 5, turnosHoy: 1, respaldosHoy: 0, fallosHoy: 0, ultimoError: null };
+  expect(estadoAgente(e)).toEqual({ texto: "Configurado · US$0.50 de US$5.00 hoy", bien: true });
+  expect(estadoAgente({ ...e, listo: false })).toMatchObject({ bien: false, texto: expect.stringContaining("reglas fijas") });
+  expect(estadoAgente({ ...e, gastoHoy: 5 })).toMatchObject({ bien: false, texto: expect.stringContaining("tope") });
+  expect([herramienta("buscar_propiedades"), herramienta("algo_nuevo"), herramienta("constructor"), legible("sinAtender")]).toEqual(["Buscó propiedades", "Algo nuevo", "Constructor", "Sin atender"]);
 });
 
 it("busca sin acentos, por teléfono y por propiedad", () => {

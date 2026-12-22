@@ -5,7 +5,7 @@ import { Area, Aviso, Boton, Campo, claseBoton, Datos, Dialogo, Entrada, Etiquet
 import { api } from "@/lib/api";
 import { COLUMNAS, decodificar, type Renglon, revisar } from "@/lib/csv";
 import { dinero, plano, PROPIEDADES } from "@/lib/formato";
-import { manda } from "@/lib/permisos";
+import { captura } from "@/lib/permisos";
 import type { Asesor, Propiedad, PropiedadDatos } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 
@@ -14,7 +14,7 @@ export default function Propiedades() {
   const [q, setQ] = useState(""), [estado, setEstado] = useState(""), [limite, setLimite] = useState(60);
   const [edita, setEdita] = useState<Propiedad | "nueva" | null>(null), [importa, setImporta] = useState(false);
   return (
-    <Pagina titulo="Propiedades" accion={manda(yo) && <div className="flex flex-wrap gap-2"><Boton onClick={() => setImporta(true)}>Importar CSV</Boton><Boton tono="oro" onClick={() => setEdita("nueva")}>Agregar</Boton></div>}>
+    <Pagina titulo="Propiedades" accion={captura(yo) && <div className="flex flex-wrap gap-2"><Boton onClick={() => setImporta(true)}>Importar CSV</Boton><Boton tono="oro" onClick={() => setEdita("nueva")}>Agregar</Boton></div>}>
       <Datos de={de}>{(todas) => {
         const t = plano(q), xs = todas.filter((p) => (!estado || p.estado === estado) && (!t || plano([p.clave, p.titulo, p.zona, p.tipo].join(" ")).includes(t)));
         return <>
@@ -33,7 +33,7 @@ export default function Propiedades() {
               <p className="text-[15px] text-suave">Captador: {p.captadorId === null ? "ninguno" : as.datos?.find((a) => a.id === p.captadorId)?.nombre ?? "otro asesor"}</p>
               <div className="mt-auto flex flex-wrap gap-2 pt-2">
                 {p.fichaUrl?.startsWith("https://") && <a href={p.fichaUrl} target="_blank" rel="noopener noreferrer" className={claseBoton("texto")}>Abrir ficha</a>}
-                {manda(yo) && <Boton onClick={() => setEdita(p)}>Editar</Boton>}
+                {captura(yo) && <Boton onClick={() => setEdita(p)}>Editar</Boton>}
               </div>
             </li>
           ))}</ul> : <Vacio>{todas.length ? "Ninguna coincide." : "El inventario está vacío."}</Vacio>}

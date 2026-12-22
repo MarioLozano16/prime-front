@@ -33,7 +33,7 @@ export function Pagina({ titulo, nota, accion, children }: { titulo: string; not
   );
 }
 
-const COLORES = { normal: "bg-alta text-texto", oro: "bg-marca text-black", alerta: "bg-alerta text-alerta-texto", bien: "bg-bien text-bien-texto" };
+const COLORES = { normal: "bg-alta text-texto", oro: "bg-marca text-black", alerta: "bg-alerta text-alerta-texto", bien: "bg-bien text-bien-texto", prueba: "border border-dashed border-oro text-oro" };
 export function Etiqueta({ tono = "normal", children }: { tono?: keyof typeof COLORES; children: ReactNode }) {
   return <span className={`inline-block whitespace-nowrap rounded-full px-3 py-0.5 text-sm font-bold ${COLORES[tono]}`}>{children}</span>;
 }
@@ -108,7 +108,7 @@ export function Orden({ hace, children, ...p }: ComponentProps<typeof Boton> & {
   const { hacer, ocupado, error } = useAccion();
   return <>
     <Boton {...p} disabled={ocupado || p.disabled} onClick={() => hacer(hace)}>{ocupado ? "Un momento…" : children}</Boton>
-    {error && <div className="basis-full"><Aviso>{error}</Aviso></div>}
+    {error && <div className="col-span-full basis-full"><Aviso>{error}</Aviso></div>}
   </>;
 }
 export function Pestanas({ opciones, activa, alElegir, etiqueta }: { opciones: [string, string][]; activa: string; alElegir: (id: string) => void; etiqueta: string }) {

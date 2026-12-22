@@ -5,7 +5,7 @@ import { useYo } from "@/componentes/Sesion";
 import { Boton, Campo, Datos, Dialogo, Entrada, Formulario, Lista, Pagina, valor } from "@/componentes/ui";
 import { api } from "@/lib/api";
 import { diaLargo, hoy, lunes, masDias } from "@/lib/formato";
-import { manda } from "@/lib/permisos";
+import { captura } from "@/lib/permisos";
 import type { Asesor, Guardia } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 
@@ -28,11 +28,11 @@ export default function Guardias() {
                   <div key={g.id} className="rounded-xl bg-alta px-3 py-2">
                     <b className="block break-words">{quien(g.asesorId)}</b>
                     <span className="flex flex-wrap items-center justify-between gap-x-2 text-suave">{g.inicio.slice(0, 5)} a {g.fin.slice(0, 5)}
-                      {manda(yo) && <Boton tono="texto" className="!px-1" aria-label={`Quitar guardia de ${quien(g.asesorId)}`} onClick={() => setQuita(g)}>Quitar</Boton>}</span>
+                      {captura(yo) && <Boton tono="texto" className="!px-1" aria-label={`Quitar guardia de ${quien(g.asesorId)}`} onClick={() => setQuita(g)}>Quitar</Boton>}</span>
                   </div>
                 ))}
                 {!xs.length && <p className="text-suave">Sin guardia</p>}
-                {manda(yo) && d >= hoy() && <Boton className="mt-auto" aria-label={`Agregar guardia el ${diaLargo(d)}`} onClick={() => setNueva(d)}>Agregar</Boton>}
+                {captura(yo) && d >= hoy() && <Boton className="mt-auto" aria-label={`Agregar guardia el ${diaLargo(d)}`} onClick={() => setNueva(d)}>Agregar</Boton>}
               </section>
             );
           })}

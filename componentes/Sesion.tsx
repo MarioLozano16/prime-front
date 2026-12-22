@@ -1,12 +1,13 @@
 "use client";
 import Image from "next/image";
-import { createContext, use, useCallback, useEffect, useState, type ReactNode } from "react";
-import { api, ErrorApi, siSePierdeLaSesion } from "@/lib/api";
-import type { Yo } from "@/lib/tipos";
+import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { api, entrarDemo, ErrorApi, siSePierdeLaSesion } from "@/lib/api";
+import { ROLES } from "@/lib/formato";
+import type { Rol, Yo } from "@/lib/tipos";
 import { encender } from "@/lib/vivo";
-import { Aviso, Boton, Campo, Entrada, Formulario, valor } from "./ui";
+import { Aviso, Boton, Campo, Entrada, Formulario, Orden, valor } from "./ui";
 
-type Estado = { que: "cargando" } | { que: "error"; texto: string } | { que: "fuera"; primerAdmin: boolean } | { que: "dentro"; yo: Yo };
+type Estado = { que: "cargando" } | { que: "error"; texto: string } | { que: "fuera"; primerAdmin: boolean; demo: boolean } | { que: "dentro"; yo: Yo };
 const Contexto = createContext<{ yo: Yo; entrar: (yo: Yo) => void; salir: () => Promise<void> } | null>(null);
 export function useSesion() {
   const x = use(Contexto);
@@ -19,35 +20,45 @@ export function Sesion({ children }: { children: ReactNode }) {
   const [e, poner] = useState<Estado>({ que: "cargando" });
   const entrar = useCallback((yo: Yo) => poner({ que: "dentro", yo }), []);
 
+  const demo = useRef(false);
   const revisar = useCallback(async () => {
     try {
-      const { primerAdmin } = await api<{ primerAdmin: boolean }>("/auth/inicio");
+      const inicio = await api<{ primerAdmin: boolean; demo?: boolean }>("/auth/inicio");
+      demo.current = !!inicio.demo;
       try { entrar(await api<Yo>("/auth/yo")); } catch (x) {
         if (!(x instanceof ErrorApi) || x.estado !== 401) throw x;
-        poner({ que: "fuera", primerAdmin });
+        poner({ que: "fuera", primerAdmin: inicio.primerAdmin, demo: demo.current });
       }
     } catch (x) { poner((a) => (a.que === "dentro" ? a : { que: "error", texto: (x as Error).message })); }
   }, [entrar]);
 
   useEffect(() => {
-    siSePierdeLaSesion(() => poner((a) => (a.que === "dentro" ? { que: "fuera", primerAdmin: false } : a)));
+    siSePierdeLaSesion(() => poner((a) => (a.que === "dentro" ? { que: "fuera", primerAdmin: false, demo: demo.current } : a)));
     void Promise.resolve().then(revisar);
   }, [revisar]);
 
-  const listo = e.que === "dentro" && !e.yo.debeCambiar, quien = e.que === "dentro" ? e.yo.id : 0;
+  const listo = e.que === "dentro" && !e.yo.debeCambiar, quien = e.que === "dentro" ? `${e.yo.id}-${e.yo.rol}` : "";
   useEffect(() => (listo ? encender() : undefined), [listo, quien]);
+  // Otra pestaña pudo cambiar de usuario o de rol: al volver a esta se confirma quién es.
+  useEffect(() => {
+    if (!listo) return;
+    const ver = () => { if (document.visibilityState === "visible") api<Yo>("/auth/yo").then(entrar, () => {}); };
+    document.addEventListener("visibilitychange", ver);
+    return () => document.removeEventListener("visibilitychange", ver);
+  }, [listo, entrar]);
 
   async function salir() {
     await api("/auth/salir", "POST");
     location.reload(); // recarga completa: no queda nada del usuario anterior en memoria
   }
 
-  if (e.que === "dentro" && !e.yo.debeCambiar) return <Contexto value={{ yo: e.yo, entrar, salir }}>{children}</Contexto>;
+  if (e.que === "dentro" && !e.yo.debeCambiar) return <Contexto key={quien} value={{ yo: e.yo, entrar, salir }}>{children}</Contexto>;
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[400px] flex-col justify-center gap-6 px-5 py-10">
       <div className="rounded-2xl bg-black p-3"><Image src="/logo.png" alt="CENTURY 21 JL Prime" width={1200} height={316} priority unoptimized className="h-auto w-full" /></div>
       {e.que === "cargando" && <p role="status" className="text-center text-suave">Conectando… La primera vez del día puede tardar un minuto.</p>}
       {e.que === "error" && <><Aviso>{e.texto}</Aviso><Boton tono="oro" onClick={() => { poner({ que: "cargando" }); void revisar(); }}>Intentar de nuevo</Boton></>}
+      {e.que === "fuera" && e.demo && <EntrarDemo alEntrar={entrar} />}
       {e.que === "fuera" && (e.primerAdmin ? <PrimerAdmin alEntrar={entrar} /> : <Entrar alEntrar={entrar} />)}
       {e.que === "dentro" && <>
         <div><h1 className="text-[28px] leading-tight">Cambia tu contraseña</h1><p className="mt-1 text-suave">La que tienes es temporal. Elige una tuya para continuar.</p></div>
@@ -58,6 +69,16 @@ export function Sesion({ children }: { children: ReactNode }) {
   );
 }
 
+function EntrarDemo({ alEntrar }: { alEntrar: (yo: Yo) => void }) {
+  return (
+    <section className="flex flex-col gap-3 border-b border-linea pb-6">
+      <div><h2 className="!text-[28px] !leading-tight">Probar sin contraseña</h2><p className="mt-1 text-suave">Elige un rol. Todo lo que verás es ficticio.</p></div>
+      <div className="grid grid-cols-2 gap-2">
+        {(Object.keys(ROLES) as Rol[]).map((r) => <Orden key={r} tono={r === "ADMIN" ? "oro" : "normal"} className={r === "ADMIN" ? "col-span-2" : ""} hace={async () => alEntrar(await entrarDemo(r))}>{ROLES[r]}</Orden>)}
+      </div>
+    </section>
+  );
+}
 function Entrar({ alEntrar }: { alEntrar: (yo: Yo) => void }) {
   return (
     <>

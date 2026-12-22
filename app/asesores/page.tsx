@@ -4,7 +4,7 @@ import { useYo } from "@/componentes/Sesion";
 import { Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Formulario, Interruptor, Lista, Orden, Pagina, Tarjeta, Vacio, valor } from "@/componentes/ui";
 import { api } from "@/lib/api";
 import { ESTADOS_ASESOR, hora, telefono } from "@/lib/formato";
-import { dirige } from "@/lib/permisos";
+import { configura } from "@/lib/permisos";
 import type { Asesor, Fila } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 
@@ -12,7 +12,7 @@ export default function Asesores() {
   const yo = useYo(), de = useDatos<Asesor[]>("/asesores"), leads = useDatos<Fila[]>("/leads");
   const [edita, setEdita] = useState<Asesor | "nuevo" | null>(null);
   return (
-    <Pagina titulo={yo.rol === "ASESOR" ? "Mi desempeño" : "Asesores"} accion={dirige(yo) && <Boton tono="oro" onClick={() => setEdita("nuevo")}>Agregar asesor</Boton>}>
+    <Pagina titulo={yo.rol === "ASESOR" ? "Mi desempeño" : "Asesores"} accion={configura(yo) && <Boton tono="oro" onClick={() => setEdita("nuevo")}>Agregar asesor</Boton>}>
       <Datos de={de}>{(xs) => xs.length ? (
         <div className="grid items-start gap-4 md:grid-cols-2 2xl:grid-cols-3">
           {xs.map((a) => {
@@ -31,11 +31,11 @@ export default function Asesores() {
                   <ul className="mt-4">{a.faltas.map((f) => (
                     <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-linea py-2">
                       <span className="min-w-0 flex-1 basis-40"><b>{f.cuenta ? "Falta" : "Aviso, no cuenta"}</b> · {hora(f.en)}<span className="block text-[15px] text-suave">{f.motivo}</span></span>
-                      {dirige(yo) && <Orden hace={() => api(`/faltas/${f.id}`, "DELETE")}>Quitar</Orden>}
+                      {configura(yo) && <Orden hace={() => api(`/faltas/${f.id}`, "DELETE")}>Quitar</Orden>}
                     </li>
                   ))}</ul>
                 )}
-                {dirige(yo) && <Boton className="mt-4 w-full" onClick={() => setEdita(a)}>Editar</Boton>}
+                {configura(yo) && <Boton className="mt-4 w-full" onClick={() => setEdita(a)}>Editar</Boton>}
               </Tarjeta>
             );
           })}

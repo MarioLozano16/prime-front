@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { Marcas } from "@/componentes/Marcas";
 import { useYo } from "@/componentes/Sesion";
 import { Area, Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Formulario, Lista, Pagina, Vacio, valor } from "@/componentes/ui";
 import { api } from "@/lib/api";
@@ -38,7 +39,7 @@ function Clientes() {
                   <Link href={`/clientes/${l.id}`} className="grid gap-x-4 gap-y-1 px-4 py-3 hover:bg-alta sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1.4fr)_minmax(0,1fr)] sm:items-center">
                     <span className="min-w-0"><b className="block break-words">{l.cliente}</b><span className="text-[15px] text-suave">{telefono(l.telefono)} · {hace(l.llegoEn)}</span></span>
                     <span className="min-w-0 text-[15px] text-suave"><span className="block break-words">{l.propiedad ?? "Sin propiedad"}</span>{l.asesor ?? "Sin asesor"}</span>
-                    <span className="flex flex-wrap gap-1.5 sm:justify-end"><Etiqueta>{ETAPAS[l.etapa]}</Etiqueta>{l.reparto !== "ATENDIDO" && !["GANADO", "PERDIDO"].includes(l.etapa) && <Etiqueta tono="oro">{REPARTO[l.reparto]}</Etiqueta>}{l.detenido && <Etiqueta tono="alerta">Detenido</Etiqueta>}</span>
+                    <span className="flex flex-wrap gap-1.5 sm:justify-end"><Marcas l={l} /><Etiqueta>{ETAPAS[l.etapa]}</Etiqueta>{l.reparto !== "ATENDIDO" && !["GANADO", "PERDIDO"].includes(l.etapa) && <Etiqueta tono="oro">{REPARTO[l.reparto]}</Etiqueta>}{l.detenido && <Etiqueta tono="alerta">Detenido</Etiqueta>}</span>
                   </Link>
                 </li>
               ))}

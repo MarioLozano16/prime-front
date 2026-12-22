@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { fila, montar } from "./servidor";
+import { fila, montar, turno } from "./servidor";
 
 test("entrar: muestra el error de la API y luego pasa", async ({ page }) => {
   const { w, ordenes } = await montar(page, { rol: null });
@@ -160,9 +160,9 @@ test("en vivo: un aviso recarga sin esperar el sondeo", async ({ page }) => {
 
 test("ajustes: lo que falta se nombra y encender el bot pide confirmación", async ({ page }) => {
   const { w, ordenes } = await montar(page);
-  w.extra["POST /prompts/1/evaluar"] = () => ({ cuerpo: { modo: "SOLO_REGLAS", ia: null, reglas: { tipo: "COMPRADOR", zona: null, presupuesto: null, formaPago: null, plazo: null } } });
   await page.goto("/ajustes?ver=integraciones");
   await expect(page.getByText("META_APP_SECRET")).toBeVisible();
+  await expect(page.getByText("OPENAI_API_KEY")).toBeVisible();
   await expect(page.getByText("Sin conectar")).toHaveCount(2);
   await page.getByRole("button", { name: "Bot y reparto" }).click();
   await page.getByRole("button", { name: "Encender bot" }).click();
@@ -171,9 +171,16 @@ test("ajustes: lo que falta se nombra y encender el bot pide confirmación", asy
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(ordenes("/ajustes/bot_activo")[0].cuerpo).toEqual({ valor: "si" });
   await page.getByRole("button", { name: "Instrucciones de la IA" }).click();
-  await page.getByLabel(/Mensaje de prueba/).fill("quiero comprar casa");
-  await page.getByRole("button", { name: "Probar", exact: true }).click();
-  await expect(page.getByText("esta versión no se evaluó")).toBeVisible();
+  await expect(page.getByText("Los clientes reales solo reciben la versión publicada.")).toBeVisible();
+  w.estado = { ...w.estado, listo: false, faltan: ["OPENAI_API_KEY"], ultimoError: "Sin saldo" };
+  await page.getByRole("button", { name: "Bot y reparto" }).click();
+  await expect(page.getByText("Mientras tanto, contestan las reglas fijas.")).toBeVisible();
+  await expect(page.getByText("Sin saldo")).toBeVisible();
+  await page.getByRole("button", { name: "Cambiar Gasto máximo de IA" }).click();
+  await page.getByLabel("Valor").fill("3");
+  await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(ordenes("/ajustes/ia_tope_dia_usd")[0].cuerpo).toEqual({ valor: "3" });
 });
 
 test("propiedades: el CSV se revisa antes de importar", async ({ page }) => {
@@ -206,7 +213,7 @@ test("encabezados de seguridad", async ({ request }) => {
   expect(h["referrer-policy"]).toBe("no-referrer");
 });
 
-const RUTAS = ["/", "/bandeja?cliente=1", "/clientes", "/clientes/1", "/embudo", "/reparto", "/monitor", "/asesores", "/guardias", "/propiedades", "/agenda", "/ajustes", "/ajustes?ver=reglas", "/ajustes?ver=prompts", "/ajustes?ver=usuarios", "/ajustes?ver=auditoria"];
+const RUTAS = ["/", "/bandeja?cliente=1", "/clientes", "/clientes/1", "/embudo", "/reparto", "/monitor", "/asesores", "/guardias", "/propiedades", "/agenda", "/reportes", "/pruebas", "/ajustes", "/ajustes?ver=reglas", "/ajustes?ver=prompts", "/ajustes?ver=usuarios", "/ajustes?ver=auditoria"];
 for (const [nombre, ancho, alto] of [["movil", 390, 844], ["escritorio", 1440, 900]] as const) {
   test(`${nombre}: ninguna pantalla se desborda ni falla`, async ({ page }) => {
     test.setTimeout(90_000);
@@ -214,7 +221,7 @@ for (const [nombre, ancho, alto] of [["movil", 390, 844], ["escritorio", 1440, 9
     const fallos: string[] = [];
     page.on("console", (m) => { if (m.type() === "error") fallos.push(m.text()); });
     page.on("pageerror", (e) => fallos.push(e.message));
-    await montar(page, { leads: [fila(), fila({ id: 2, cliente: "María Fernanda Hernández de la Garza y Villaseñor", reparto: "MANUAL", nivel: "MANUAL", asesor: null, asesorId: null, quedan: null, propiedad: null }), fila({ id: 3, cliente: "Óscar QA", etapa: "PROPUESTA", detenido: true, reparto: "ATENDIDO", quedan: null })] });
+    await montar(page, { pruebas: { preparado: true, conversaciones: [{ conversacion: 1, leadId: 1 }] }, leads: [fila({ prueba: true }), fila({ id: 2, temperatura: "TIBIO", cliente: "María Fernanda Hernández de la Garza y Villaseñor", reparto: "MANUAL", nivel: "MANUAL", asesor: null, asesorId: null, quedan: null, propiedad: null }), fila({ id: 3, cliente: "Óscar QA", etapa: "PROPUESTA", detenido: true, prueba: true, temperatura: "CALIENTE", reparto: "ATENDIDO", quedan: null })] });
     for (const r of RUTAS) {
       await page.goto(r);
       await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
@@ -236,6 +243,150 @@ test("móvil: el menú de abajo y «Más» llevan a todo", async ({ page }) => {
   await page.getByRole("dialog").getByRole("link", { name: "Propiedades" }).click();
   await expect(page.getByRole("heading", { name: "Propiedades", level: 1 })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("ficha: resumen, seguimientos y qué hizo la IA", async ({ page }) => {
+  await montar(page, { leads: [fila({ prueba: true, temperatura: "CALIENTE" })] });
+  await page.goto("/clientes/1");
+  await expect(page.getByText("Busca casa en Sumiya. Le urge mudarse.")).toBeVisible();
+  await expect(page.getByText("Prueba", { exact: true })).toBeVisible();
+  await expect(page.getByText("Caliente", { exact: true })).toBeVisible();
+  await expect(page.getByText("Preguntar por su crédito")).toBeVisible();
+  await expect(page.getByText("Buscó propiedades")).toBeHidden();
+  await page.getByText("Qué hizo la IA").click();
+  await expect(page.getByText("Pidió una visita: no se pudo")).toBeVisible();
+  await page.getByText("Buscó propiedades").click();
+  await expect(page.getByText("1 propiedad: QA-1")).toBeVisible();
+});
+
+test("probar al agente: prepara, conversa, espera la respuesta, acepta y borra", async ({ page }) => {
+  const { w, ordenes } = await montar(page, { leads: [], pruebas: { preparado: false, conversaciones: [] } });
+  w.agente = { resumen: null, temperatura: null, turnos: [], seguimientos: [] };
+  w.extra["POST /pruebas/preparar"] = () => { w.pruebas.preparado = true; return {}; };
+  w.extra["POST /pruebas/mensajes"] = (p) => {
+    w.leads = [fila({ prueba: true })];
+    w.pruebas.conversaciones = [{ conversacion: 2, leadId: 1 }];
+    w.simulados = [{ autor: "CLIENTE", texto: String(p.cuerpo?.texto) }];
+    w.agente.turnos = [turno({ estado: "PENDIENTE", acciones: [], costoUsd: null, terminadoEn: null })];
+    return { cuerpo: { leadId: 1 } };
+  };
+  w.extra["POST /pruebas/leads/1/aceptar"] = () => { w.leads = [fila({ prueba: true, reparto: "ACEPTADO" })]; return {}; };
+  w.extra["DELETE /pruebas"] = () => { w.pruebas = { preparado: false, conversaciones: [] }; return {}; };
+  await page.goto("/pruebas");
+  await page.getByRole("button", { name: "Preparar pruebas" }).click();
+  await page.getByLabel("Conversación", { exact: true }).selectOption("2");
+  await page.getByLabel("Mensaje del cliente ficticio").fill("Busco casa en Sumiya");
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await expect(page.getByText("El agente está pensando…")).toBeVisible();
+  await expect(page.getByRole("log").getByText("Busco casa en Sumiya")).toBeVisible();
+  expect(ordenes("/pruebas/mensajes")[0].cuerpo).toEqual({ conversacion: 2, texto: "Busco casa en Sumiya" });
+  w.simulados.push({ autor: "BOT", texto: "Tengo una opción en Sumiya" });
+  w.agente.turnos = [turno()];
+  await page.clock.runFor(2_500);
+  await expect(page.getByText("Tengo una opción en Sumiya")).toBeVisible();
+  await expect(page.getByText("Simulado, no se envió")).toBeVisible();
+  await expect(page.getByText("El agente está pensando…")).toHaveCount(0);
+  await expect(page.getByText("Buscó propiedades")).toBeVisible();
+  // Ya contestó: deja de consultar cada 2 segundos.
+  const antes = w.pedidos.length;
+  await page.clock.runFor(6_000);
+  expect(w.pedidos.length).toBe(antes);
+  await page.getByRole("button", { name: "Simular que el asesor acepta" }).click();
+  await expect(page.getByText("Falta que escriba")).toBeVisible();
+  await page.getByRole("button", { name: "Borrar pruebas" }).click();
+  expect(ordenes("/pruebas")).toHaveLength(0);
+  await page.getByRole("button", { name: "Sí, borrar" }).click();
+  await expect(page.getByRole("button", { name: "Preparar pruebas" })).toBeVisible();
+  expect(ordenes("/pruebas")).toHaveLength(1);
+});
+
+test("un mensaje que se suma a un turno anterior no deja la espera encendida", async ({ page }) => {
+  const { w } = await montar(page, { leads: [fila({ prueba: true })], pruebas: { preparado: true, conversaciones: [{ conversacion: 1, leadId: 1 }] } });
+  await page.goto("/pruebas");
+  await expect(page.getByText("Contestó la IA")).toBeVisible();
+  await page.getByLabel("Mensaje del cliente ficticio").fill("otra cosa");
+  await page.getByRole("button", { name: "Enviar" }).click();
+  await expect(page.getByText("El agente está pensando…")).toBeVisible();
+  await page.clock.runFor(11_000);
+  await expect(page.getByText("El agente está pensando…")).toHaveCount(0);
+  expect(w.pedidos.filter((p) => p.ruta === "/leads/1/agente").length).toBeGreaterThan(3);
+});
+
+test("reportes: muestra cifras y genera uno", async ({ page }) => {
+  const { w, ordenes } = await montar(page, { rol: "DIRECCION" });
+  w.extra["POST /reportes"] = () => { const r = { ...w.reportes[0], id: 2, tipo: "MANUAL" as const, conIa: false, texto: "Reporte recién hecho." }; w.reportes = [r, ...w.reportes]; return { cuerpo: r }; };
+  await page.goto("/reportes");
+  await expect(page.getByText("Sin atender")).toBeVisible();
+  await page.getByRole("button", { name: "Generar ahora" }).click();
+  await expect(page.getByText("Reporte recién hecho.")).toBeVisible();
+  await expect(page.getByText("Sin IA")).toBeVisible();
+  expect(ordenes("/reportes")).toHaveLength(1);
+});
+
+test("gerencia no entra a pruebas ni reportes, pero ve el estado del agente", async ({ page }) => {
+  const { w } = await montar(page, { rol: "OFICINA" });
+  await page.goto("/");
+  await expect(page.getByText("Configurado · US$0.50 de US$5.00 hoy")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Reportes" })).toHaveCount(0);
+  for (const r of ["/pruebas", "/reportes"]) {
+    await page.goto(r);
+    await expect(page.getByText("No tienes permiso para ver esta página.")).toBeVisible();
+    expect(w.pedidos.some((p) => p.ruta === r)).toBe(false);
+  }
+});
+
+test("demostración: entra sin contraseña y cambia de rol sin salir, en el teléfono", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const { w, ordenes } = await montar(page, { rol: null, demo: true, leads: [fila({ prueba: true })] });
+  await page.goto("/reportes");
+  await expect(page.getByRole("heading", { name: "Probar sin contraseña" })).toBeVisible();
+  await expect(page.getByLabel("Contraseña")).toBeVisible();
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/demo-entrar.png`, fullPage: true });
+  await page.getByRole("button", { name: "Dirección General" }).click();
+  await expect(page.getByRole("heading", { name: "Reportes", level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Generar ahora" })).toHaveCount(0);
+  await expect(page.getByText("Demostración: datos ficticios").filter({ visible: true })).toBeVisible();
+  const rol = page.getByLabel("Cambiar de rol").filter({ visible: true });
+  await rol.selectOption("ASESOR");
+  await expect(page).toHaveURL(/\/$/); // reportes no es para asesores
+  await expect(page.getByRole("heading", { name: "Te toca responder" })).toBeVisible();
+  await expect(rol).toHaveValue("ASESOR");
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/demo-hoy.png` });
+  await page.goto("/clientes/1");
+  await expect(page.getByRole("button", { name: "Acepto" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enviar (simulado)" })).toBeVisible();
+  expect(ordenes("/auth/demo").map((p) => p.cuerpo)).toEqual([{ rol: "DIRECCION" }, { rol: "ASESOR" }]);
+  w.rol = null; // se acaba la sesión: la entrada de demostración vuelve a salir
+  await page.clock.runFor(61_000);
+  await expect(page.getByRole("heading", { name: "Probar sin contraseña" })).toBeVisible();
+});
+
+test("demostración: catálogos y ajustes en solo lectura; el cambio de rol conserva la página si se puede", async ({ page }) => {
+  await montar(page, { esDemo: true, demo: true });
+  for (const [r, botones] of [["/asesores", ["Agregar asesor", "Editar", "Quitar"]], ["/guardias", ["Agregar", "Quitar"]], ["/propiedades", ["Agregar", "Importar CSV", "Editar"]],
+    ["/ajustes?ver=reglas", ["Encender bot", "Cambiar"]], ["/ajustes?ver=prompts", ["Crear borrador"]], ["/ajustes?ver=usuarios", ["Agregar usuario", "Editar"]], ["/ajustes", ["Cambiar contraseña"]]] as const) {
+    await page.goto(r);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText("Cargando…")).toHaveCount(0);
+    for (const b of botones) await expect(page.getByRole("button", { name: b })).toHaveCount(0);
+  }
+  await page.goto("/propiedades");
+  await page.getByLabel("Cambiar de rol").filter({ visible: true }).selectOption("CONSULTA");
+  await expect(page.getByLabel("Cambiar de rol").filter({ visible: true })).toHaveValue("CONSULTA");
+  if (process.env.CAPTURAS) await page.screenshot({ path: `${process.env.CAPTURAS}/demo-escritorio.png` });
+  await expect(page).toHaveURL(/\/propiedades$/);
+  await expect(page.getByRole("heading", { name: "Casa en Sumiya" })).toBeVisible();
+});
+
+test("sin demostración no aparece nada de ella", async ({ page }) => {
+  const { w } = await montar(page, { rol: null });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
+  await expect(page.getByText("Probar sin contraseña")).toHaveCount(0);
+  w.rol = "ADMIN";
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Hoy", exact: true })).toBeVisible();
+  await expect(page.getByLabel("Cambiar de rol")).toHaveCount(0);
 });
 
 test("sin datos: los vacíos lo dicen", async ({ page }) => {

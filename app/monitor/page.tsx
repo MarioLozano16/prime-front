@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Demo } from "@/componentes/Demo";
 import { EnReparto, enReparto, EnVivo } from "@/componentes/EnReparto";
 import { claseBoton, Datos } from "@/componentes/ui";
 import { hora } from "@/lib/formato";
@@ -14,6 +15,7 @@ export default function Monitor() {
   useEffect(() => { const x = setInterval(() => setAhora(new Date().toISOString()), 1000); return () => clearInterval(x); }, []);
   return (
     <main className="flex min-h-dvh flex-col gap-6 p-5 lg:p-8">
+      <Demo className="rounded-xl p-3" />
       <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-4xl lg:text-5xl">Reparto en vivo</h1>
         <div className="flex flex-wrap items-center gap-4"><EnVivo /><span className="text-4xl font-bold tabular-nums">{hora(ahora)}</span><Link href="/reparto" className={claseBoton("texto")}>Salir</Link></div>

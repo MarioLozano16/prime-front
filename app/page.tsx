@@ -4,13 +4,14 @@ import { useYo } from "@/componentes/Sesion";
 import { EnReparto } from "@/componentes/EnReparto";
 import { Datos, Etiqueta, Orden, Pagina, Tarjeta, Vacio } from "@/componentes/ui";
 import { api } from "@/lib/api";
-import { diaLargo, ETAPAS, hace, hoy } from "@/lib/formato";
+import { diaLargo, estadoAgente, ETAPAS, hace, hoy } from "@/lib/formato";
 import { manda, puedeSoltar } from "@/lib/permisos";
-import type { Fila, Tablero } from "@/lib/tipos";
+import type { AgenteEstado, Fila, Tablero } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 
 export default function Hoy() {
   const yo = useYo(), de = useDatos<Tablero>("/tablero"), leads = useDatos<Fila[]>(yo.asesorId ? "/leads" : null);
+  const ia = useDatos<AgenteEstado>(manda(yo) ? "/agente/estado" : null);
   const mios = (leads.datos ?? []).filter((l) => puedeSoltar(yo, l));
   return (
     <Pagina titulo="Hoy" nota={<span className="inline-block first-letter:uppercase">{diaLargo(hoy())}</span>}>
@@ -42,6 +43,8 @@ export default function Hoy() {
                 <Renglon de="Oficina" bien={t.abierto}>{t.abierto ? "Abierta" : "Cerrada: los relojes están detenidos"}</Renglon>
                 <Renglon de="WhatsApp" bien={t.whatsapp}>{t.whatsapp ? "Configurado" : "Sin conectar: no salen mensajes"}</Renglon>
                 <Renglon de="Bot" bien={t.bot && t.whatsapp}>{!t.bot ? "Apagado" : t.whatsapp ? "Encendido" : "Encendido, pero no puede contestar sin WhatsApp"}</Renglon>
+                {ia.datos && <Renglon de="Agente de IA" bien={estadoAgente(ia.datos).bien}>{estadoAgente(ia.datos).texto}</Renglon>}
+                {ia.error && !ia.datos && <Renglon de="Agente de IA" bien={false}>No se pudo consultar</Renglon>}
               </Tarjeta>
               <Tarjeta titulo="Clientes por etapa">
                 <ul>{t.etapas.map((e) => (

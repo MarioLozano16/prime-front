@@ -1,14 +1,16 @@
 /** Espejo de lo que entrega la API (Api.java, Acceso.java y modelo/). Las fechas llegan en ISO UTC. */
 export type Rol = "ADMIN" | "DIRECCION" | "OFICINA" | "ASESOR" | "CONSULTA";
-export type Yo = { id: number; nombre: string; correo: string; rol: Rol; asesorId: number | null; debeCambiar: boolean };
+export type Yo = { id: number; nombre: string; correo: string; rol: Rol; asesorId: number | null; debeCambiar: boolean; demo: boolean };
 
 export type Etapa = "NUEVO" | "CONTACTADO" | "CALIFICADO" | "VISITA" | "PROPUESTA" | "NEGOCIACION" | "GANADO" | "PERDIDO" | "OTRO";
 export type Reparto = "PENDIENTE" | "AVISADO" | "ACEPTADO" | "ATENDIDO" | "MANUAL";
+export type Temperatura = "CALIENTE" | "TIBIO" | "FRIO";
 export type Fila = {
   id: number; clienteId: number; cliente: string; telefono: string | null; canal: string; tipo: string; colega: boolean;
   etapa: Etapa; etapaEn: string; detenido: boolean; reparto: Reparto; nivel: string | null; asesorId: number | null; asesor: string | null;
   propiedad: string | null; zona: string | null; presupuesto: number | null; formaPago: string | null; plazo: string | null;
   llegoEn: string; relojEn: string | null; quedan: number | null; atendidoEn: string | null; baja: boolean; botPausado: boolean; version: number;
+  prueba: boolean; temperatura: Temperatura | null;
 };
 export type Mensaje = { id: number; autor: "CLIENTE" | "BOT" | "PERSONA"; quien: string | null; canal: string; texto: string; en: string; estado: string | null; error: string | null };
 export type Evento = { id: number; leadId: number; asesorId: number | null; tipo: string; detalle: string; autor: string; en: string };
@@ -33,10 +35,21 @@ export type PropiedadDatos = {
 };
 export type Propiedad = Omit<PropiedadDatos, "fichaUrl"> & { id: number; moneda: string; fichaUrl: string | null; actualizadaEn: string };
 
-export type Integraciones = { whatsapp: { listo: boolean; faltan: string[]; soloNumeros: number }; openai: { listo: boolean } };
+export type Integraciones = { whatsapp: { listo: boolean; faltan: string[]; soloNumeros: number }; openai: { listo: boolean; faltan: string[] } };
 export type Ajuste = { clave: string; valor: string; nota: string };
 export type Prompt = { id: number; clave: string; version: number; contenido: string; publicado: boolean; autor: string; en: string };
-export type Lectura = { tipo: string | null; zona: string | null; presupuesto: number | null; formaPago: string | null; plazo: string | null };
-export type Evaluacion = { modo: "IA_REAL" | "IA_FALLO" | "SOLO_REGLAS"; ia: Lectura | null; reglas: Lectura };
+export type AgenteEstado = {
+  listo: boolean; faltan: string[]; modelo: string | null; gastoHoy: number; topeDia: number;
+  turnosHoy: number; respaldosHoy: number; fallosHoy: number; ultimoError: string | null;
+};
+export type Accion = { id: number; herramienta: string; argumentos: Record<string, unknown> | null; resultado: string | null; ok: boolean; en: string };
+export type TurnoIa = {
+  id: number; estado: "PENDIENTE" | "HECHO" | "RESPALDO" | "OMITIDO"; modelo: string | null; costoUsd: number | null; tokensEntrada: number | null; tokensSalida: number | null;
+  error: string | null; creadoEn: string; terminadoEn: string | null; acciones: Accion[];
+};
+export type Seguimiento = { id: number; paraEl: string; nota: string; estado: "PENDIENTE" | "HECHO"; autor: string };
+export type AgenteLead = { resumen: string | null; temperatura: Temperatura | null; turnos: TurnoIa[]; seguimientos: Seguimiento[] };
+export type Pruebas = { preparado: boolean; conversaciones: { conversacion: number; leadId: number }[] };
+export type Reporte = { id: number; tipo: "MANANA" | "NOCHE" | "MANUAL"; desde: string; hasta: string; cifras: Record<string, number | string>; texto: string; conIa: boolean; en: string };
 export type Auditoria = { id: number; quien: string; accion: string; objeto: string; detalle: string; en: string };
 export type Usuario = { id: number; correo: string; nombre: string; rol: Rol; asesorId: number | null; activo: boolean; debeCambiar: boolean; bloqueadoHasta: string | null };

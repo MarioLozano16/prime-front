@@ -1,26 +1,36 @@
 import type { Page, Route } from "@playwright/test";
-import type { Fila, Rol } from "../lib/tipos";
+import type { AgenteEstado, AgenteLead, Fila, Pruebas, Reporte, Rol } from "../lib/tipos";
 
 /** API interceptada. Los datos de aquí son solo para las pruebas; la app no trae ninguno. */
 export const T0 = "2026-12-22T17:00:00Z"; // martes 22, 11:00 en Cuernavaca
 export const fila = (x: Partial<Fila> = {}): Fila => ({
   id: 1, clienteId: 1, cliente: "Laura Prueba", telefono: "7770000001", canal: "WHATSAPP", tipo: "COMPRADOR", colega: false, etapa: "NUEVO", etapaEn: "2026-12-22T16:50:00Z", detenido: false,
   reparto: "AVISADO", nivel: "GUARDIA", asesorId: 7, asesor: "Beto Asesor", propiedad: "QA-1 · Casa en Sumiya", zona: "Sumiya", presupuesto: 3500000, formaPago: null, plazo: null,
-  llegoEn: "2026-12-22T16:50:00Z", relojEn: "2026-12-22T16:57:00Z", quedan: 7, atendidoEn: null, baja: false, botPausado: false, version: 3, ...x,
+  llegoEn: "2026-12-22T16:50:00Z", relojEn: "2026-12-22T16:57:00Z", quedan: 7, atendidoEn: null, baja: false, botPausado: false, version: 3, prueba: false, temperatura: null, ...x,
 });
 const men = (id: number, autor: string, texto: string, estado: string | null = null, error: string | null = null) => ({ id, autor, quien: autor === "PERSONA" ? "Gerencia" : null, canal: "WHATSAPP", texto, en: "2026-12-22T16:51:00Z", estado, error });
 
+const turno = (x: Partial<AgenteLead["turnos"][number]> = {}): AgenteLead["turnos"][number] => ({
+  id: 1, estado: "HECHO", modelo: "modelo-qa", costoUsd: 0.0123, tokensEntrada: 900, tokensSalida: 80, error: null, creadoEn: "2026-12-22T16:51:00Z", terminadoEn: "2026-12-22T16:51:09Z",
+  acciones: [{ id: 1, herramienta: "buscar_propiedades", argumentos: { zona: "Sumiya", presupuesto: 3500000 }, resultado: "1 propiedad: QA-1", ok: true, en: "2026-12-22T16:51:03Z" }, { id: 2, herramienta: "solicitar_visita", argumentos: {}, resultado: "Ese día no hay visitas", ok: false, en: "2026-12-22T16:51:06Z" }], ...x,
+});
+export { turno };
+
 export type Pedido = { metodo: string; ruta: string; cuerpo: Record<string, unknown> | null; csrf: string | null };
 type Respuesta = { estado?: number; cuerpo?: unknown };
-export type Mundo = { rol: Rol | null; asesorId: number | null; debeCambiar: boolean; primerAdmin: boolean; leads: Fila[]; puedeEscribir: boolean; porQueNo: string | null; pedidos: Pedido[]; extra: Record<string, (p: Pedido) => Respuesta> };
+export type Mundo = { rol: Rol | null; asesorId: number | null; debeCambiar: boolean; primerAdmin: boolean; demo: boolean; esDemo: boolean; leads: Fila[]; agente: AgenteLead; estado: AgenteEstado; pruebas: Pruebas; reportes: Reporte[]; simulados: { autor: string; texto: string }[]; puedeEscribir: boolean; porQueNo: string | null; pedidos: Pedido[]; extra: Record<string, (p: Pedido) => Respuesta> };
 
 export async function montar(page: Page, x: Partial<Mundo> = {}) {
-  const w: Mundo = { rol: "ADMIN", asesorId: null, debeCambiar: false, primerAdmin: false, leads: [fila()], puedeEscribir: true, porQueNo: null, pedidos: [], extra: {}, ...x };
+  const w: Mundo = { rol: "ADMIN", asesorId: null, debeCambiar: false, primerAdmin: false, demo: false, esDemo: false, leads: [fila()], simulados: [],
+    agente: { resumen: "Busca casa en Sumiya. Le urge mudarse.", temperatura: "CALIENTE", turnos: [turno()], seguimientos: [{ id: 1, paraEl: "2026-12-23T16:00:00Z", nota: "Preguntar por su crédito", estado: "PENDIENTE", autor: "IA" }] },
+    estado: { listo: true, faltan: [], modelo: "modelo-qa", gastoHoy: 0.5, topeDia: 5, turnosHoy: 12, respaldosHoy: 1, fallosHoy: 0, ultimoError: null },
+    pruebas: { preparado: true, conversaciones: [] },
+    reportes: [{ id: 1, tipo: "NOCHE", desde: "2026-12-21T06:00:00Z", hasta: "2026-12-22T02:00:00Z", cifras: { llegaron: 8, sin_atender: 2 }, texto: "Fue un día tranquilo.", conIa: true, en: "2026-12-22T02:00:00Z" }], puedeEscribir: true, porQueNo: null, pedidos: [], extra: {}, ...x };
   await page.clock.install({ time: new Date(T0) });
-  const yo = () => ({ id: 1, nombre: "Persona QA", correo: "qa@example.com", rol: w.rol, asesorId: w.asesorId, debeCambiar: w.debeCambiar });
+  const yo = () => ({ id: 1, nombre: "Persona QA", correo: "qa@example.com", rol: w.rol, asesorId: w.asesorId, debeCambiar: w.debeCambiar, demo: w.esDemo });
   const detalle = (l: Fila) => ({
     lead: l, puedeEscribir: w.puedeEscribir, porQueNo: w.porQueNo,
-    mensajes: [men(1, "CLIENTE", "Hola <img src=x onerror=alert(1)> busco casa"), men(2, "BOT", "Con gusto le ayudamos", "LEIDA"), men(3, "BOT", "Mensaje sin canal", "SIN_CANAL"), men(4, "PERSONA", "Mensaje fallido", "FALLIDA", "Número inválido")],
+    mensajes: [men(1, "CLIENTE", "Hola <img src=x onerror=alert(1)> busco casa"), men(2, "BOT", "Con gusto le ayudamos", "LEIDA"), men(3, "BOT", "Mensaje sin canal", "SIN_CANAL"), men(4, "PERSONA", "Mensaje fallido", "FALLIDA", "Número inválido"), ...w.simulados.map((m, i) => men(10 + i, m.autor, m.texto, m.autor === "BOT" ? "SIMULADA" : null))],
     historia: [{ id: 1, leadId: l.id, asesorId: 7, tipo: "ASIGNADO", detalle: "GUARDIA · Beto Asesor", autor: "sistema", en: "2026-12-22T16:51:00Z" }, { id: 2, leadId: l.id, asesorId: 7, tipo: "NOTA", detalle: "Prefiere llamadas por la tarde", autor: "Gerencia", en: "2026-12-22T16:55:00Z" }],
     citas: [cita],
   });
@@ -34,9 +44,10 @@ export async function montar(page: Page, x: Partial<Mundo> = {}) {
     "/guardias": () => [{ id: 1, asesorId: 7, fecha: "2026-12-22", inicio: "09:00:00", fin: "17:45:00" }],
     "/propiedades": () => [{ id: 1, clave: "QA-1", titulo: "Casa en Sumiya", operacion: "VENTA", tipo: "Casa", zona: "Sumiya", precio: 3500000, moneda: "MXN", estado: "ACTIVA", caracteristicas: "3 recámaras", fichaUrl: "https://example.com/1", captadorId: 7, actualizadaEn: T0 }],
     "/citas": () => [{ cita, cliente: "Laura Prueba", asesor: "Beto Asesor", propiedad: "QA-1 · Casa en Sumiya" }],
-    "/ajustes": () => [{ clave: "bot_activo", valor: "no", nota: "El bot contesta a los clientes: si o no" }, { clave: "guardia_minutos", valor: "10", nota: "Minutos de la guardia" }],
-    "/integraciones": () => ({ whatsapp: { listo: false, faltan: ["WHATSAPP_ACCESS_TOKEN", "META_APP_SECRET"], soloNumeros: 0 }, openai: { listo: false } }),
-    "/prompts": () => [{ id: 1, clave: "GENERAL", version: 1, contenido: "Lees un mensaje.", publicado: true, autor: "sistema", en: T0 }],
+    "/agente/estado": () => w.estado, "/pruebas": () => w.pruebas, "/reportes": () => w.reportes,
+    "/ajustes": () => [{ clave: "ia_tope_dia_usd", valor: "5", nota: "Gasto máximo de IA al día, en dólares" }, { clave: "bot_activo", valor: "no", nota: "El bot contesta a los clientes: si o no" }, { clave: "guardia_minutos", valor: "10", nota: "Minutos de la guardia" }],
+    "/integraciones": () => ({ whatsapp: { listo: false, faltan: ["WHATSAPP_ACCESS_TOKEN", "META_APP_SECRET"], soloNumeros: 0 }, openai: { listo: false, faltan: ["OPENAI_API_KEY"] } }),
+    "/prompts": () => [{ id: 1, clave: "AGENTE", version: 1, contenido: "Lees un mensaje.", publicado: true, autor: "sistema", en: T0 }],
     "/usuarios": () => [{ id: 1, correo: "qa@example.com", nombre: "Persona QA", rol: "ADMIN", asesorId: null, activo: true, debeCambiar: false, bloqueadoHasta: null }],
     "/auditoria": () => [{ id: 1, quien: "Persona QA", accion: "PRIMER_ADMIN", objeto: "usuario", detalle: "", en: T0 }],
   };
@@ -50,15 +61,17 @@ export async function montar(page: Page, x: Partial<Mundo> = {}) {
     if (propio) { const x = propio(p); return dar(r, x.estado ?? 200, x.cuerpo); }
     if (ruta === "/auth/inicio") {
       await page.context().addCookies([{ name: "XSRF-TOKEN", value: "ficha-csrf", url: new URL(q.url()).origin }]);
-      return dar(r, 200, { primerAdmin: w.primerAdmin });
+      return dar(r, 200, { primerAdmin: w.primerAdmin, demo: w.demo });
     }
     if (ruta === "/auth/refrescar") return dar(r, 401);
     if (ruta === "/auth/entrar" || ruta === "/auth/primer-admin") { w.rol ??= "ADMIN"; return dar(r, 200, yo()); }
+    if (ruta === "/auth/demo") { w.rol = p.cuerpo?.rol as Rol; w.esDemo = true; w.asesorId = w.rol === "ASESOR" ? 7 : null; return dar(r, 200, yo()); }
     if (!w.rol) return dar(r, 401);
     if (ruta === "/auth/yo") return dar(r, 200, yo());
     if (ruta === "/auth/clave") { w.debeCambiar = false; return dar(r, 200, yo()); }
     if (ruta === "/en-vivo/pase") return dar(r, 200, { pase: "p" });
     if (metodo !== "GET") return dar(r, 200);
+    if (/^\/leads\/\d+\/agente$/.test(ruta)) return dar(r, 200, w.agente);
     const l = /^\/leads\/(\d+)$/.exec(ruta);
     if (l) { const f = w.leads.find((y) => y.id === Number(l[1])); return f ? dar(r, 200, detalle(f)) : dar(r, 400, { error: "Ese cliente no existe" }); }
     return get[ruta] ? dar(r, 200, get[ruta]()) : dar(r, 404);

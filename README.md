@@ -29,6 +29,7 @@ npm run e2e                       # compila y prueba con la API interceptada
 ## Dónde está cada cosa
 
 - `app/`: una carpeta por pantalla. `componentes/`: lo que se comparte.
+- `app/pruebas/`: conversación simulada con el agente de IA. `componentes/Agente.tsx`: qué hizo la IA con un cliente.
 - `lib/api.ts`: CSRF y refresco de sesión. `lib/vivo.ts`: avisos en vivo y sondeo. `lib/permisos.ts`: qué ve cada rol. `lib/csv.ts`: importación.
 
 La letra es Carlito (licencia en `app/fuentes/`).

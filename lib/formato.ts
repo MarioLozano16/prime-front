@@ -1,3 +1,5 @@
+import type { AgenteEstado } from "./tipos";
+
 const ZONA = "America/Mexico_City";
 const f = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("es-MX", { timeZone: ZONA, ...o });
 const HORA = f({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -54,6 +56,30 @@ export const PROPIEDADES: Record<string, string> = { BORRADOR: "Borrador", ACTIV
 export const ESTADOS_ASESOR: Record<string, string> = { ACTIVO: "Activo", PAUSA: "En pausa hoy", APAGADO: "Apagado" };
 export const nombre = (m: Record<string, string>, k: string | null) => (k ? m[k] ?? k : "");
 
+export const TEMPERATURAS: Record<string, string> = { CALIENTE: "Caliente", TIBIO: "Tibio", FRIO: "Frío" };
+export const TURNOS: Record<string, string> = { PENDIENTE: "Pensando…", HECHO: "Contestó la IA", RESPALDO: "Contestaron las reglas fijas", OMITIDO: "No contestó" };
+export const REPORTES: Record<string, string> = { MANANA: "Reporte de la mañana", NOCHE: "Reporte de la noche", MANUAL: "Reporte pedido a mano" };
+const HERRAMIENTAS: Record<string, string> = {
+  buscar_propiedades: "Buscó propiedades", consultar_propiedad: "Revisó una propiedad", consultar_cliente: "Revisó los datos del cliente", crear_lead: "Registró al cliente",
+  actualizar_lead: "Actualizó la ficha", consultar_historial: "Leyó el historial", calificar_lead: "Calificó al cliente", consultar_asesores_disponibles: "Revisó qué asesores están disponibles",
+  ejecutar_reparto: "Pidió el reparto", consultar_asignacion: "Revisó con quién está el cliente", solicitar_reasignacion: "Pidió cambiar de asesor", registrar_seguimiento: "Programó un seguimiento",
+  solicitar_visita: "Pidió una visita", transferir_a_humano: "Pasó la conversación a una persona", notificar_direccion: "Avisó a dirección", generar_resumen: "Escribió el resumen", registrar_baja: "Registró que ya no quiere mensajes",
+};
+/** costoUsd → «Costo usd». Para claves que manda el servidor y aquí no tienen nombre propio. */
+export const legible = (k: string) => {
+  const t = k.replace(/_/g, " ").replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+export const herramienta = (k: string) => (Object.hasOwn(HERRAMIENTAS, k) ? HERRAMIENTAS[k] : legible(k));
+export const usd = (n: number) => `US$${n.toFixed(n > 0 && n < 0.1 ? 4 : 2)}`;
+
+/** Una línea honesta sobre el agente: si no puede contestar, dice quién contesta. */
+export function estadoAgente(e: AgenteEstado): { texto: string; bien: boolean } {
+  if (!e.listo) return { texto: "Sin conectar: contestan las reglas fijas", bien: false };
+  if (e.gastoHoy >= e.topeDia) return { texto: `Llegó al tope de hoy (${usd(e.topeDia)}): contestan las reglas fijas`, bien: false };
+  return { texto: `Configurado · ${usd(e.gastoHoy)} de ${usd(e.topeDia)} hoy`, bien: true };
+}
+
 /** Qué pasó con un mensaje nuestro. Lo que no salió debe verse como NO enviado. */
 export function envio(estado: string | null): { texto: string; fallo: boolean } | null {
   switch (estado) {
@@ -62,6 +88,7 @@ export function envio(estado: string | null): { texto: string; fallo: boolean } 
     case "ENVIADA": return { texto: "Enviado", fallo: false };
     case "ENTREGADA": return { texto: "Entregado", fallo: false };
     case "LEIDA": return { texto: "Leído", fallo: false };
+    case "SIMULADA": return { texto: "Simulado, no se envió", fallo: false };
     case "SIN_CANAL": return { texto: "No enviado: WhatsApp no está conectado", fallo: true };
     case "CANCELADA": return { texto: "No enviado: se canceló", fallo: true };
     case "FALLIDA": return { texto: "No enviado: falló", fallo: true };

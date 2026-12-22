@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
+import { Marcas } from "@/componentes/Marcas";
 import { Datos, Etiqueta, Lista, Pagina } from "@/componentes/ui";
 import { dinero, ETAPAS, hace, TIPOS } from "@/lib/formato";
 import type { Fila } from "@/lib/tipos";
@@ -25,6 +26,7 @@ export default function Embudo() {
                     <li key={l.id}><Link href={`/clientes/${l.id}`} className="flex flex-col gap-1 rounded-xl bg-alta p-3 hover:brightness-110">
                       <b className="break-words">{l.cliente}</b>
                       <span className="break-words text-[15px] text-suave">{[l.asesor ?? "Sin asesor", l.zona, l.presupuesto !== null && dinero(l.presupuesto)].filter(Boolean).join(" · ")}</span>
+                      {(l.prueba || l.temperatura) && <span className="flex flex-wrap gap-1.5"><Marcas l={l} /></span>}
                       <span className="flex items-center justify-between gap-2 text-sm text-suave">En la etapa {hace(l.etapaEn)}{l.detenido && <Etiqueta tono="alerta">Detenido</Etiqueta>}</span>
                     </Link></li>
                   ))}

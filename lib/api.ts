@@ -1,6 +1,8 @@
+import type { Rol, Yo } from "./tipos";
+
 const BASE = "/api/v1";
 // Aquí un 401 significa «datos incorrectos» o «no hay sesión», no «hay que refrescar».
-const SIN_REFRESCO = ["/auth/inicio", "/auth/entrar", "/auth/primer-admin", "/auth/salir"];
+const SIN_REFRESCO = ["/auth/inicio", "/auth/entrar", "/auth/primer-admin", "/auth/salir", "/auth/demo"];
 
 export class ErrorApi extends Error {
   constructor(public estado: number, mensaje: string) { super(mensaje); }
@@ -58,10 +60,16 @@ export function refrescar(): Promise<boolean> {
     if (r.status === 401) return false;
     throw new ErrorApi(r.status, porDefecto(r.status));
   };
-  const cerrojo = typeof navigator !== "undefined" ? navigator.locks : undefined;
-  enCurso ??= Promise.resolve(cerrojo ? cerrojo.request("jl-refresco", hacer) : hacer()).finally(() => { enCurso = null; });
+  enCurso ??= enTurno(hacer).finally(() => { enCurso = null; });
   return enCurso;
 }
+/** Uno a la vez entre todas las pestañas: quien cambia las cookies de sesión pasa por aquí. */
+async function enTurno<T>(f: () => Promise<T>): Promise<T> {
+  const cerrojo = typeof navigator !== "undefined" ? navigator.locks : undefined;
+  return cerrojo ? await cerrojo.request("jl-refresco", f) : f();
+}
+/** Entra a la demostración o cambia de rol. Va en turno para que un refresco del rol anterior no lo pise. */
+export const entrarDemo = (rol: Rol) => enTurno(() => api<Yo>("/auth/demo", "POST", { rol }));
 
 function porDefecto(estado: number) {
   if (estado === 400) return "Revisa los datos: algo no es válido.";

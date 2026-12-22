@@ -2,6 +2,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Cliente } from "@/componentes/Cliente";
+import { Marcas } from "@/componentes/Marcas";
 import { Boton, Datos, Entrada, Etiqueta, Pagina, Vacio } from "@/componentes/ui";
 import { filtrar } from "@/lib/filtros";
 import { hace, queda, REPARTO } from "@/lib/formato";
@@ -28,6 +29,7 @@ function Bandeja() {
                     <button type="button" aria-current={l.id === elegido || undefined} onClick={() => ir.push(`/bandeja?cliente=${l.id}`, { scroll: false })} className="flex w-full flex-col gap-1 px-4 py-3 text-left hover:bg-alta aria-[current]:bg-alta">
                       <span className="flex justify-between gap-3"><b className="min-w-0 break-words">{l.cliente}</b><span className="flex-none text-sm text-suave">{hace(l.llegoEn)}</span></span>
                       <span className="text-[15px] text-suave">{l.asesor ?? "Sin asesor"}</span>
+                      {(l.prueba || l.temperatura) && <span className="flex flex-wrap gap-1.5"><Marcas l={l} /></span>}
                       {l.reparto !== "ATENDIDO" && !["GANADO", "PERDIDO"].includes(l.etapa) && <span><Etiqueta tono="oro">{REPARTO[l.reparto]}</Etiqueta>{queda(l) && <span className="ml-2 text-sm font-bold text-oro">{queda(l)}</span>}</span>}
                     </button>
                   </li>

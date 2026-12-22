@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { CANALES, cuando, dinero, envio, ETAPAS, hoy, masDias, nombre, NIVELES, queda, REPARTO, telefono, TIPOS } from "@/lib/formato";
 import { manda, opera, puedeAceptar, puedeSoltar } from "@/lib/permisos";
-import type { Asesor, Detalle, Evento, Fila, Mensaje } from "@/lib/tipos";
+import type { AgenteLead, Asesor, Detalle, Evento, Fila, Mensaje } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
+import { QueHizo, Resumen, Seguimientos } from "./Agente";
+import { Marcas } from "./Marcas";
 import { useYo } from "./Sesion";
 import { Area, Aviso, Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Formulario, Lista, Orden, Pestanas, Tarjeta, Vacio, valor } from "./ui";
 import { Visita } from "./Visita";
@@ -19,17 +21,21 @@ export function Cliente({ id }: { id: number }) {
 
 function Contenido({ d }: { d: Detalle }) {
   const l = d.lead;
+  const ia = useDatos<AgenteLead>(`/leads/${l.id}/agente`);
   const [ver, setVer] = useState("conversacion");
   const en = (x: string) => (ver === x ? "" : "hidden @4xl:block");
   return (
     <div className="@container flex min-w-0 flex-col gap-4">
       <Cabecera l={l} />
+      {ia.datos?.resumen && <Resumen texto={ia.datos.resumen} />}
       <div className="@4xl:hidden"><Pestanas etiqueta="Partes del cliente" activa={ver} alElegir={setVer} opciones={[["conversacion", "Chat"], ["ficha", "Ficha"], ["visitas", "Visitas"], ["historial", "Historial"]]} /></div>
       <div className="grid min-w-0 gap-4 @4xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] @4xl:items-start">
         <div className={en("conversacion")}><Conversacion d={d} /></div>
         <div className="flex min-w-0 flex-col gap-4">
           <div className={en("ficha")}><Ficha l={l} /></div>
+          <div className={en("ficha")}><Datos de={ia}>{(a) => <Seguimientos a={a} />}</Datos></div>
           <div className={en("visitas")}><Visitas d={d} /></div>
+          {ia.datos && <div className={en("historial")}><QueHizo a={ia.datos} /></div>}
           <div className={en("historial")}><Historial d={d} /></div>
         </div>
       </div>
@@ -51,6 +57,7 @@ function Cabecera({ l }: { l: Fila }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <Etiqueta tono="oro">{ETAPAS[l.etapa]}</Etiqueta>
+          <Marcas l={l} />
           {l.detenido && <Etiqueta tono="alerta">Detenido</Etiqueta>}
           {l.colega && <Etiqueta>Colega</Etiqueta>}
           {l.baja && <Etiqueta tono="alerta">Pidió no recibir mensajes</Etiqueta>}
@@ -120,7 +127,7 @@ function Conversacion({ d }: { d: Detalle }) {
       </div>
       <div className="mt-4 border-t border-linea pt-4">
         {d.puedeEscribir ? (
-          <Formulario boton="Enviar por WhatsApp" className="gap-3" alEnviar={async () => {
+          <Formulario boton={d.lead.prueba ? "Enviar (simulado)" : "Enviar por WhatsApp"} className="gap-3" alEnviar={async () => {
             await api(`/leads/${id}/mensajes`, "POST", { texto: texto.trim() });
             abajo.current = true; escribir("");
           }}>
@@ -131,7 +138,7 @@ function Conversacion({ d }: { d: Detalle }) {
     </Tarjeta>
   );
 }
-function Globo({ m }: { m: Mensaje }) {
+export function Globo({ m }: { m: Mensaje }) {
   const e = envio(m.estado), suyo = m.autor === "CLIENTE";
   const quien = suyo ? "Cliente" : m.autor === "BOT" ? "Bot" : m.quien ?? "Oficina";
   return (
@@ -146,20 +153,25 @@ function Globo({ m }: { m: Mensaje }) {
 function Dato({ de, children }: { de: string; children: React.ReactNode }) {
   return <div className="flex justify-between gap-4 border-b border-linea py-2 last:border-0"><dt className="flex-none text-suave">{de}</dt><dd className="min-w-0 break-words text-right">{children || <span className="text-suave">Sin dato</span>}</dd></div>;
 }
+export function DatosFicha({ l }: { l: Fila }) {
+  return (
+    <dl>
+      <Dato de="Etapa">{ETAPAS[l.etapa]} <span className="text-suave">desde {cuando(l.etapaEn)}</span></Dato>
+      <Dato de="Busca">{nombre(TIPOS, l.tipo)}</Dato>
+      <Dato de="Zona">{l.zona}</Dato>
+      <Dato de="Presupuesto">{l.presupuesto !== null && dinero(l.presupuesto)}</Dato>
+      <Dato de="Forma de pago">{l.formaPago}</Dato>
+      <Dato de="Plazo">{l.plazo}</Dato>
+    </dl>
+  );
+}
 function Ficha({ l }: { l: Fila }) {
   const yo = useYo();
   const [edita, setEdita] = useState(false);
   return (
     <Tarjeta titulo="Ficha" accion={opera(yo) && !edita && <Boton onClick={() => setEdita(true)}>Editar</Boton>}>
       {edita ? <EditarFicha l={l} alCerrar={() => setEdita(false)} /> : (
-        <dl>
-          <Dato de="Etapa">{ETAPAS[l.etapa]} <span className="text-suave">desde {cuando(l.etapaEn)}</span></Dato>
-          <Dato de="Busca">{nombre(TIPOS, l.tipo)}</Dato>
-          <Dato de="Zona">{l.zona}</Dato>
-          <Dato de="Presupuesto">{l.presupuesto !== null && dinero(l.presupuesto)}</Dato>
-          <Dato de="Forma de pago">{l.formaPago}</Dato>
-          <Dato de="Plazo">{l.plazo}</Dato>
-        </dl>
+        <DatosFicha l={l} />
       )}
     </Tarjeta>
   );
