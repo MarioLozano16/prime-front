@@ -2,6 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { api, ErrorApi } from "@/lib/api";
 import { grupo } from "@/lib/embudo";
 import { dinero, PROPIEDADES } from "@/lib/formato";
 import type { Fila, Propiedad } from "@/lib/tipos";
@@ -31,10 +32,38 @@ export function Medidas({ p, corto, className = "ag-specs" }: { p: Propiedad; co
   );
 }
 
+/** Las fotos del celular pesan mucho: se achican aquí, antes de subirlas. */
+async function achicar(f: File): Promise<Blob> {
+  const i = await createImageBitmap(f), k = Math.min(1, 2000 / Math.max(i.width, i.height)), c = document.createElement("canvas");
+  c.width = Math.round(i.width * k); c.height = Math.round(i.height * k); c.getContext("2d")!.drawImage(i, 0, 0, c.width, c.height); i.close();
+  return new Promise((ok, mal) => c.toBlob((b) => (b ? ok(b) : mal(new Error())), "image/jpeg", 0.85));
+}
+function SubirFotos({ p, alSubir }: { p: Propiedad; alSubir: () => unknown }) {
+  const [dice, setDice] = useState(""), [ocupado, setOcupado] = useState(false);
+  const subir = async (fs: File[]) => {
+    setOcupado(true); let n = 0;
+    try {
+      for (const f of fs) {
+        setDice(`Subiendo ${n + 1} de ${fs.length}…`);
+        const b = await achicar(f).catch(() => { throw new ErrorApi(400, `No se pudo leer ${f.name}`); }), c = new FormData();
+        c.append("archivo", b, "foto.jpg"); await api(`/propiedades/${p.id}/fotos`, "POST", c); n++;
+      }
+      setDice(n === 1 ? "Foto guardada." : `${n} fotos guardadas.`);
+    } catch (e) { setDice(`${n ? `Se guardaron ${n}. ` : ""}${e instanceof ErrorApi ? e.message : "No se pudo subir. Intente otra vez"}`); }
+    setOcupado(false); if (n) alSubir();
+  };
+  return (
+    <div className="my-3">
+      <label className="block">Agregar fotos <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={ocupado} className="mt-1 block w-full" onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ""; if (fs.length) void subir(fs); }} /></label>
+      <p className="muted" role="status">{dice}</p>
+    </div>
+  );
+}
 /** La portada y las demás fotos. */
-function Galeria({ p }: { p: Propiedad }) {
-  const { datos } = useDatos<string[]>(`/propiedades/${p.id}/fotos`, false), [cual, setCual] = useState(0), xs = datos ?? [];
-  if (xs.length < 2) return <Foto p={p} alt={p.titulo} t={44} />;
+function Galeria({ p, sube }: { p: Propiedad; sube: boolean }) {
+  const { datos, recargar } = useDatos<string[]>(`/propiedades/${p.id}/fotos`, false), [cual, setCual] = useState(0), xs = datos ?? [];
+  const subir = sube && <SubirFotos p={p} alSubir={recargar} />;
+  if (xs.length < 2) return <><Foto p={xs.length ? { fotoUrl: xs[0] } : p} alt={p.titulo} t={44} />{subir}</>;
   const mueve = (n: number) => setCual((c) => (c + n + xs.length) % xs.length);
   return (
     <>
@@ -42,6 +71,7 @@ function Galeria({ p }: { p: Propiedad }) {
       <div className="my-2 flex items-center justify-between gap-2">
         <button type="button" className={claseBoton()} onClick={() => mueve(-1)}>Anterior</button><span className="muted" aria-live="polite">Foto {cual + 1} de {xs.length}</span><button type="button" className={claseBoton()} onClick={() => mueve(1)}>Siguiente</button>
       </div>
+      {subir}
     </>
   );
 }
@@ -51,7 +81,7 @@ export function VerPropiedad({ p, captador, alEditar, alCerrar }: { p: Propiedad
   return (
     <Dialogo titulo={p.titulo} alCerrar={alCerrar}>
       <div className="ag-detail">
-        <Galeria p={p} />
+        <Galeria p={p} sube={!!alEditar} />
         <div className="ag-line"><span className="min-w-0 break-words">{p.tipo} · {p.zona}</span><small className="muted">ID {p.clave}{p.origenId && ` · 21Online ${p.origenId}`}</small></div>
         <Precio p={p} />
         <div className="mt-3"><Medidas p={p} /></div>
