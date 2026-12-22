@@ -31,17 +31,33 @@ export function Medidas({ p, corto, className = "ag-specs" }: { p: Propiedad; co
   );
 }
 
+/** La portada y las demás fotos. */
+function Galeria({ p }: { p: Propiedad }) {
+  const { datos } = useDatos<string[]>(`/propiedades/${p.id}/fotos`, false), [cual, setCual] = useState(0), xs = datos ?? [];
+  if (xs.length < 2) return <Foto p={p} alt={p.titulo} t={44} />;
+  const mueve = (n: number) => setCual((c) => (c + n + xs.length) % xs.length);
+  return (
+    <>
+      <Foto p={{ fotoUrl: xs[cual] }} alt={`${p.titulo}, foto ${cual + 1}`} t={44} />
+      <div className="my-2 flex items-center justify-between gap-2">
+        <button type="button" className={claseBoton()} onClick={() => mueve(-1)}>Anterior</button><span className="muted" aria-live="polite">Foto {cual + 1} de {xs.length}</span><button type="button" className={claseBoton()} onClick={() => mueve(1)}>Siguiente</button>
+      </div>
+    </>
+  );
+}
+
 export function VerPropiedad({ p, captador, alEditar, alCerrar }: { p: Propiedad; captador?: string; alEditar?: () => void; alCerrar: () => void }) {
   const leads = useDatos<Fila[]>("/leads");
   return (
     <Dialogo titulo={p.titulo} alCerrar={alCerrar}>
       <div className="ag-detail">
-        <Foto p={p} alt={p.titulo} t={44} />
+        <Galeria p={p} />
         <div className="ag-line"><span className="min-w-0 break-words">{p.tipo} · {p.zona}</span><small className="muted">ID {p.clave}{p.origenId && ` · 21Online ${p.origenId}`}</small></div>
         <Precio p={p} />
         <div className="mt-3"><Medidas p={p} /></div>
         <p className="mb-3 flex flex-wrap gap-2"><Etiqueta tono={p.estado === "ACTIVA" ? "bien" : "aviso"}>{PROPIEDADES[p.estado]}</Etiqueta><Etiqueta>{operacion(p)}</Etiqueta></p>
         {p.caracteristicas && <p className="mb-3 whitespace-pre-wrap break-words">{p.caracteristicas}</p>}
+        {p.descripcion && <p className="mb-3 whitespace-pre-wrap break-words">{p.descripcion}</p>}
         {captador && <p className="muted mb-4">Captador: {captador}</p>}
         <h3>Prospectos interesados</h3>
         <Datos de={leads}>{(ls) => {

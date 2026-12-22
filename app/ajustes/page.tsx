@@ -100,7 +100,7 @@ function Agente({ children }: { children: ReactNode }) {
 function Conexiones() {
   const de = useDatos<Integraciones>("/integraciones");
   return (
-    <Datos de={de}>{({ whatsapp: w, openai: o, c21 }) => {
+    <Datos de={de}>{({ whatsapp: w, openai: o, c21, cloudinary: f }) => {
       const completo = w.listo && !w.faltan.length;
       return (
         <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -114,8 +114,12 @@ function Conexiones() {
               <Faltan xs={o.faltan} />
             </>}
           </Tarjeta>
+          {f && <Tarjeta titulo="Fotos (Cloudinary)" accion={<Etiqueta tono={f.listo ? "bien" : "alerta"}>{f.listo ? "Configurado" : "Sin conectar"}</Etiqueta>}>
+            {f.fotos != null && <p>{f.guardadas} de {f.fotos} fotos guardadas.</p>}
+            {!f.listo && <><p className="my-3">Mientras tanto se ven desde el sitio de la oficina. Falta:</p><Variables xs={f.faltan} /></>}
+          </Tarjeta>}
           {c21 && <Tarjeta titulo="21Online" accion={<Etiqueta tono={c21.listo ? "bien" : "alerta"}>{c21.listo ? "Configurado" : "Sin conectar"}</Etiqueta>}>
-            {c21.ultima ? <p>Inventario actualizado: {cuando(c21.ultima.cuando)}, {c21.ultima.fuente === "EXCEL" ? "con el Excel" : "por la API oficial"}.</p> : <p>Todavía no se importa el inventario.</p>}
+            {c21.ultima ? <p>Inventario actualizado: {cuando(c21.ultima.cuando)}, {c21.ultima.fuente === "EXCEL" ? "con el Excel" : c21.ultima.fuente === "SITIO" ? "desde el sitio público de la oficina" : "por la API oficial"}.</p> : <p>Todavía no se importa el inventario.</p>}
             {!c21.listo && <><p className="my-3">Mientras tanto se actualiza a mano, en Propiedades › Importar de 21Online. Para que sea automático falta:</p><Variables xs={c21.faltan} /></>}
           </Tarjeta>}
         </div>

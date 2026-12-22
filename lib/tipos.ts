@@ -33,7 +33,7 @@ export type Guardia = { id: number; asesorId: number; fecha: string; inicio: str
 export type PropiedadDatos = {
   clave: string; titulo: string; operacion: string; tipo: string; zona: string; precio: number; estado: string;
   caracteristicas: string; fichaUrl: string; captadorId: number | null;
-  recamaras: number | null; banos: number | null; superficieM2: number | null; fotoUrl: string | null;
+  recamaras: number | null; banos: number | null; superficieM2: number | null; fotoUrl: string | null; descripcion?: string;
 };
 export type Propiedad = Omit<PropiedadDatos, "fichaUrl"> & { id: number; moneda: string; fichaUrl: string | null; actualizadaEn: string; origenId?: string | null };
 export type AccionInventario = "NUEVA" | "CAMBIA" | "IGUAL" | "OMITIDA" | "ERROR";
@@ -55,7 +55,7 @@ export type Inteligencia = {
 export type Tema = "ATENCION" | "VISITAS" | "SIN_ASESOR" | "CONSUMO";
 export type Propuesta = { id: number; titulo: string; resumen: string; venceEn: string };
 export type Consulta = { propuesta?: Propuesta | null; texto: string; origen: "SISTEMA" | "IA"; modelo: string | null; registros: { tipo: "LEAD" | "CITA"; id: number; leadId: number | null; titulo: string; detalle: string }[] };
-export type Integraciones = { whatsapp: { listo: boolean; faltan: string[]; soloNumeros: number }; openai: { listo: boolean; faltan: string[] }; c21?: { listo: boolean; faltan: string[]; ultima: { fuente: "EXCEL" | "API"; cuando: string; resultado: string } | null } };
+export type Integraciones = { whatsapp: { listo: boolean; faltan: string[]; soloNumeros: number }; openai: { listo: boolean; faltan: string[] }; cloudinary?: { listo: boolean; faltan: string[]; fotos?: number; guardadas?: number }; c21?: { listo: boolean; faltan: string[]; ultima: { fuente: "EXCEL" | "API" | "SITIO"; cuando: string; resultado: string } | null } };
 export type Ajuste = { clave: string; valor: string; nota: string };
 export type Prompt = { id: number; clave: string; version: number; contenido: string; publicado: boolean; autor: string; en: string };
 export type AgenteEstado = {
