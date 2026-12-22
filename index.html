@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JL Prime</title>
+<meta name="modo" content="servidor">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JL Prime">
+<link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
+<link rel="apple-touch-icon" href="./icono.png">
+<link rel="icon" href="./icono.png">
+<link rel="stylesheet" href="./estilo.css">
+</head>
+<body>
+<aside>
+  <div class="marca"><img src="./logo.png" alt="CENTURY 21 JL Prime" width="197" height="52"><span class="etiqueta solo-prueba">Datos ficticios</span></div>
+  <nav id="menu" aria-label="Secciones"></nav>
+</aside>
+<main id="vista"><p class="suave">Cargando…</p></main>
+<button type="button" id="nueva" hidden>Hay una versión nueva · Actualizar</button>
+<dialog id="confirmar" aria-labelledby="titulo-orden">
+  <form method="dialog">
+    <h2 id="titulo-orden"></h2>
+    <p id="quien" class="suave"></p>
+    <div id="elegir"><label for="asesor">Asesor</label><select id="asesor"></select></div>
+    <label for="motivo">Motivo</label>
+    <input id="motivo" maxlength="200" autocomplete="off" required placeholder="Por qué lo haces">
+    <p id="error" role="alert"></p>
+    <div class="fila"><button type="button" id="cancelar">Cancelar</button><button type="submit" id="si" class="claro">Confirmar</button></div>
+  </form>
+</dialog>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
