@@ -63,7 +63,7 @@ export const OPERACION: Record<string, string> = { SIN_TIPO: "Sin definir", COMP
 export const interes = (l: { tipo: string; zona: string | null }) => [nombre(OPERACION, l.tipo), l.zona ?? "zona por definir"].join(" · ");
 export const REPARTO: Record<string, string> = { PENDIENTE: "Buscando asesor", AVISADO: "Falta que acepte", ACEPTADO: "Falta que escriba", MANUAL: "Lo asigna la oficina", ATENDIDO: "Atendido" };
 export const NIVELES: Record<string, string> = { SU_ASESOR: "Su asesor de siempre", CAPTADOR: "Captador de la propiedad", GUARDIA: "Guardia", MENOS_CLIENTES: "Quien tiene menos clientes", MANUAL: "Asignado a mano", DIRECCION: "Lo ve dirección" };
-export const CANALES: Record<string, string> = { WHATSAPP: "WhatsApp", FACEBOOK: "Facebook", INSTAGRAM: "Instagram", FORMULARIO: "Formulario de Meta", LLAMADA: "Llamada", PORTAL: "Portal", OFICINA: "Oficina", OTRO: "Otro" };
+export const CANALES: Record<string, string> = { WHATSAPP: "WhatsApp", FACEBOOK: "Facebook", INSTAGRAM: "Instagram", FORMULARIO: "Formulario de Meta", LLAMADA: "Llamada", PORTAL: "Portal", OFICINA: "Oficina", MANUAL: "Manual", OTRO: "Otro" };
 export const ROLES: Record<string, string> = { ADMIN: "Administrador", DIRECCION: "Dirección General", OFICINA: "Gerencia", ASESOR: "Asesor", CONSULTA: "Solo consulta" };
 export const CITAS: Record<string, string> = { PROPUESTA: "Por confirmar", CONFIRMADA: "Confirmada", REALIZADA: "Realizada", NO_LLEGO: "No llegó", CANCELADA: "Cancelada" };
 export const PROPIEDADES: Record<string, string> = { BORRADOR: "Borrador", ACTIVA: "Activa", EN_CONTRATO: "En contrato", PENDIENTE: "Pendiente", CERRADA: "Cerrada", CANCELADA: "Cancelada" };

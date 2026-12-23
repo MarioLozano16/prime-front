@@ -12,6 +12,12 @@ export const FUERA: { id: Etapa; nombre: string; color: string; etapas: Etapa[] 
   { id: "PERDIDO", nombre: "Perdidos", color: "#b4746c", etapas: ["PERDIDO"] },
   { id: "OTRO", nombre: "Otros", color: "#8c948f", etapas: ["OTRO"] },
 ];
+/** El tablero de Prospectos: las mismas nueve columnas del Pipeline de 21Online. */
+export const TABLERO: { id: Etapa; nombre: string; color: string }[] = [
+  { id: "NUEVO", nombre: "Nuevo", color: "#9aaec1" }, { id: "CONTACTADO", nombre: "Contactado", color: "#7fb0c4" }, { id: "CALIFICADO", nombre: "Calificado", color: "#beaf87" },
+  { id: "VISITA", nombre: "Visita", color: "#d1a05f" }, { id: "PROPUESTA", nombre: "Propuesta", color: "#8f9fcb" }, { id: "NEGOCIACION", nombre: "Negociación", color: "#a097bc" },
+  { id: "GANADO", nombre: "Cerrado ganado", color: "#47785f" }, { id: "PERDIDO", nombre: "Cerrado perdido", color: "#b4746c" }, { id: "OTRO", nombre: "Otro", color: "#8c948f" },
+];
 export const GRUPOS = [...COLUMNAS, ...FUERA];
 export const grupo = (e: Etapa) => GRUPOS.find((g) => g.etapas.includes(e))!;
 /** Un filtro de etapa puede ser una columna («contacto») o una etapa exacta («CALIFICADO»). */

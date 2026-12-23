@@ -154,3 +154,12 @@
 @media(max-width:365px){.pr-view svg,.pr-filter svg:first-child{display:none}.pr-filter select{padding-left:8px}.pr-actions svg{display:none}.pr-steps{padding-inline:5px}.pr-shell :is(button,a).pr-step{font-size:9.5px}}
 
 .pr-board.pr-focus{grid-template-columns:minmax(0,320px)}
+
+/* Nueve columnas, como el Pipeline de 21Online: el tablero se recorre de lado y cada columna por dentro. */
+.pr-board:not(.pr-focus){grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(258px,1fr);overflow-x:auto;padding-bottom:10px;scroll-snap-type:x proximity}
+.pr-track{max-height:calc(100dvh - 190px);min-height:180px;overflow-y:auto;scroll-snap-align:start}
+.pr-trackhead{position:sticky;top:0;z-index:1;background:inherit}
+.pr-track .pr-caption{margin:9px 0 0}
+.pr-track .pr-amount{display:block;margin-top:9px;font-size:16px}
+.pr-track .pr-tags{margin-top:9px}
+@media(max-width:760px){.pr-board:not(.pr-focus){grid-auto-columns:79%}}

@@ -11,7 +11,7 @@ export type Fila = {
   propiedad: string | null; zona: string | null; presupuesto: number | null; formaPago: string | null; plazo: string | null;
   llegoEn: string; relojEn: string | null; quedan: number | null; atendidoEn: string | null; baja: boolean; botPausado: boolean; version: number;
   prueba: boolean; temperatura: Temperatura | null;
-  ultimoTexto: string | null; ultimoEn: string | null; ultimoAutor: "CLIENTE" | "BOT" | "PERSONA" | null; sinResponder: number; propiedadId: number | null; origen: string | null; origenUrl: string | null;
+  ultimoTexto: string | null; ultimoEn: string | null; ultimoAutor: "CLIENTE" | "BOT" | "PERSONA" | null; sinResponder: number; propiedadId: number | null; origen: string | null; origenUrl: string | null; de21: boolean;
 };
 export type Mensaje = { id: number; autor: "CLIENTE" | "BOT" | "PERSONA"; quien: string | null; canal: string; texto: string; en: string; estado: string | null; error: string | null };
 export type Evento = { id: number; leadId: number; asesorId: number | null; tipo: string; detalle: string; autor: string; en: string };
@@ -72,6 +72,6 @@ export type AgenteLead = { resumen: string | null; temperatura: Temperatura | nu
 export type Pruebas = { preparado: boolean; conversaciones: { conversacion: number; leadId: number }[] };
 export type Reporte = { id: number; tipo: "MANANA" | "NOCHE" | "MANUAL"; desde: string; hasta: string; cifras: Record<string, number | string>; texto: string; conIa: boolean; en: string; cobertura?: string | null; nota?: string | null; casos?: number[] };
 export type EnvioReporte = { reporteId: number; telefono: string; tipo: string; estado: string; error: string | null; en: string };
-export type PlanDirectorio = { que: "DIRECTORIO" | "GUARDIAS"; total: number; cuenta: Record<string, number>; huella: string; filas: { nombre: string; accion: string; motivo: string | null }[] };
+export type PlanDirectorio = { que: "DIRECTORIO" | "GUARDIAS" | "CARTERA" | "PROSPECTOS"; total: number; cuenta: Record<string, number>; huella: string; filas: { nombre: string; accion: string; motivo: string | null }[] };
 export type Auditoria = { id: number; quien: string; accion: string; objeto: string; detalle: string; en: string };
 export type Usuario = { id: number; correo: string; nombre: string; rol: Rol; asesorId: number | null; activo: boolean; debeCambiar: boolean; bloqueadoHasta: string | null };

@@ -19,20 +19,22 @@ export function ImportarDirectorio({ alCerrar }: { alCerrar: () => void }) {
   const aplicar = () => hacer(async () => {
     if (!archivo || !plan) return;
     try { await manda(archivo, "/aplicar", plan.huella); } catch (e) { if (e instanceof ErrorApi && e.estado === 409) setPlan(await manda(archivo)); throw e; }
-    notificar(plan.que === "GUARDIAS" ? "Guardias importadas" : "Directorio importado"); alCerrar();
+    notificar({ GUARDIAS: "Guardias importadas", DIRECTORIO: "Directorio importado", CARTERA: "Clientes de 21Online importados", PROSPECTOS: "Prospectos importados" }[plan.que]); alCerrar();
   });
   const n = plan ? (plan.cuenta.NUEVA ?? 0) + (plan.cuenta.CAMBIA ?? 0) : 0;
   return (
     <div className="flex flex-col gap-4">
-      <Campo etiqueta="Archivo del directorio o de las guardias" ayuda="Excel con nombre, teléfono, correo, puesto y recibe; o con fecha, asesor, inicio y fin. También los .json del sistema anterior. No se guarda nada hasta confirmar.">
-        <input type="file" accept=".xlsx,.json" disabled={ocupado} onChange={(e) => elegir(e.target.files?.[0])} className="entrada file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-white" />
+      <Campo etiqueta="Directorio, guardias o prospectos" ayuda="Excel con nombre, teléfono, correo, puesto y recibe; o con fecha, asesor, inicio y fin. También los .json del sistema anterior y el CSV del Pipeline de 21Online. No se guarda nada hasta confirmar.">
+        <input type="file" accept=".xlsx,.json,.csv" disabled={ocupado} onChange={(e) => elegir(e.target.files?.[0])} className="entrada file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-white" />
       </Campo>
       {error && <Aviso>{error}</Aviso>}
       {ocupado && !plan && <p role="status" className="text-muted">Revisando el archivo…</p>}
       {plan && <>
         <p role="status">{Object.entries(plan.cuenta).filter(([, v]) => v > 0).map(([k, v]) => `${ACCIONES[k]?.[0] ?? k}: ${v}`).join(" · ")}</p>
         {plan.que === "DIRECTORIO" && <p className="nota">Las personas nuevas entran apagadas: no reciben clientes hasta que usted las active una por una.</p>}
-        <ul aria-label="Vista previa" className="invLista">{plan.filas.map((r, i) => (
+        {plan.que === "PROSPECTOS" && <p className="nota">Se une por teléfono o correo y cada cliente conserva su etapa y su asesor. No se avisa a nadie ni se manda ningún mensaje.</p>}
+        {plan.filas.length > 200 && <p className="muted">Se muestran 200 de {plan.filas.length}; los errores van primero.</p>}
+        <ul aria-label="Vista previa" className="invLista">{plan.filas.toSorted((a, b) => Number(b.accion === "ERROR") - Number(a.accion === "ERROR")).slice(0, 200).map((r, i) => (
           <li key={i}><div className="invFila"><b className="min-w-0 break-words">{r.nombre || "Sin nombre"}</b><Etiqueta tono={ACCIONES[r.accion]?.[1] ?? "normal"}>{ACCIONES[r.accion]?.[0] ?? r.accion}</Etiqueta></div>
             {r.motivo && <p className={r.accion === "ERROR" ? "text-red" : "text-muted"}>{r.motivo}</p>}</li>
         ))}</ul>

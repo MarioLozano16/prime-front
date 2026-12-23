@@ -358,9 +358,9 @@ test("conversaciones: filtra las que siguen sin responder y las que no tienen as
 test("tablero: agrupa etapas sin esconder ninguna", async ({ page }) => {
   await montar(page, { leads: [fila({ etapa: "CALIFICADO", reparto: "ATENDIDO" }), fila({ id: 2, cliente: "Pedro Perdido", etapa: "PERDIDO", reparto: "ATENDIDO" })] });
   await page.goto("/clientes");
-  await expect(page.getByRole("region", { name: "En contacto" }).getByText("Calificado", { exact: true })).toBeVisible();
-  await expect(page.getByText("Pedro Perdido")).toHaveCount(0);
-  await page.getByRole("button", { name: "Perdidos 1" }).click();
+  await expect(page.getByRole("region", { name: "Calificado" }).getByRole("link")).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Cerrado perdido" }).getByRole("link", { name: /Pedro Perdido/ })).toHaveCount(1);
+  await page.getByRole("button", { name: "Cerrado perdido 1" }).click();
   await expect(page.getByRole("link", { name: /Pedro Perdido/ })).toBeVisible();
   await page.getByRole("button", { name: "Lista" }).click();
   await expect(page).toHaveURL(/etapa=PERDIDO.*vista=lista/);
@@ -679,7 +679,7 @@ test("directorio: enseña la vista previa antes de importar", async ({ page }) =
   w.extra["POST /directorio/importacion"] = () => ({ cuerpo: plan }); w.extra["POST /directorio/importacion/aplicar"] = () => ({ cuerpo: plan });
   await page.goto("/asesores");
   await page.getByRole("button", { name: "Importar directorio" }).click();
-  await page.getByLabel("Archivo del directorio o de las guardias").setInputFiles({ name: "d.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await page.getByLabel("Directorio, guardias o prospectos").setInputFiles({ name: "d.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await expect(page.getByText("Nueva: 1 · Error: 1")).toBeVisible();
   await expect(page.getByText("El teléfono no es válido")).toBeVisible();
   expect(ordenes("/directorio/importacion/aplicar")).toHaveLength(0);

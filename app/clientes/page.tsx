@@ -8,9 +8,9 @@ import { hayMarcas, Marcas } from "@/componentes/Marcas";
 import { useYo } from "@/componentes/Sesion";
 import { Area, Avatar, Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Formulario, Lista, valor } from "@/componentes/ui";
 import { api } from "@/lib/api";
-import { actividad, cerrado, COLUMNAS, enEtapa, FUERA, grupo, GRUPOS, recientes } from "@/lib/embudo";
+import { actividad, cerrado, enEtapa, grupo, GRUPOS, recientes, TABLERO } from "@/lib/embudo";
 import { filtrar, SIN_FILTRO, type Filtro } from "@/lib/filtros";
-import { CANALES, ETAPAS, interes, momento, nombre, OPERACION, REPARTO, TIPOS } from "@/lib/formato";
+import { CANALES, ETAPAS, hace, interes, momento, nombre, OPERACION, REPARTO, telefono, TIPOS } from "@/lib/formato";
 import { manda } from "@/lib/permisos";
 import type { Fila } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
@@ -18,7 +18,7 @@ import { useDatos } from "@/lib/usar";
 export default function Pagina_() { return <Suspense><Prospectos /></Suspense>; }
 
 function Prospectos() {
-  const yo = useYo(), url = useSearchParams(), ir = useRouter(), de = useDatos<Fila[]>("/leads");
+  const yo = useYo(), url = useSearchParams(), ir = useRouter(), de = useDatos<Fila[]>("/leads?todos=true");
   const lista = url.get("vista") === "lista", etapa = url.get("etapa") ?? "", nuevo = url.get("nuevo") === "1" && manda(yo);
   const [f, setF] = useState<Omit<Filtro, "etapa">>(SIN_FILTRO), pon = (k: string) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   // Vista y etapa viven en la dirección: se pueden compartir y sobreviven al botón de regresar.
@@ -27,7 +27,7 @@ function Prospectos() {
   const asesores = [...new Map(todos.filter((l) => l.asesorId).map((l) => [String(l.asesorId), l.asesor ?? ""])).entries()].sort((a, b) => a[1].localeCompare(b[1], "es"));
   const hay = !!(f.q || f.asesor || f.tipo || f.reparto || etapa), limpiar = () => { setF(SIN_FILTRO); mover({ etapa: "" }); };
   const pestana = (id: string, t: string) => <button key={id} type="button" aria-pressed={etapa === id} onClick={() => mover({ etapa: id })}>{t} <span>{base.filter((l) => enEtapa(l, id)).length}</span></button>;
-  const exacta = etapa in ETAPAS && !GRUPOS.some((g) => g.id === etapa); // llegó un enlace a una etapa que comparte columna
+  const suelta = GRUPOS.find((g) => g.id === etapa && !(etapa in ETAPAS)); // llegó un enlace que junta varias etapas
   return (
     <div className="pr-shell">
       <div className="pr-between pr-mainhead">
@@ -50,9 +50,9 @@ function Prospectos() {
       </div>
       <Datos de={de}>{() => <>
         <div className="pr-tabs" role="group" aria-label="Etapa">
-          {pestana("", "Todos")}{COLUMNAS.map((c) => pestana(c.id, c.nombre))}{FUERA.map((c) => pestana(c.id, c.nombre))}{exacta && pestana(etapa, ETAPAS[etapa])}
+          {pestana("", "Todos")}{TABLERO.map((c) => pestana(c.id, c.nombre))}{suelta && pestana(etapa, suelta.nombre)}
         </div>
-        {todos.length >= 500 && <p className="muted mb-4 text-sm">Se muestran los 500 prospectos más recientes.</p>}
+        {todos.length >= 5000 && <p className="muted mb-4 text-sm">Se muestran los 5,000 prospectos más recientes.</p>}
         {!xs.length ? <div className="pr-empty">{todos.length ? <>No encontramos prospectos con esos filtros. <button type="button" className="pr-clear" onClick={limpiar}>Ver todos</button></> : "Todavía no hay prospectos. Aparecerán aquí cuando escriban o cuando los agregue."}</div>
           : lista ? <Renglones xs={xs} /> : <Columnas xs={xs} etapa={etapa} />}
       </>}</Datos>
@@ -61,30 +61,32 @@ function Prospectos() {
   );
 }
 
-const Asesor = ({ l }: { l: Fila }) => (l.asesor ? <span className="pr-agent"><Avatar de={l.asesor} id={3} className="pr-avatar" tono="pr-tone" />{l.asesor}</span> : <span className="pr-agent pr-open"><Icono n="user-round-plus" />Sin asignar</span>);
-function Senas({ l, exacta }: { l: Fila; exacta?: boolean }) {
-  const yo = useYo(), espera = l.reparto !== "ATENDIDO" && !cerrado(l), varias = exacta && grupo(l.etapa).etapas.length > 1;
-  if (!varias && !espera && !hayMarcas(l, yo.demo)) return null;
-  return <span className="pr-tags flex">{varias && <Etiqueta>{ETAPAS[l.etapa]}</Etiqueta>}{espera && <Etiqueta tono="aviso">{REPARTO[l.reparto]}</Etiqueta>}<Marcas l={l} /></span>;
+const Asesor = ({ l }: { l: Fila }) => (l.asesor ? <span className="pr-agent"><Avatar de={l.asesor} id={3} className="pr-avatar" tono="pr-tone" />{l.asesor}{!l.asesorId && " (21Online)"}</span> : <span className="pr-agent pr-open"><Icono n="user-round-plus" />Sin asignar</span>);
+function Senas({ l }: { l: Fila }) {
+  const yo = useYo(), espera = l.reparto !== "ATENDIDO" && !cerrado(l);
+  if (!espera && !hayMarcas(l, yo.demo)) return null;
+  return <span className="pr-tags flex">{espera && <Etiqueta tono="aviso">{REPARTO[l.reparto]}</Etiqueta>}<Marcas l={l} /></span>;
 }
 
 const TOPE = 40;
 function Columnas({ xs, etapa }: { xs: Fila[]; etapa: string }) {
-  const cols = etapa ? GRUPOS.filter((g) => g.id === etapa || g.etapas.some((e) => e === etapa)) : COLUMNAS;
+  const cols = etapa ? TABLERO.filter((c) => c.id === etapa || GRUPOS.some((g) => g.id === etapa && g.etapas.includes(c.id))) : TABLERO;
   return (
     <div className={`pr-board ${etapa ? "pr-focus" : ""}`} tabIndex={0} role="region" aria-label="Tablero por etapa">
       {cols.map((c) => {
-        const suyos = xs.filter((l) => c.etapas.includes(l.etapa));
+        const suyos = xs.filter((l) => l.etapa === c.id);
         return (
           <section key={c.id} className="pr-track" aria-label={c.nombre} style={{ "--pr-key": c.color } as React.CSSProperties}>
             <div className="pr-trackhead"><h2>{c.nombre}</h2><span>{suyos.length}</span></div>
             {suyos.slice(0, TOPE).map((l) => (
               <Link key={l.id} href={`/clientes/${l.id}`} className="pr-card">
                 <span className="pr-name"><Avatar de={l.cliente} id={l.id} className="pr-avatar" tono="pr-tone" /><span>{l.cliente}</span><Icono n="chevron-right" /></span>
-                <span className="pr-caption"><Icono n="map-pin" /> {interes(l)}</span>
-                <span className="pr-amount"><Dinero n={l.presupuesto} /></span>
-                <Senas l={l} exacta />
-                <span className="pr-cardfoot"><Asesor l={l} /><time dateTime={actividad(l)}>{momento(actividad(l))}</time></span>
+                {l.telefono && <span className="pr-caption"><Icono n="message-circle" /> {telefono(l.telefono)}</span>}
+                {l.propiedad ? <span className="pr-caption"><Icono n="house" /> {l.propiedad}</span> : (l.tipo !== "SIN_TIPO" || l.zona) && <span className="pr-caption"><Icono n="map-pin" /> {interes(l)}</span>}
+                {l.presupuesto !== null && <span className="pr-amount"><Dinero n={l.presupuesto} /></span>}
+                <span className="pr-tags flex"><Etiqueta>{l.origen && l.canal === "PORTAL" ? l.origen : nombre(CANALES, l.canal)}</Etiqueta></span>
+                <Senas l={l} />
+                <span className="pr-cardfoot"><Asesor l={l} /><time dateTime={actividad(l)}>{l.ultimoEn ? hace(l.ultimoEn) : "Sin seguimiento"}</time></span>
               </Link>
             ))}
             {!suyos.length && <div className="pr-empty">Sin prospectos</div>}

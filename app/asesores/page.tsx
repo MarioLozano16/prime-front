@@ -20,7 +20,7 @@ export default function Pagina_() { return <Suspense><Equipo /></Suspense>; }
 
 function Equipo() {
   const yo = useYo(), pide = useSearchParams().get("ver"), ver = pide === "guardias" || pide === "reparto" ? pide : "carga", solo = yo.rol === "ASESOR";
-  const de = useDatos<Asesor[]>("/asesores"), leads = useDatos<Fila[]>("/leads"), citas = useDatos<CitaVista[]>(`/citas?desde=${hoy()}&hasta=${hoy()}`), t = useDatos<Tablero>("/tablero");
+  const de = useDatos<Asesor[]>("/asesores"), leads = useDatos<Fila[]>("/leads?todos=true"), citas = useDatos<CitaVista[]>(`/citas?desde=${hoy()}&hasta=${hoy()}`), t = useDatos<Tablero>("/tablero");
   const [asigna, setAsigna] = useState<Fila[] | null>(null), [edita, setEdita] = useState<Asesor | "nuevo" | null>(null), [ve, setVe] = useState<number | null>(null), [importa, setImporta] = useState(false);
   const ls = leads.datos ?? [], libres = recientes(ls.filter(sinAsesor)), espera = enReparto(ls).length;
   const suyo = de.datos?.find((a) => a.id === ve);
@@ -43,7 +43,7 @@ function Equipo() {
             : <Carga as={as} ls={ls} citas={citas.datos} libres={libres} alAsignar={(l) => setAsigna([l])} alVer={setVe} />}
           {ls.length >= 500 && <p className="muted mt-4 text-sm">Los casos se cuentan sobre los 500 prospectos más recientes.</p>}
         </>}</Datos>}</Datos>}
-      {importa && <Dialogo titulo="Importar directorio o guardias" alCerrar={() => setImporta(false)}><ImportarDirectorio alCerrar={() => setImporta(false)} /></Dialogo>}
+      {importa && <Dialogo titulo="Importar de 21Online" alCerrar={() => setImporta(false)}><ImportarDirectorio alCerrar={() => setImporta(false)} /></Dialogo>}
       {asigna && <Ordenar leads={asigna} accion="asignar" alCerrar={() => setAsigna(null)} />}
       {suyo && !edita && (
         <Dialogo titulo={suyo.nombre} alCerrar={() => setVe(null)}>
