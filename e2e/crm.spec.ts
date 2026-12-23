@@ -658,6 +658,35 @@ test("reportes: muestra cifras y genera uno", async ({ page }) => {
   expect(ordenes("/reportes")).toHaveLength(1);
 });
 
+test("reportes: dice si se entregó por WhatsApp y deja reintentar", async ({ page }) => {
+  const { w, ordenes } = await montar(page, { rol: "DIRECCION" });
+  Object.assign(w.reportes[0], { conIa: false, cobertura: "Piloto: solo el número de prueba.", casos: [1] });
+  w.extra["POST /reportes/1/reintentar"] = () => ({ cuerpo: { envios: 1 } });
+  await page.goto("/reportes");
+  await expect(page.getByText("Automático")).toBeVisible();
+  await expect(page.getByText("Piloto: solo el número de prueba.")).toBeVisible();
+  await expect(page.getByText(/WhatsApp ••0001: .*Meta respondió 400/)).toBeVisible();
+  await page.getByRole("button", { name: "Reintentar" }).click();
+  await expect.poll(() => ordenes("/reportes/1/reintentar").length).toBe(1);
+  await page.getByText("Casos que sustentan las cifras (1)").click();
+  await expect(page.getByRole("link", { name: "Caso 1" })).toBeVisible();
+});
+
+test("directorio: enseña la vista previa antes de importar", async ({ page }) => {
+  const { w, ordenes } = await montar(page, { rol: "DIRECCION" });
+  const plan = { que: "DIRECTORIO", total: 2, cuenta: { NUEVA: 1, CAMBIA: 0, IGUAL: 0, OMITIDA: 0, ERROR: 1 }, huella: "h1", filas: [{ nombre: "Ana Prueba", accion: "NUEVA", motivo: "Entra apagado" }, { nombre: "Rosa Prueba", accion: "ERROR", motivo: "El teléfono no es válido" }] };
+  w.extra["POST /directorio/importacion"] = () => ({ cuerpo: plan }); w.extra["POST /directorio/importacion/aplicar"] = () => ({ cuerpo: plan });
+  await page.goto("/asesores");
+  await page.getByRole("button", { name: "Importar directorio" }).click();
+  await page.getByLabel("Archivo del directorio o de las guardias").setInputFiles({ name: "d.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+  await expect(page.getByText("Nueva: 1 · Error: 1")).toBeVisible();
+  await expect(page.getByText("El teléfono no es válido")).toBeVisible();
+  expect(ordenes("/directorio/importacion/aplicar")).toHaveLength(0);
+  await page.getByRole("button", { name: "Importar 1" }).click();
+  await expect(page.getByText("Directorio importado")).toBeVisible();
+  expect(ordenes("/directorio/importacion/aplicar")[0].crudo).toContain("h1");
+});
+
 test("gerencia no entra a pruebas ni reportes, pero ve el estado del agente", async ({ page }) => {
   const { w } = await montar(page, { rol: "OFICINA" });
   await page.goto("/");

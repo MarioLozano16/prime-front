@@ -54,7 +54,7 @@ export async function montar(page: Page, x: Partial<Mundo> = {}) {
     "/guardias": () => [{ id: 1, asesorId: 7, fecha: "2026-12-22", inicio: "09:00:00", fin: "17:45:00" }],
     "/propiedades": () => w.propiedades,
     "/citas": () => w.citas, "/resumen": () => w.resumen, "/inteligencia": () => w.inteligencia, "/inteligencia/actividad": () => w.inteligencia.actividad,
-    "/agente/estado": () => w.estado, "/pruebas": () => w.pruebas, "/reportes": () => w.reportes,
+    "/agente/estado": () => w.estado, "/pruebas": () => w.pruebas, "/reportes": () => w.reportes, "/reportes/envios": () => w.reportes.map((r) => ({ reporteId: r.id, telefono: "••0001", tipo: "TEXTO", estado: "FALLIDA", error: "Meta respondió 400", en: T0 })),
     "/ajustes": () => [{ clave: "ia_tope_dia_usd", valor: "5", nota: "Gasto máximo de IA al día, en dólares" }, { clave: "bot_activo", valor: w.bot ? "si" : "no", nota: "El bot contesta a los clientes: si o no" }, { clave: "saludo", valor: w.saludo, nota: "Saludo" }, { clave: "guardia_minutos", valor: "10", nota: "Minutos de la guardia" }],
     "/integraciones": () => ({ whatsapp: { listo: false, faltan: ["WHATSAPP_ACCESS_TOKEN", "META_APP_SECRET"], soloNumeros: 0 }, openai: { listo: false, faltan: ["OPENAI_API_KEY"] }, c21: { listo: false, faltan: ["C21_API_KEY"], ultima: { fuente: "EXCEL", cuando: new Date().toISOString(), resultado: "" } } }),
     "/prompts": () => [{ id: 1, clave: "AGENTE", version: 1, contenido: "Lees un mensaje.", publicado: true, autor: "sistema", en: T0 }],

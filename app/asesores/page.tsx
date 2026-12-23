@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Ordenar } from "@/componentes/Cliente";
 import { EnReparto, EnVivo } from "@/componentes/EnReparto";
+import { ImportarDirectorio } from "@/componentes/Directorio";
 import { Guardias } from "@/componentes/Guardias";
 import { Icono } from "@/componentes/Icono";
 import { useYo } from "@/componentes/Sesion";
@@ -20,11 +21,12 @@ export default function Pagina_() { return <Suspense><Equipo /></Suspense>; }
 function Equipo() {
   const yo = useYo(), pide = useSearchParams().get("ver"), ver = pide === "guardias" || pide === "reparto" ? pide : "carga", solo = yo.rol === "ASESOR";
   const de = useDatos<Asesor[]>("/asesores"), leads = useDatos<Fila[]>("/leads"), citas = useDatos<CitaVista[]>(`/citas?desde=${hoy()}&hasta=${hoy()}`), t = useDatos<Tablero>("/tablero");
-  const [asigna, setAsigna] = useState<Fila[] | null>(null), [edita, setEdita] = useState<Asesor | "nuevo" | null>(null), [ve, setVe] = useState<number | null>(null);
+  const [asigna, setAsigna] = useState<Fila[] | null>(null), [edita, setEdita] = useState<Asesor | "nuevo" | null>(null), [ve, setVe] = useState<number | null>(null), [importa, setImporta] = useState(false);
   const ls = leads.datos ?? [], libres = recientes(ls.filter(sinAsesor)), espera = enReparto(ls).length;
   const suyo = de.datos?.find((a) => a.id === ve);
   return (
     <Pagina className="eq-page" sobre="Operación comercial" titulo={solo ? "Mi desempeño" : "Equipo y reparto"} accion={<>
+      {configura(yo) && <Boton onClick={() => setImporta(true)}><Icono n="file-text" />Importar directorio</Boton>}
       {configura(yo) && <Boton onClick={() => setEdita("nuevo")}><Icono n="user-round-cog" />Agregar asesor</Boton>}
       {manda(yo) ? <Boton tono="principal" disabled={!leads.datos} onClick={() => setAsigna(libres)}><Icono n="user-round-plus" />Asignar prospecto</Boton> : <Link href="/clientes" className={claseBoton()}><Icono n="contact-round" />Prospectos</Link>}
     </>}>
@@ -41,6 +43,7 @@ function Equipo() {
             : <Carga as={as} ls={ls} citas={citas.datos} libres={libres} alAsignar={(l) => setAsigna([l])} alVer={setVe} />}
           {ls.length >= 500 && <p className="muted mt-4 text-sm">Los casos se cuentan sobre los 500 prospectos más recientes.</p>}
         </>}</Datos>}</Datos>}
+      {importa && <Dialogo titulo="Importar directorio o guardias" alCerrar={() => setImporta(false)}><ImportarDirectorio alCerrar={() => setImporta(false)} /></Dialogo>}
       {asigna && <Ordenar leads={asigna} accion="asignar" alCerrar={() => setAsigna(null)} />}
       {suyo && !edita && (
         <Dialogo titulo={suyo.nombre} alCerrar={() => setVe(null)}>
