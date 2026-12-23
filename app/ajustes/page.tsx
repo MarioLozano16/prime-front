@@ -100,7 +100,7 @@ function Agente({ children }: { children: ReactNode }) {
 function Conexiones() {
   const de = useDatos<Integraciones>("/integraciones");
   return (
-    <Datos de={de}>{({ whatsapp: w, openai: o, c21, cloudinary: f }) => {
+    <Datos de={de}>{({ whatsapp: w, openai: o, c21, cloudinary: f, redes: r }) => {
       const completo = w.listo && !w.faltan.length;
       return (
         <div className="grid items-start gap-4 lg:grid-cols-2">
@@ -108,6 +108,9 @@ function Conexiones() {
             {completo ? <p>Tiene todo lo necesario. Compruébelo con un mensaje real: aquí no se prueba la conexión con Meta.</p> : <Faltan xs={w.faltan} />}
             {w.soloNumeros > 0 && <p className="mt-3">Modo de prueba: solo atiende a {w.soloNumeros} {w.soloNumeros === 1 ? "número permitido" : "números permitidos"}.</p>}
           </Tarjeta>
+          {r && <Tarjeta titulo="Facebook e Instagram" accion={<Etiqueta tono={r.listo ? "bien" : "alerta"}>{r.listo ? "Configurado" : "Sin conectar"}</Etiqueta>}>
+            {r.listo ? <p>{r.responde ? "Registra, reparte y contesta mensajes directos." : "Registra y reparte mensajes y formularios. El bot no contesta por aquí hasta que se permita."}</p> : <Faltan xs={r.faltan} />}
+          </Tarjeta>}
           <Tarjeta titulo="OpenAI" accion={<Etiqueta tono={o.listo ? "bien" : "alerta"}>{o.listo ? "Configurado" : "Sin conectar"}</Etiqueta>}>
             {o.listo ? <p>Tiene todo lo necesario. Pruébelo en el <Link href="/inteligencia/agente" className="font-semibold text-green underline">simulador</Link>.</p> : <>
               <p className="mb-3">Mientras tanto, contestan las reglas fijas.</p>
