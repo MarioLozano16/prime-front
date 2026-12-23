@@ -7,7 +7,7 @@ export const fila = (x: Partial<Fila> = {}): Fila => ({
   id: 1, clienteId: 1, cliente: "Laura Prueba", telefono: "7770000001", canal: "WHATSAPP", tipo: "COMPRADOR", colega: false, etapa: "NUEVO", etapaEn: "2026-12-22T16:50:00Z", detenido: false,
   reparto: "AVISADO", nivel: "GUARDIA", asesorId: 7, asesor: "Beto Asesor", propiedad: "QA-1 · Casa en Sumiya", zona: "Sumiya", presupuesto: 3500000, formaPago: null, plazo: null,
   llegoEn: "2026-12-22T16:50:00Z", relojEn: "2026-12-22T16:57:00Z", quedan: 7, atendidoEn: null, baja: false, botPausado: false, version: 3, prueba: false, temperatura: null,
-  ultimoTexto: "Hola, busco casa", ultimoEn: "2026-12-22T16:51:00Z", ultimoAutor: "CLIENTE", sinResponder: 1, propiedadId: 1, ...x,
+  ultimoTexto: "Hola, busco casa", ultimoEn: "2026-12-22T16:51:00Z", ultimoAutor: "CLIENTE", sinResponder: 1, propiedadId: 1, origen: null, origenUrl: null, ...x,
 });
 const men = (id: number, autor: string, texto: string, estado: string | null = null, error: string | null = null) => ({ id, autor, quien: autor === "PERSONA" ? "Gerencia" : null, canal: "WHATSAPP", texto, en: "2026-12-22T16:51:00Z", estado, error });
 

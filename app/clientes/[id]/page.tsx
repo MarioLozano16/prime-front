@@ -59,7 +59,7 @@ function Ficha({ id }: { id: number }) {
               <div className="pr-between"><h2>Perfil de búsqueda</h2>{puede && <button type="button" className="pr-link" onClick={() => abrir("editar")}>Editar</button>}</div>
               <div className="pr-budget"><Dinero n={l.presupuesto} /><span>Presupuesto</span></div>
               {dato("Etapa", <>{ETAPAS[l.etapa]} <small className="muted">{hace(l.etapaEn)}</small></>)}{dato("Operación", nombre(TIPOS, l.tipo))}{dato("Zona", l.zona ?? "Por definir")}
-              {dato("Forma de pago", l.formaPago ?? "Por definir")}{dato("Plazo", l.plazo ?? "Por definir")}{dato("Llegó", cuando(l.llegoEn))}{l.atendidoEn && dato("Atendido", cuando(l.atendidoEn))}
+              {dato("Forma de pago", l.formaPago ?? "Por definir")}{dato("Plazo", l.plazo ?? "Por definir")}{dato("Llegó", cuando(l.llegoEn))}{l.origen && dato("Vio", l.origenUrl ? <a href={l.origenUrl} target="_blank" rel="noopener noreferrer">{l.origen}</a> : l.origen)}{l.atendidoEn && dato("Atendido", cuando(l.atendidoEn))}
               <div className="pr-separate pr-between"><h3>Asesor responsable</h3>{manda(yo) && !cerrado(l) && <button type="button" className="pr-link" onClick={() => abrir("asignar")}>{l.asesor ? "Cambiar" : "Asignar"}</button>}</div>
               {l.asesor ? <span className="pr-agent"><Avatar de={l.asesor} id={3} className="pr-avatar" tono="pr-tone" />{l.asesor}</span> : <span className="pr-agent pr-open"><Icono n="user-round-plus" />Sin asignar</span>}
             </section>

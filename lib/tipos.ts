@@ -11,7 +11,7 @@ export type Fila = {
   propiedad: string | null; zona: string | null; presupuesto: number | null; formaPago: string | null; plazo: string | null;
   llegoEn: string; relojEn: string | null; quedan: number | null; atendidoEn: string | null; baja: boolean; botPausado: boolean; version: number;
   prueba: boolean; temperatura: Temperatura | null;
-  ultimoTexto: string | null; ultimoEn: string | null; ultimoAutor: "CLIENTE" | "BOT" | "PERSONA" | null; sinResponder: number; propiedadId: number | null;
+  ultimoTexto: string | null; ultimoEn: string | null; ultimoAutor: "CLIENTE" | "BOT" | "PERSONA" | null; sinResponder: number; propiedadId: number | null; origen: string | null; origenUrl: string | null;
 };
 export type Mensaje = { id: number; autor: "CLIENTE" | "BOT" | "PERSONA"; quien: string | null; canal: string; texto: string; en: string; estado: string | null; error: string | null };
 export type Evento = { id: number; leadId: number; asesorId: number | null; tipo: string; detalle: string; autor: string; en: string };
