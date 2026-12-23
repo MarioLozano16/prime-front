@@ -75,3 +75,14 @@ export type EnvioReporte = { reporteId: number; telefono: string; tipo: string; 
 export type PlanDirectorio = { que: "DIRECTORIO" | "GUARDIAS" | "CARTERA" | "PROSPECTOS"; total: number; cuenta: Record<string, number>; huella: string; filas: { nombre: string; accion: string; motivo: string | null }[] };
 export type Auditoria = { id: number; quien: string; accion: string; objeto: string; detalle: string; en: string };
 export type Usuario = { id: number; correo: string; nombre: string; rol: Rol; asesorId: number | null; activo: boolean; debeCambiar: boolean; bloqueadoHasta: string | null };
+export type CasoPiloto = {
+  id: number; estado: "PAUSA" | "IA" | "ENTREGADO" | "HUMANO" | "BAJA"; motivo: string | null; desde: string; pensando: boolean; porSalir: number; resumen: string | null;
+  perfil: Record<string, unknown>; cita: { estado: string; lugar: string; claves?: string[]; cuando?: string } | null; tiempos: { ia: number | null; persona: number | null };
+  opciones: { ronda: number; numero: number; clave: string; titulo: string; zona: string; estado: "MOSTRADA" | "FAVORITA" | "DESCARTADA"; motivo: string | null }[];
+  mensajes: { id: number; autor: "CLIENTE" | "BOT" | "PERSONA" | "SISTEMA"; texto: string; via: string | null; entrega: string | null; en: string }[];
+  eventos: { tipo: string; detalle: string; en: string }[];
+};
+export type Piloto = {
+  modo: "APAGADO" | "OBSERVA" | "RESPONDE"; paro: boolean; paroFijo: boolean; faltan: string[]; envia: boolean; error: string | null; telefono: string | null; conLlave: boolean;
+  consumoHoy: number; inventario: { activas: number; actualizado: string | null }; caso: CasoPiloto | null; ensayo: CasoPiloto | null; eventos: { tipo: string; detalle: string; en: string }[];
+};

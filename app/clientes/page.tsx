@@ -18,11 +18,11 @@ import { useDatos } from "@/lib/usar";
 export default function Pagina_() { return <Suspense><Prospectos /></Suspense>; }
 
 function Prospectos() {
-  const yo = useYo(), url = useSearchParams(), ir = useRouter(), de = useDatos<Fila[]>("/leads?todos=true");
+  const yo = useYo(), url = useSearchParams(), de = useDatos<Fila[]>("/leads?todos=true");
   const lista = url.get("vista") === "lista", etapa = url.get("etapa") ?? "", nuevo = url.get("nuevo") === "1" && manda(yo);
   const [f, setF] = useState<Omit<Filtro, "etapa">>(SIN_FILTRO), pon = (k: string) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
-  // Vista y etapa viven en la dirección: se pueden compartir y sobreviven al botón de regresar.
-  const mover = (c: Record<string, string>) => { const p = new URLSearchParams(url); for (const [k, v] of Object.entries(c)) if (v) p.set(k, v); else p.delete(k); ir.replace(`/clientes${p.size ? `?${p}` : ""}`, { scroll: false }); };
+  // La dirección se cambia al instante: dos toques seguidos no se pisan. Vista y etapa viven en la dirección: se pueden compartir y sobreviven al botón de regresar.
+  const mover = (c: Record<string, string>) => { const p = new URLSearchParams(window.location.search); for (const [k, v] of Object.entries(c)) if (v) p.set(k, v); else p.delete(k); window.history.replaceState(null, "", `/clientes${p.size ? `?${p}` : ""}`); };
   const todos = de.datos ?? [], base = filtrar(todos, { ...f, etapa: "" }), xs = recientes(base.filter((l) => enEtapa(l, etapa)));
   const asesores = [...new Map(todos.filter((l) => l.asesorId).map((l) => [String(l.asesorId), l.asesor ?? ""])).entries()].sort((a, b) => a[1].localeCompare(b[1], "es"));
   const hay = !!(f.q || f.asesor || f.tipo || f.reparto || etapa), limpiar = () => { setF(SIN_FILTRO); mover({ etapa: "" }); };

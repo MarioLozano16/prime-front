@@ -28,6 +28,7 @@ export const SECCIONES: Seccion[] = [
 /** Lo de administración: se llega desde el menú de las iniciales. */
 export const ADMINISTRACION: Seccion[] = [
   { ruta: "/inteligencia/agente", nombre: "Configurar y probar al agente", icono: "sliders-horizontal", ve: dirige },
+  { ruta: "/inteligencia/piloto", nombre: "Piloto en el número institucional", icono: "message-circle", ve: configura },
   { ruta: "/reportes", nombre: "Reportes", icono: "file-text", ve: dirige },
   { ruta: "/ajustes?ver=reglas", nombre: "Agente, consumo y reparto", icono: "settings-2", ve: manda },
   { ruta: "/ajustes?ver=prompts", nombre: "Instrucciones de la IA", icono: "notebook-pen", ve: dirige },

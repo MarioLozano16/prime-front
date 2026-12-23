@@ -148,7 +148,7 @@ function Prompts() {
             <div className="flex flex-col gap-4">
               {int.datos && !int.datos.openai.listo && <p className="rounded-[10px] bg-soft px-4 py-3">La IA no está conectada: por ahora contestan las reglas fijas, no estas instrucciones.</p>}
               <div className="grid grid-cols-2 gap-3">
-                <Campo etiqueta="Tema"><select className="entrada" value={actual} disabled={borrador !== null} onChange={(e) => cambiar(e.target.value)}>{claves.map((c) => <option key={c} value={c}>{c === "AGENTE" ? "Agente (personalidad y reglas)" : nombre(TIPOS, c)}</option>)}</select></Campo>
+                <Campo etiqueta="Tema"><select className="entrada" value={actual} disabled={borrador !== null} onChange={(e) => cambiar(e.target.value)}>{claves.map((c) => <option key={c} value={c}>{c === "AGENTE" ? "Agente (personalidad y reglas)" : c === "PILOTO" ? "Piloto institucional" : nombre(TIPOS, c)}</option>)}</select></Campo>
                 <Campo etiqueta="Versión"><select className="entrada" value={p.id} disabled={borrador !== null} onChange={(e) => setId(Number(e.target.value))}>{versiones.map((v) => <option key={v.id} value={v.id}>{v.version}{v.publicado ? " (publicada)" : ""}</option>)}</select></Campo>
               </div>
               {borrador === null ? <>

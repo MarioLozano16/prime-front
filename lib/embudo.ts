@@ -24,7 +24,8 @@ export const grupo = (e: Etapa) => GRUPOS.find((g) => g.etapas.includes(e))!;
 export const enEtapa = (l: Fila, filtro: string) => !filtro || l.etapa === filtro || (GRUPOS.find((g) => g.id === filtro)?.etapas.includes(l.etapa) ?? false);
 
 export const cerrado = (l: Pick<Fila, "etapa">) => l.etapa === "GANADO" || l.etapa === "PERDIDO";
-export const sinAsesor = (l: Fila) => l.asesorId === null && !cerrado(l);
+/** Lo que espera que alguien lo asigne. El historial de 21Online cuenta hasta que el cliente vuelve a escribir. */
+export const sinAsesor = (l: Fila) => l.asesorId === null && !cerrado(l) && !(l.de21 && l.reparto === "ATENDIDO");
 export const actividad = (l: Fila) => l.ultimoEn ?? l.llegoEn;
 export const recientes = (ls: Fila[]) => ls.toSorted((a, b) => actividad(b).localeCompare(actividad(a)));
 

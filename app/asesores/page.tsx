@@ -26,7 +26,7 @@ function Equipo() {
   const suyo = de.datos?.find((a) => a.id === ve);
   return (
     <Pagina className="eq-page" sobre="Operación comercial" titulo={solo ? "Mi desempeño" : "Equipo y reparto"} accion={<>
-      {configura(yo) && <Boton onClick={() => setImporta(true)}><Icono n="file-text" />Importar directorio</Boton>}
+      {configura(yo) && <Boton onClick={() => setImporta(true)}><Icono n="file-text" />Importar de 21Online</Boton>}
       {configura(yo) && <Boton onClick={() => setEdita("nuevo")}><Icono n="user-round-cog" />Agregar asesor</Boton>}
       {manda(yo) ? <Boton tono="principal" disabled={!leads.datos} onClick={() => setAsigna(libres)}><Icono n="user-round-plus" />Asignar prospecto</Boton> : <Link href="/clientes" className={claseBoton()}><Icono n="contact-round" />Prospectos</Link>}
     </>}>
@@ -41,7 +41,7 @@ function Equipo() {
         : <Datos de={leads}>{() => <>
           {solo ? as.map((a) => <section key={a.id} className="panel max-w-2xl p-6"><h2 className="mb-3">{a.nombre}</h2><Cifras a={a} ls={ls} citas={citas.datos} /></section>)
             : <Carga as={as} ls={ls} citas={citas.datos} libres={libres} alAsignar={(l) => setAsigna([l])} alVer={setVe} />}
-          {ls.length >= 500 && <p className="muted mt-4 text-sm">Los casos se cuentan sobre los 500 prospectos más recientes.</p>}
+          {ls.length >= 5000 && <p className="muted mt-4 text-sm">Los casos se cuentan sobre los 5,000 prospectos más recientes.</p>}
         </>}</Datos>}</Datos>}
       {importa && <Dialogo titulo="Importar de 21Online" alCerrar={() => setImporta(false)}><ImportarDirectorio alCerrar={() => setImporta(false)} /></Dialogo>}
       {asigna && <Ordenar leads={asigna} accion="asignar" alCerrar={() => setAsigna(null)} />}

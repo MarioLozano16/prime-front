@@ -42,7 +42,7 @@ export default function Centro() {
           </section>
         </>}</Datos></div>
       </div>
-      <nav className="iaMas" aria-label="Más de Inteligencia">{[["/reportes", "file-text", "Reportes"], ["/ajustes?ver=prompts", "notebook-pen", "Instrucciones"], ["/ajustes?ver=reglas", "settings-2", "Límites y reparto"], ["/ajustes?ver=auditoria", "history", "Auditoría"]].map(([r, i, t]) => <Link key={r} href={r} className={claseBoton()}><Icono n={i} t={16} />{t}</Link>)}</nav>
+      <nav className="iaMas" aria-label="Más de Inteligencia">{[...(configura(yo) ? [["/inteligencia/piloto", "message-circle", "Piloto institucional"]] : []), ["/reportes", "file-text", "Reportes"], ["/ajustes?ver=prompts", "notebook-pen", "Instrucciones"], ["/ajustes?ver=reglas", "settings-2", "Límites y reparto"], ["/ajustes?ver=auditoria", "history", "Auditoría"]].map(([r, i, t]) => <Link key={r} href={r} className={claseBoton()}><Icono n={i} t={16} />{t}</Link>)}</nav>
       {pausa && <PausaGlobal activo={activo} alCerrar={() => setPausa(false)} />}
       {gasto && c && (
         <Dialogo titulo="Consumo del mes" alCerrar={() => setGasto(false)}>

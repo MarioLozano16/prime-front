@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Inventario } from "../lib/tipos";
-import { accion, fila, montar, turno } from "./servidor";
+import { accion, fila, montar, T0, turno } from "./servidor";
 import { vitrina } from "./vitrina";
 
 test("entrar: muestra el error de la API y luego pasa", async ({ page }) => {
@@ -678,7 +678,7 @@ test("directorio: enseña la vista previa antes de importar", async ({ page }) =
   const plan = { que: "DIRECTORIO", total: 2, cuenta: { NUEVA: 1, CAMBIA: 0, IGUAL: 0, OMITIDA: 0, ERROR: 1 }, huella: "h1", filas: [{ nombre: "Ana Prueba", accion: "NUEVA", motivo: "Entra apagado" }, { nombre: "Rosa Prueba", accion: "ERROR", motivo: "El teléfono no es válido" }] };
   w.extra["POST /directorio/importacion"] = () => ({ cuerpo: plan }); w.extra["POST /directorio/importacion/aplicar"] = () => ({ cuerpo: plan });
   await page.goto("/asesores");
-  await page.getByRole("button", { name: "Importar directorio" }).click();
+  await page.getByRole("button", { name: "Importar de 21Online" }).click();
   await page.getByLabel("Directorio, guardias o prospectos").setInputFiles({ name: "d.json", mimeType: "application/json", buffer: Buffer.from("{}") });
   await expect(page.getByText("Nueva: 1 · Error: 1")).toBeVisible();
   await expect(page.getByText("El teléfono no es válido")).toBeVisible();
@@ -764,4 +764,39 @@ test("sin datos: los vacíos lo dicen", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("No hay alertas pendientes.")).toBeVisible();
   await expect(page.getByText("Nadie está esperando.")).toBeVisible();
+});
+
+test("piloto: apagado, enciende con confirmación, paro y ensayo", async ({ page }) => {
+  const caso = { id: 4, estado: "HUMANO", motivo: "Contestó una persona desde la bandeja", desde: T0, pensando: false, porSalir: 0, resumen: null, perfil: { operacion: "VENTA", zonas: ["Palmira"], presupuesto: 4000000 }, cita: null, tiempos: { ia: 9, persona: 300 },
+    opciones: [{ ronda: 1, numero: 1, clave: "QA-1", titulo: "Casa en Palmira", zona: "Palmira", estado: "FAVORITA", motivo: "el jardín" }], mensajes: [{ id: 1, autor: "CLIENTE", texto: "Hola <img src=x>", via: null, entrega: null, en: T0 }, { id: 2, autor: "BOT", texto: "Buenas tardes", via: "simulado", entrega: null, en: T0 }], eventos: [] };
+  const p = { modo: "APAGADO", paro: false, paroFijo: false, faltan: ["ZERNIO_API_KEY"], envia: false, error: null as string | null, telefono: "4321", conLlave: false, consumoHoy: 0.01, inventario: { activas: 116, actualizado: T0 }, caso: null as unknown, ensayo: caso as unknown, eventos: [] };
+  const { w, ordenes } = await montar(page);
+  w.extra["GET /piloto"] = () => ({ cuerpo: p });
+  w.extra["POST /piloto/modo"] = (q) => { p.modo = String(q.cuerpo?.modo); return {}; };
+  w.extra["POST /piloto/paro"] = (q) => { p.paro = q.cuerpo?.paro === true; p.modo = "APAGADO"; return {}; };
+  await page.goto("/inteligencia/piloto");
+  await expect(page.getByText("ZERNIO_API_KEY")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Encender respuestas" })).toBeDisabled();
+  await expect(page.getByText("Hola <img src=x>")).toBeVisible();
+  await expect(page.getByText("Le gustó")).toBeVisible();
+  p.faltan = []; p.envia = true;
+  await page.reload();
+  await page.getByRole("button", { name: "Encender respuestas" }).click();
+  await expect(page.getByText("únicamente al teléfono que termina en 4321")).toBeVisible();
+  expect(ordenes("/piloto/modo")).toHaveLength(0);
+  await page.getByRole("button", { name: "Encender", exact: true }).click();
+  await expect(page.getByText("Contesta", { exact: true })).toBeVisible();
+  await page.getByLabel("Mensaje del ensayo").fill("Busco casa");
+  await page.getByRole("button", { name: "Mandar al ensayo" }).click();
+  await expect.poll(() => ordenes("/piloto/ensayo/mensajes")[0]?.cuerpo).toEqual({ texto: "Busco casa", persona: false });
+  await page.getByRole("button", { name: "Paro de emergencia" }).click();
+  await expect(page.getByText("no se lee ni se contesta nada")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Encender respuestas" })).toBeDisabled();
+});
+
+test("piloto: solo lo ve Dirección, nunca la demostración", async ({ page }) => {
+  const { w } = await montar(page, { esDemo: true });
+  await page.goto("/inteligencia/piloto");
+  await expect(page.getByText("Solo Dirección puede ver esta pantalla")).toBeVisible();
+  expect(w.pedidos.some((q) => q.ruta === "/piloto")).toBe(false);
 });
