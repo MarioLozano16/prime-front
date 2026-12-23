@@ -133,6 +133,9 @@ function Cifras({ a, ls, citas }: { a: Asesor; ls: Fila[]; citas: CitaVista[] | 
         {configura(yo) && <Orden className="small" listo="Falta quitada" hace={() => api(`/faltas/${f.id}`, "DELETE")}>Quitar</Orden>}
       </li>
     ))}</ul>}
+    {a.faltas.length > 0 && configura(yo) && <Formulario className="mt-3" tono="normal" boton="Reiniciar faltas de hoy" listo="Faltas reiniciadas" alEnviar={(f) => api(`/asesores/${a.id}/reiniciar-faltas`, "POST", { texto: valor(f, "motivo") })}>
+      <Campo etiqueta="Motivo para reiniciar"><Entrada name="motivo" required minLength={3} maxLength={300} placeholder="Por ejemplo: falló el sistema" /></Campo>
+    </Formulario>}
   </>;
 }
 

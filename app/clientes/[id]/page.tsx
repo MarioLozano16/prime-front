@@ -83,7 +83,7 @@ const EVENTOS: Record<string, [string, string]> = {
   NOTA: ["sticky-note", "Nota interna"], ASIGNADO: ["user-round-plus", "Asesor asignado"], ACEPTADO: ["user-round-check", "Asesor aceptó"], ATENDIDO: ["check-check", "Atendido"], ETAPA: ["columns-3", "Cambio de etapa"],
   CITA: ["calendar-days", "Visita"], VISITA: ["calendar-check", "Visita"], LLEGO: ["clipboard-list", "Registro en el CRM"], BAJA: ["circle-pause", "Baja de mensajes"], DATOS: ["square-pen", "Datos actualizados"], ORDEN: ["user-round-cog", "Orden de la oficina"],
   BOT: ["bot", "Agente"], SEGUIMIENTO: ["clock-3", "Seguimiento"], RESUMEN: ["sparkles", "Resumen de la IA"], INTERES: ["house", "Propiedad de interés"], PIDE_VISITA: ["calendar-clock", "Solicitud de visita"], PIDE_CAMBIO: ["users-round", "Pidió cambio de asesor"],
-  A_PERSONA: ["headset", "Pasó a una persona"], A_DIRECCION: ["triangle-alert", "Aviso a Dirección"], A_LA_OFICINA: ["building-2", "Pasó a la oficina"], AL_REPARTO: ["history", "Regresó al reparto"], REPARTO_IA: ["sparkles", "Reparto pedido por la IA"], PAUSA: ["pause", "Pausa"], PASA: ["arrow-right", "Pasó al siguiente asesor"],
+  A_PERSONA: ["headset", "Pasó a una persona"], A_DIRECCION: ["triangle-alert", "Aviso a Dirección"], A_LA_OFICINA: ["building-2", "Pasó a la oficina"], AL_REPARTO: ["history", "Regresó al reparto"], NO_ES_CLIENTE: ["x", "Marcado: no es cliente"], NO_DISPONIBLE: ["user-round", "El asesor no está disponible"], REPARTO_IA: ["sparkles", "Reparto pedido por la IA"], PAUSA: ["pause", "Pausa"], PASA: ["arrow-right", "Pasó al siguiente asesor"],
 };
 function Historia({ d, alAnotar }: { d: Detalle; alAnotar?: () => void }) {
   const [ver, setVer] = useState("todo"), [limite, setLimite] = useState(12);

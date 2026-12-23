@@ -14,7 +14,7 @@ import { Area, Aviso, Boton, Campo, Datos, Dialogo, Entrada, Formulario, Lista, 
 import { Visita } from "./Visita";
 
 /** Las ventanas de un prospecto. «etapa:contacto» abre el cambio de etapa ya apuntando a esa columna. */
-export type Ventana = null | "acciones" | "nota" | "visita" | "visitas" | "editar" | `etapa:${string}` | "asignar" | "al_reparto" | "ya_atendido" | "quitar_baja";
+export type Ventana = null | "acciones" | "nota" | "visita" | "visitas" | "editar" | `etapa:${string}` | "asignar" | "al_reparto" | "ya_atendido" | "no_es_cliente" | "quitar_baja";
 type Abrir = (v: Ventana) => void;
 
 export function Ventanas({ l, citas = [], abre, abrir }: { l: Fila; citas?: Cita[]; abre: Ventana; abrir: Abrir }) {
@@ -32,7 +32,7 @@ export function Ventanas({ l, citas = [], abre, abrir }: { l: Fila; citas?: Cita
     case "visita": return <NuevaVisita leads={[l]} alCerrar={cerrar} />;
     case "visitas": return <Dialogo titulo={`Visitas de ${l.cliente}`} alCerrar={cerrar}>{citas.map((c) => <Visita key={c.id} cita={c} />)}{puedeVisitar(l) && <Boton className="mt-4" onClick={() => abrir("visita")}><Icono n="plus" />Proponer otra</Boton>}</Dialogo>;
     case "editar": return <Dialogo titulo="Editar ficha" alCerrar={cerrar}><EditarFicha l={l} alCerrar={cerrar} /></Dialogo>;
-    case "asignar": case "al_reparto": case "ya_atendido": case "quitar_baja": return <Ordenar leads={[l]} accion={abre} alCerrar={cerrar} />;
+    case "asignar": case "al_reparto": case "ya_atendido": case "no_es_cliente": case "quitar_baja": return <Ordenar leads={[l]} accion={abre} alCerrar={cerrar} />;
     default: return <CambiarEtapa l={l} columna={abre.slice(6)} alCerrar={cerrar} />;
   }
 }
@@ -56,6 +56,7 @@ function Acciones({ l, citas, abrir }: { l: Fila; citas: Cita[]; abrir: Abrir })
           {boton("asignar", "user-round-plus", l.asesorId === null ? "Asignar asesor" : "Cambiar asesor")}
           {boton("al_reparto", "history", "Regresar al reparto")}
           {l.asesorId !== null && l.reparto !== "ATENDIDO" && boton("ya_atendido", "check-check", "Marcar como atendido")}
+          {l.etapa !== "OTRO" && boton("no_es_cliente", "x", "Marcar que no es cliente")}
         </>}
         {manda(yo) && l.baja && boton("quitar_baja", "message-circle", "Quitar la baja")}
       </div>
@@ -100,6 +101,7 @@ const ORDENES: Record<string, [string, string]> = {
   asignar: ["Asignar asesor", "Se le avisa y empieza su tiempo para aceptar."],
   al_reparto: ["Regresar al reparto", "Deja a su asesor actual y el sistema busca otro."],
   ya_atendido: ["Marcar como atendido", "Se detiene el reloj. Úselo solo si el asesor ya le escribió o le llamó."],
+  no_es_cliente: ["Marcar que no es cliente", "Sale del reparto y de los reportes, y el bot deja de contestarle. Si fue un error, regréselo al reparto."],
   quitar_baja: ["Quitar la baja", "Volverá a recibir mensajes. Hágalo solo si el cliente lo pidió."],
 };
 /** Con varios prospectos, primero se elige cuál. */
