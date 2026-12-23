@@ -79,7 +79,7 @@ export type CasoPiloto = {
   id: number; estado: "PAUSA" | "IA" | "ENTREGADO" | "HUMANO" | "BAJA"; motivo: string | null; desde: string; pensando: boolean; porSalir: number; resumen: string | null;
   perfil: Record<string, unknown>; cita: { estado: string; lugar: string; claves?: string[]; cuando?: string } | null; tiempos: { ia: number | null; persona: number | null };
   opciones: { ronda: number; numero: number; clave: string; titulo: string; zona: string; estado: "MOSTRADA" | "FAVORITA" | "DESCARTADA"; motivo: string | null }[];
-  mensajes: { id: number; autor: "CLIENTE" | "BOT" | "PERSONA" | "SISTEMA"; texto: string; via: string | null; entrega: string | null; en: string }[];
+  mensajes: { id: number; autor: "CLIENTE" | "BOT" | "PERSONA" | "SISTEMA" | "COMANDO" | "DIAGNOSTICO"; texto: string; via: string | null; entrega: string | null; en: string; tipo?: string | null; url?: string | null }[]; escenario?: "REAL" | "NUEVO" | "EXISTENTE";
   eventos: { tipo: string; detalle: string; en: string }[];
 };
 export type Piloto = {

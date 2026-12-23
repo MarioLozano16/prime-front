@@ -786,9 +786,11 @@ test("piloto: apagado, enciende con confirmación, paro y ensayo", async ({ page
   expect(ordenes("/piloto/modo")).toHaveLength(0);
   await page.getByRole("button", { name: "Encender", exact: true }).click();
   await expect(page.getByText("Contesta", { exact: true })).toBeVisible();
-  await page.getByLabel("Mensaje del ensayo").fill("Busco casa");
-  await page.getByRole("button", { name: "Mandar al ensayo" }).click();
+  await page.getByLabel("Mensaje de prueba").fill("Busco casa");
+  await page.getByRole("button", { name: "Enviar", exact: true }).click();
   await expect.poll(() => ordenes("/piloto/ensayo/mensajes")[0]?.cuerpo).toEqual({ texto: "Busco casa", persona: false });
+  await page.getByRole("button", { name: "/asignacion" }).click();
+  await expect.poll(() => ordenes("/piloto/ensayo/mensajes")[1]?.cuerpo).toEqual({ texto: "/asignacion", persona: false });
   await page.getByRole("button", { name: "Paro de emergencia" }).click();
   await expect(page.getByText("no se lee ni se contesta nada")).toBeVisible();
   await expect(page.getByRole("button", { name: "Encender respuestas" })).toBeDisabled();
