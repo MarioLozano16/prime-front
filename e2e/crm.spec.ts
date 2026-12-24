@@ -796,6 +796,20 @@ test("piloto: apagado, enciende con confirmación, paro y ensayo", async ({ page
   await expect(page.getByRole("button", { name: "Encender respuestas" })).toBeDisabled();
 });
 
+test("piloto: la entrega en 21Online solo avanza cuando alguien la comprueba", async ({ page }) => {
+  const e = { id: 9, quien: "Asesora QA", motivo: "Captó la propiedad", nota: "PRUEBA INTERNA DE DIRECCIÓN", estado: "PENDIENTE_ASIGNACION", detalle: "21Online todavía no habilita la conexión", comprobo: null, asignado_en: null as string | null, notificado_en: null };
+  const caso = { id: 4, estado: "ENTREGADO", motivo: "PIDE_PERSONA", desde: T0, pensando: false, porSalir: 0, resumen: "x", perfil: {}, cita: null, tiempos: { ia: 9, persona: null }, opciones: [], mensajes: [], eventos: [], etapa: "PENDIENTE_ASIGNACION", entrega: e };
+  const { w, ordenes } = await montar(page);
+  w.extra["GET /piloto"] = () => ({ cuerpo: { modo: "RESPONDE", paro: false, paroFijo: false, faltan: [], envia: true, error: null, telefono: "4321", conLlave: true, consumoHoy: 0, inventario: { activas: 1, actualizado: T0 }, caso, ensayo: null, eventos: [] } });
+  w.extra["POST /piloto/entregas/9/comprobar"] = (q) => { e.estado = String(q.cuerpo?.estado); e.asignado_en = T0; return {}; };
+  await page.goto("/inteligencia/piloto");
+  await expect(page.getByText("Por asignar en 21Online")).toBeVisible();
+  await expect(page.getByRole("button", { name: "La asesora confirmó el aviso" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Ya lo vi asignado en 21Online" }).click();
+  await expect(page.getByRole("button", { name: "La asesora confirmó el aviso" })).toBeVisible();
+  expect(ordenes("/piloto/entregas/9/comprobar")[0]?.cuerpo).toEqual({ estado: "ASIGNADO_EN_21ONLINE" });
+});
+
 test("piloto: solo lo ve Dirección, nunca la demostración", async ({ page }) => {
   const { w } = await montar(page, { esDemo: true });
   await page.goto("/inteligencia/piloto");

@@ -10,6 +10,8 @@ import { useDatos } from "@/lib/usar";
 
 const MODOS = { APAGADO: "Apagado", OBSERVA: "Solo redacta", RESPONDE: "Contesta" };
 const ESTADOS: Record<string, string> = { IA: "Atiende Centurionsito", ENTREGADO: "Entregada a un asesor", HUMANO: "Atiende una persona", PAUSA: "En pausa", BAJA: "Pidió no recibir mensajes" };
+const ETAPAS: Record<string, string> = { RECIBIDO: "Recibido", ATENDIENDO_IA: "En atención", PERFILADO: "Ya se sabe qué busca", INTERES_CONFIRMADO: "Interés confirmado", PENDIENTE_ASIGNACION: "Por asignar en 21Online", ASIGNACION_EN_PROCESO: "Asignación en proceso", ASIGNADO_EN_21ONLINE: "Asignado en 21Online", NOTIFICACION_ENVIADA: "Aviso enviado", NOTIFICACION_CONFIRMADA: "Aviso confirmado", ATENCION_HUMANA: "Atiende una persona", ERROR_ASIGNACION: "No se pudo asignar" };
+const POR_ASIGNAR = ["PENDIENTE_ASIGNACION", "ASIGNACION_EN_PROCESO", "ERROR_ASIGNACION"], POR_AVISAR = ["ASIGNADO_EN_21ONLINE", "NOTIFICACION_ENVIADA"];
 const AUTORES: Record<string, string> = { CLIENTE: "Cliente", BOT: "Centurionsito", PERSONA: "Asesor", SISTEMA: "Saludo automático", COMANDO: "Comando", DIAGNOSTICO: "Diagnóstico privado" };
 const ESCENARIOS = { REAL: "Identidad real", NUEVO: "Cliente nuevo", EXISTENTE: "Cliente con asesor" };
 const COMANDOS = ["/reiniciar", "/cliente_nuevo", "/cliente_existente", "/perfil", "/asignacion", "/resumen", "/estado", "/detener"];
@@ -104,7 +106,17 @@ function Caso({ titulo, c, vacio, accion, pie }: { titulo: string; c: CasoPiloto
           <section><h3 className="mb-2">Lo que sabe del cliente</h3>{datos.length ? <dl className="flex flex-col gap-1">{datos.map(([k, v]) => <div key={k} className="break-words"><dt className="muted inline">{legible(k)}: </dt><dd className="inline">{texto(v)}</dd></div>)}</dl> : <p className="muted">Todavía nada.</p>}</section>
           {c.opciones.length > 0 && <section><h3 className="mb-2">Propiedades enviadas</h3><ul className="flex flex-col gap-1">{c.opciones.map((o) => <li key={o.numero}>{o.numero}. {o.titulo} ({o.clave}){o.estado !== "MOSTRADA" && <> <Etiqueta tono={o.estado === "FAVORITA" ? "bien" : "normal"}>{o.estado === "FAVORITA" ? "Le gustó" : "Descartada"}</Etiqueta></>}{o.motivo && <span className="muted"> {o.motivo}</span>}</li>)}</ul></section>}
           {c.cita && <section><h3 className="mb-2">Cita solicitada</h3><p>{c.cita.estado === "CANCELADA" ? "Cancelada por el cliente" : "Sin confirmar"}. {legible(c.cita.lugar)}{c.cita.claves?.length ? ` ${c.cita.claves.join(", ")}` : ""}{c.cita.cuando ? `, ${c.cita.cuando}` : ""}</p></section>}
-          {c.resumen && <section><h3 className="mb-2">Resumen interno</h3><p className="whitespace-pre-wrap break-words">{c.resumen}</p></section>}
+          {c.entrega && <section><h3 className="mb-2">Entrega en 21Online</h3>
+            <p><Etiqueta tono={c.entrega.estado === "ERROR_ASIGNACION" ? "aviso" : c.entrega.asignado_en ? "bien" : "normal"}>{nombre(ETAPAS, c.entrega.estado)}</Etiqueta> {c.entrega.quien}</p>
+            <p className="muted mt-1">{c.entrega.motivo}{c.entrega.detalle && `. ${c.entrega.detalle}`}</p>
+            <details className="mt-2"><summary>Nota para el expediente</summary><p className="mt-2 whitespace-pre-wrap break-words">{c.entrega.nota}</p></details>
+            <div className="row mt-3 flex-wrap">
+              {POR_ASIGNAR.includes(c.entrega.estado) && <Orden hace={() => orden(`/entregas/${c.entrega!.id}/comprobar`, { estado: "ASIGNADO_EN_21ONLINE" })}>Ya lo vi asignado en 21Online</Orden>}
+              {POR_AVISAR.includes(c.entrega.estado) && <Orden hace={() => orden(`/entregas/${c.entrega!.id}/comprobar`, { estado: "NOTIFICACION_CONFIRMADA" })}>La asesora confirmó el aviso</Orden>}
+            </div>
+          </section>}
+          {!c.entrega && c.etapa && <section><h3 className="mb-2">Etapa</h3><p>{nombre(ETAPAS, c.etapa)}</p></section>}
+          {c.resumen && !c.entrega && <section><h3 className="mb-2">Resumen interno</h3><p className="whitespace-pre-wrap break-words">{c.resumen}</p></section>}
           <section><h3 className="mb-2">Primera respuesta</h3><p>Centurionsito: {segundos(c.tiempos.ia)}. Asesor: {segundos(c.tiempos.persona)}.</p></section>
           <section><h3 className="mb-2">Movimientos</h3><Eventos xs={c.eventos} /></section>
         </div>
