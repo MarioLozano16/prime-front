@@ -81,9 +81,13 @@ export type CasoPiloto = {
   opciones: { ronda: number; numero: number; clave: string; titulo: string; zona: string; estado: "MOSTRADA" | "FAVORITA" | "DESCARTADA"; motivo: string | null }[];
   mensajes: { id: number; autor: "CLIENTE" | "BOT" | "PERSONA" | "SISTEMA" | "COMANDO" | "DIAGNOSTICO"; texto: string; via: string | null; entrega: string | null; en: string; tipo?: string | null; url?: string | null }[]; escenario?: "REAL" | "NUEVO" | "EXISTENTE";
   eventos: { tipo: string; detalle: string; en: string }[]; etapa?: string;
-  entrega?: { id: number; quien: string; motivo: string; nota: string; estado: string; detalle: string | null; comprobo: string | null; asignado_en: string | null; notificado_en: string | null } | null;
+  entrega?: { id: number; quien: string; motivo: string; nota: string; estado: string; detalle: string | null; comprobo: string | null; asignado_en: string | null; notificado_en: string | null; avisos?: number; relevos?: number } | null;
 };
 export type Piloto = {
   modo: "APAGADO" | "OBSERVA" | "RESPONDE"; paro: boolean; paroFijo: boolean; faltan: string[]; envia: boolean; error: string | null; telefono: string | null; conLlave: boolean;
   consumoHoy: number; inventario: { activas: number; actualizado: string | null }; caso: CasoPiloto | null; ensayo: CasoPiloto | null; eventos: { tipo: string; detalle: string; en: string }[];
 };
+
+/** Lo que ve el cliente en su enlace. Si ya no está disponible solo llegan número y título. */
+export interface OpcionSeleccion { numero: number; titulo: string; disponible: boolean; precio?: string; medidas?: string[]; destaca?: string[]; considerar?: string; clave?: string; fotos?: string[]; marca?: "FAVORITA" | "DESCARTADA" | null }
+export interface SeleccionCliente { ronda: number; abierta: boolean; respondida: boolean; comentario: string | null; propiedades: OpcionSeleccion[] }

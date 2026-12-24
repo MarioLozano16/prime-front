@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Marco } from "@/componentes/Marco";
-import { Sesion } from "@/componentes/Sesion";
+import { Acceso } from "@/componentes/Acceso";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,7 +17,7 @@ export default function Raiz({ children }: LayoutProps<"/">) {
   return (
     <html lang="es-MX" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: TEMA }} /></head>
-      <body><Sesion><Marco>{children}</Marco></Sesion></body>
+      <body><Acceso>{children}</Acceso></body>
     </html>
   );
 }

@@ -7,6 +7,7 @@
 @import "./salvia/agenda.css" layer(components);
 @import "./salvia/equipo.css" layer(components);
 @import "./salvia/inteligencia.css" layer(components);
+@import "./salvia/seleccion.css" layer(components);
 @import "./salvia/ajustes.css" layer(components);
 
 @font-face { font-family: Hanken; font-weight: 400; font-display: swap; src: url(./fuentes/hanken-400.ttf) format("truetype"); }

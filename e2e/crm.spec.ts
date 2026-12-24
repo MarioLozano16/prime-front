@@ -816,3 +816,40 @@ test("piloto: solo lo ve Dirección, nunca la demostración", async ({ page }) =
   await expect(page.getByText("Solo Dirección puede ver esta pantalla")).toBeVisible();
   expect(w.pedidos.some((q) => q.ruta === "/piloto")).toBe(false);
 });
+
+test("selección: el cliente la abre sin cuenta, marca sus favoritas y las envía", async ({ page }) => {
+  const { w, ordenes } = await montar(page, { rol: null }), foto = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+  const op = (numero: number, x = {}) => ({ numero, titulo: `Casa en Zona ${numero}`, disponible: true, precio: "$10,000,000 MXN", medidas: ["5 recámaras", "830 m² de terreno"], destaca: ["Jardín amplio"], considerar: "El precio no incluye impuestos.", clave: `QA-${numero}`, fotos: [foto, `${foto}#2`], marca: null, ...x });
+  w.extra["GET /seleccion/abc"] = () => ({ cuerpo: { ronda: 1, abierta: true, respondida: false, comentario: null, propiedades: [op(1), op(2), op(3)] } });
+  w.extra["POST /seleccion/abc"] = () => ({});
+  await page.goto("/seleccion/abc");
+  await expect(page.getByRole("heading", { name: "Tres propiedades elegidas para usted" })).toBeVisible();
+  await expect(page.getByLabel("Correo")).toHaveCount(0);
+  expect(w.pedidos.some((q) => q.ruta === "/auth/yo" || q.ruta === "/leads")).toBe(false);
+  const dos = page.getByRole("article", { name: "02 Casa en Zona 2" });
+  await expect(dos.getByRole("link", { name: "Descargar ficha PDF" })).toHaveAttribute("href", "/api/v1/seleccion/abc/fichas/2");
+  await expect(page.getByRole("button", { name: "Enviar mi selección" })).toBeDisabled();
+  await dos.getByRole("button", { name: "Me interesa" }).click();
+  await page.getByRole("article", { name: "03 Casa en Zona 3" }).getByRole("button", { name: "Me interesa" }).click();
+  await page.getByRole("article", { name: "01 Casa en Zona 1" }).getByRole("button", { name: "La descarto" }).click();
+  await expect(page.getByRole("button", { name: "Ninguna me convenció" })).toBeDisabled();
+  await page.getByRole("button", { name: "Enviar mi selección" }).click();
+  await expect(page.getByText("Recibimos su selección.")).toBeVisible();
+  expect(ordenes("/seleccion/abc")[0]?.cuerpo).toEqual({ favoritas: [2, 3], descartadas: [1], ninguna: false, comentario: null });
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test("selección: «Ninguna me convenció», propiedad vendida y enlace vencido", async ({ page }) => {
+  const { w, ordenes } = await montar(page, { rol: null });
+  w.extra["GET /seleccion/abc"] = () => ({ cuerpo: { ronda: 1, abierta: true, respondida: false, comentario: null, propiedades: [{ numero: 1, titulo: "Casa en Zona 1", disponible: true, precio: "$1 MXN", medidas: [], destaca: [], considerar: "x", clave: "QA-1", fotos: [], marca: null }, { numero: 2, titulo: "Casa en Zona 2", disponible: false }] } });
+  w.extra["POST /seleccion/abc"] = () => ({});
+  w.extra["GET /seleccion/vencida"] = () => ({ estado: 404, cuerpo: { error: "No existe" } });
+  await page.goto("/seleccion/abc");
+  await expect(page.getByText("Esta propiedad ya no está disponible.")).toBeVisible();
+  await page.getByLabel("¿Algo que debamos saber?").fill("Quiero más luz");
+  await page.getByRole("button", { name: "Ninguna me convenció" }).click();
+  await expect.poll(() => ordenes("/seleccion/abc")[0]?.cuerpo).toEqual({ favoritas: [], descartadas: [], ninguna: true, comentario: "Quiero más luz" });
+  await page.goto("/seleccion/vencida");
+  await expect(page.getByRole("heading", { name: "Este enlace ya no está disponible" })).toBeVisible();
+});

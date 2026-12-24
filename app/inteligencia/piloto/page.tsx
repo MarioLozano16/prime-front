@@ -109,6 +109,7 @@ function Caso({ titulo, c, vacio, accion, pie }: { titulo: string; c: CasoPiloto
           {c.entrega && <section><h3 className="mb-2">Entrega en 21Online</h3>
             <p><Etiqueta tono={c.entrega.estado === "ERROR_ASIGNACION" ? "aviso" : c.entrega.asignado_en ? "bien" : "normal"}>{nombre(ETAPAS, c.entrega.estado)}</Etiqueta> {c.entrega.quien}</p>
             <p className="muted mt-1">{c.entrega.motivo}{c.entrega.detalle && `. ${c.entrega.detalle}`}</p>
+            {(!!c.entrega.avisos || !!c.entrega.relevos) && <p className="muted mt-1">Recordatorios enviados: {c.entrega.avisos ?? 0}. Relevos: {c.entrega.relevos ?? 0}.</p>}
             <details className="mt-2"><summary>Nota para el expediente</summary><p className="mt-2 whitespace-pre-wrap break-words">{c.entrega.nota}</p></details>
             <div className="row mt-3 flex-wrap">
               {POR_ASIGNAR.includes(c.entrega.estado) && <Orden hace={() => orden(`/entregas/${c.entrega!.id}/comprobar`, { estado: "ASIGNADO_EN_21ONLINE" })}>Ya lo vi asignado en 21Online</Orden>}
