@@ -1,0 +1,18 @@
+"use client";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { Control, Equipo, Medios } from "@/componentes/asignaciones/Ajustes";
+import { Casos } from "@/componentes/asignaciones/Casos";
+import { useYo } from "@/componentes/Sesion";
+import { Pagina, Pestanas, Vacio } from "@/componentes/ui";
+import { captura, configura } from "@/lib/permisos";
+
+const PARTES: [string, string, () => React.ReactNode][] = [["prospectos", "Prospectos", Casos], ["medios", "Por dónde entran", Medios], ["equipo", "Equipo", Equipo], ["control", "Control", Control]];
+export default function Pagina_() { return <Suspense><Asignaciones /></Suspense>; }
+function Asignaciones() {
+  const yo = useYo(), ve = PARTES.filter(([x]) => x !== "control" || configura(yo)), pide = useSearchParams().get("ver"), [id, , Parte] = ve.find(([x]) => x === pide) ?? ve[0];
+  if (!captura(yo)) return <Pagina titulo="Control de asignaciones"><Vacio>Solo Dirección y Gerencia pueden ver esta pantalla.</Vacio></Pagina>;
+  return <Pagina titulo="Control de asignaciones" nota="Compara a quién le dio 21Online cada prospecto con a quién le tocaba. No cambia nada en 21Online.">
+    <Pestanas etiqueta="Partes del control de asignaciones" activa={id} opciones={ve.map(([x, t]) => ({ id: x, texto: t, ruta: `/asignaciones?ver=${x}` }))} /><div className="mt-4"><Parte key={id} /></div>
+  </Pagina>;
+}

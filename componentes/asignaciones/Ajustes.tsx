@@ -1,0 +1,39 @@
+"use client";
+import { useState } from "react";
+import { Cifra } from "@/componentes/interno/Resumen";
+import { useYo } from "@/componentes/Sesion";
+import { Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Formulario, Lista, Tarjeta, Vacio, valor } from "@/componentes/ui";
+import { api } from "@/lib/api";
+import { type Control as C, INTERRUPTORES, type Medio, parte, type Persona } from "@/lib/asignaciones";
+import { cuando, diaCorto } from "@/lib/formato";
+import { configura } from "@/lib/permisos";
+import { useDatos } from "@/lib/usar";
+
+export function Medios() {
+  const [dias, setDias] = useState("30"), de = useDatos<Medio[]>(`/asignaciones/historico?dias=${dias}`);
+  return <Tarjeta titulo="Por dónde entran"><p className="mb-3 text-muted">21Online solo puede dárselo a quien captó la propiedad si el prospecto trae la propiedad ligada. Aquí se ve por qué medio llega con ella.</p><div className="mb-3 max-w-xs"><Campo etiqueta="Periodo"><Lista value={dias} onChange={(e) => setDias(e.target.value)} opciones={[["30", "Últimos 30 días"], ["90", "Últimos 90 días"], ["365", "Último año"]]} /></Campo></div>
+    <Datos de={de}>{(xs) => !xs.length ? <Vacio>No hay prospectos en ese periodo.</Vacio> : <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Medios de contacto"><table className="w-full text-left text-sm"><thead><tr>{["Medio", "Prospectos", "Con propiedad", "Con captador conocido", "Hoy los tiene su captador"].map((t, i) => <th key={t} className={`py-2 pr-3 ${i ? "text-right" : ""}`}>{t}</th>)}</tr></thead>
+      <tbody>{xs.map((m) => <tr key={m.medio} className="border-t border-line"><td className="py-2 pr-3">{m.medio}</td>{[m.total, parte(m.con_propiedad, m.total), parte(m.con_captador, m.total), parte(m.con_su_captador, m.con_captador)].map((x, i) => <td key={i} className="py-2 pr-3 text-right tabular-nums">{x}</td>)}</tr>)}</tbody></table></div>}</Datos></Tarjeta>;
+}
+
+export function Equipo() {
+  const de = useDatos<Persona[]>("/asignaciones/equipo"), [p, setP] = useState<Persona | null>(null);
+  return <Tarjeta titulo="Quién participa en el reparto"><p className="mb-3 text-muted">No depende de tener cuenta en Salvia. Las personas y su estado salen de 21Online; aquí solo se anota quién participa y sus ausencias.</p>
+    <Datos de={de}>{(xs) => !xs.length ? <Vacio>Todavía no se ha leído al equipo de 21Online.</Vacio> : <ul className="divide-y divide-line">{xs.map((x) => <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="min-w-0"><b>{x.nombre}</b>{x.ausente_desde && <span className="block text-sm text-muted">Ausente del {diaCorto(x.ausente_desde)}{x.ausente_hasta ? ` al ${diaCorto(x.ausente_hasta)}` : ", sin fecha de regreso"}</span>}</span>
+      <span className="flex flex-wrap items-center gap-2"><Etiqueta tono={!x.activo ? "alerta" : x.participa === null ? "aviso" : x.participa ? "bien" : "normal"}>{!x.activo ? "Inactivo en 21Online" : x.participa === null ? "Sin decidir" : x.participa ? "Participa" : "No participa"}</Etiqueta><Boton className="small" aria-label={`Cambiar a ${x.nombre}`} onClick={() => setP(x)}>Cambiar</Boton></span></li>)}</ul>}</Datos>
+    {p && <Dialogo titulo={p.nombre} alCerrar={() => setP(null)}><Formulario boton="Guardar" listo="Guardado" alListo={() => setP(null)} alEnviar={(f) => api(`/asignaciones/equipo/${p.id}`, "PUT", { participa: valor(f, "participa") === "" ? null : valor(f, "participa") === "si", ausenteDesde: valor(f, "desde") || null, ausenteHasta: valor(f, "hasta") || null, motivo: valor(f, "motivo") || null })}>
+      <Campo etiqueta="Recibe clientes nuevos"><Lista name="participa" defaultValue={p.participa === null ? "" : p.participa ? "si" : "no"} opciones={[["", "Sin decidir"], ["si", "Sí"], ["no", "No"]]} /></Campo><div className="grid gap-3 sm:grid-cols-2"><Campo etiqueta="Ausente desde"><Entrada type="date" name="desde" defaultValue={p.ausente_desde ?? ""} /></Campo><Campo etiqueta="Ausente hasta"><Entrada type="date" name="hasta" defaultValue={p.ausente_hasta ?? ""} /></Campo></div><Campo etiqueta="Motivo"><Entrada name="motivo" maxLength={200} defaultValue={p.motivo ?? ""} /></Campo></Formulario></Dialogo>}</Tarjeta>;
+}
+
+export function Control() {
+  const yo = useYo(), de = useDatos<C>(configura(yo) ? "/asignaciones/control" : null), [clave, setClave] = useState<string | null>(null);
+  if (!configura(yo)) return <Vacio>Solo Dirección puede ver esta parte.</Vacio>;
+  return <Datos de={de}>{(c) => {
+    const v = Object.fromEntries(c.valores.map((x) => [x.clave, x])), sube = clave !== null && v[clave].valor !== "si";
+    return <div className="flex flex-col gap-4"><Tarjeta titulo="Interruptores"><ul className="divide-y divide-line">{Object.entries(INTERRUPTORES).map(([k, t]) => <li key={k} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="min-w-0 flex-1 basis-60"><b>{t}</b><span className="block text-sm text-muted">{v[k]?.nota}{k === "ejecucion" && !c.ejecucionServidor && ". Bloqueado: 21Online no ofrece una conexión autorizada para asignar"}</span></span><Etiqueta tono={v[k]?.valor === "si" ? k === "emergencia" ? "alerta" : "bien" : "normal"}>{v[k]?.valor === "si" ? "Encendido" : "Apagado"}</Etiqueta>
+      <Boton className="small" disabled={k === "ejecucion" && !c.ejecucionServidor} aria-label={`${v[k]?.valor === "si" ? "Apagar" : "Encender"}: ${t}`} onClick={() => setClave(k)}>{v[k]?.valor === "si" ? "Apagar" : "Encender"}</Boton></li>)}</ul>{c.paroFijo && <p className="mt-3">Además, el servidor lo tiene detenido.</p>}</Tarjeta>
+      <div className="grid grid-cols-2 gap-3"><Cifra t="Consultas a 21Online este mes" n={c.leidoEsteMes.toLocaleString("es-MX")} nota={`de ${Number(v.api_mes?.valor ?? 0).toLocaleString("es-MX")}`} /><Cifra t="Una decisión caduca en" n={`${v.caducidad_minutos?.valor} min`} /></div>
+      <Tarjeta titulo="Cambios">{!c.cambios.length ? <Vacio>Nadie ha cambiado nada.</Vacio> : <ul className="flex flex-col gap-2 text-sm">{c.cambios.map((x, i) => <li key={i}><span className="text-muted">{cuando(x.en)} · {x.quien}</span><span className="block break-words">{INTERRUPTORES[x.clave] ?? x.clave.replaceAll("_", " ")}: {x.antes} → {x.despues}. {x.motivo}</span></li>)}</ul>}</Tarjeta>
+      {clave && <Dialogo titulo={`${sube ? "Encender" : "Apagar"}: ${INTERRUPTORES[clave]}`} alCerrar={() => setClave(null)}><Formulario boton="Sí, continuar" listo="Listo" alListo={() => setClave(null)} alEnviar={(f) => api(`/asignaciones/control/${clave}`, "PUT", { valor: sube ? "si" : "no", motivo: valor(f, "motivo") })}><p>{v[clave].nota}.</p><Campo etiqueta="Motivo"><Entrada name="motivo" required maxLength={300} /></Campo></Formulario></Dialogo>}</div>;
+  }}</Datos>;
+}
