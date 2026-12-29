@@ -680,6 +680,48 @@ test("reportes: dice si se entregó por WhatsApp y deja reintentar", async ({ pa
   await expect(page.getByRole("link", { name: "Caso 1" })).toBeVisible();
 });
 
+test("guardias: el mes dice qué días faltan y enero sale vacío", async ({ page }) => {
+  const { w } = await montar(page, { rol: "OFICINA" });
+  const dias = (m: string, n: number, x: object) => Array.from({ length: n }, (_, i) => ({ fecha: `${m}-${String(i + 1).padStart(2, "0")}`, cerrado: false, inicio: "09:00:00", fin: "17:45:00", turnos: 1, personas: 1, huecos: [], avisos: [], ...x }));
+  const dic = dias("2026-12", 31, {}); Object.assign(dic[22], { huecos: [{ desde: "09:00:00", hasta: "10:30:00" }] }); Object.assign(dic[23], { personas: 0, avisos: ["Ana Prueba tiene una ausencia anotada"] }); Object.assign(dic[24], { cerrado: true, turnos: 0, personas: 0 });
+  const proximos = [7, 15, 30].map((d) => ({ dias: d, abiertos: d - 1, completos: d - 3, incompletos: 1, vacios: 1 }));
+  w.extra["GET /guardias/cobertura"] = () => ({ cuerpo: { dias: dic, proximos, ultima: "2026-12-31" } });
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.goto("/asesores?ver=guardias");
+  await expect(page.getByRole("button", { name: "Importar guardias" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Mes y cobertura" }).click();
+  await expect(page.getByRole("list", { name: "Cobertura de los próximos días" })).toContainText("4 de 6 completos");
+  await expect(page.getByRole("button", { name: /23 de diciembre: Con huecos/ })).toBeVisible(); await expect(page.getByRole("button", { name: /25 de diciembre: Cerrado/ })).toBeVisible();
+  const lista = page.getByRole("list", { name: "Días por revisar" }); await expect(lista.getByRole("listitem")).toHaveCount(2); await expect(lista).toContainText("Nadie de 09:00 a 10:30"); await expect(lista).toContainText("Ana Prueba tiene una ausencia anotada");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  w.extra["GET /guardias/cobertura"] = () => ({ cuerpo: { dias: dias("2027-01", 31, { turnos: 0, personas: 0, huecos: [{ desde: "09:00:00", hasta: "17:45:00" }] }), proximos, ultima: "2026-12-31" } });
+  await page.getByRole("button", { name: "Mes siguiente" }).click();
+  await expect(page.getByText("Sin guardias capturadas en enero 2027.")).toBeVisible(); await expect(lista).toHaveCount(0);
+  await page.getByRole("button", { name: /5 de enero: Sin guardia/ }).first().click();
+  await expect(page.getByText("4 ene al 10 ene")).toBeVisible();
+});
+
+test("guardias: un CSV con errores se revisa antes de importar", async ({ page }) => {
+  const { w, ordenes } = await montar(page, { rol: "DIRECCION" });
+  const plan = { que: "GUARDIAS", total: 2, cuenta: { NUEVA: 1, CAMBIA: 0, IGUAL: 0, OMITIDA: 0, ERROR: 1 }, huella: "h2", filas: [{ nombre: "2027-01-05 · Ana Prueba", accion: "NUEVA", motivo: null }, { nombre: "2027-01-06 · Ana", accion: "ERROR", motivo: "Esa persona no está dada de alta" }] };
+  w.extra["POST /directorio/importacion"] = () => ({ cuerpo: plan }); w.extra["POST /directorio/importacion/aplicar"] = () => ({ cuerpo: plan });
+  await page.goto("/asesores?ver=guardias");
+  await page.getByRole("button", { name: "Importar guardias" }).click();
+  await page.getByLabel("Directorio, guardias o prospectos").setInputFiles({ name: "g.csv", mimeType: "text/csv", buffer: Buffer.from("fecha,asesor,inicio,fin") });
+  await expect(page.getByText("Esa persona no está dada de alta")).toBeVisible(); expect(ordenes("/directorio/importacion/aplicar")).toHaveLength(0);
+  await page.getByRole("button", { name: "Importar 1" }).click(); await expect(page.getByText("Guardias importadas")).toBeVisible();
+});
+
+test("ajustes: lo que es sí o no se elige, no se escribe", async ({ page }) => {
+  const { w, ordenes } = await montar(page, { rol: "DIRECCION" });
+  w.extra["GET /ajustes"] = () => ({ cuerpo: [{ clave: "bot_activo", valor: "no", nota: "Bot" }, { clave: "oficina_tarde", valor: "no", nota: "Avisar a la oficina en la tarde" }, { clave: "cartera_meses", valor: "12", nota: "Meses de su asesor" }] });
+  w.extra["PUT /ajustes/oficina_tarde"] = () => ({ cuerpo: {} });
+  await page.goto("/ajustes?ver=reglas");
+  await page.getByRole("button", { name: "Cambiar Avisar a la oficina en la tarde" }).click(); await page.getByLabel("Valor").selectOption("si"); await page.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.getByText("Ajuste guardado")).toBeVisible(); expect(ordenes("/ajustes/oficina_tarde")[0].cuerpo).toEqual({ valor: "si" });
+  await page.getByRole("button", { name: "Cambiar Meses de su asesor" }).click(); await expect(page.getByLabel("Valor")).toHaveValue("12");
+});
+
 test("directorio: enseña la vista previa antes de importar", async ({ page }) => {
   const { w, ordenes } = await montar(page, { rol: "DIRECCION" });
   const plan = { que: "DIRECTORIO", total: 2, cuenta: { NUEVA: 1, CAMBIA: 0, IGUAL: 0, OMITIDA: 0, ERROR: 1 }, huella: "h1", filas: [{ nombre: "Ana Prueba", accion: "NUEVA", motivo: "Entra apagado" }, { nombre: "Rosa Prueba", accion: "ERROR", motivo: "El teléfono no es válido" }] };

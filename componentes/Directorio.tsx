@@ -24,7 +24,7 @@ export function ImportarDirectorio({ alCerrar }: { alCerrar: () => void }) {
   const n = plan ? (plan.cuenta.NUEVA ?? 0) + (plan.cuenta.CAMBIA ?? 0) : 0;
   return (
     <div className="flex flex-col gap-4">
-      <Campo etiqueta="Directorio, guardias o prospectos" ayuda="Excel con nombre, teléfono, correo, puesto y recibe; o con fecha, asesor, inicio y fin. También los .json del sistema anterior y el CSV del Pipeline de 21Online. No se guarda nada hasta confirmar.">
+      <Campo etiqueta="Directorio, guardias o prospectos" ayuda="Excel con nombre, teléfono, correo, puesto y recibe. Para guardias, Excel o CSV con fecha, asesor, inicio y fin; el nombre debe ser igual al que está en Equipo. También los .json del sistema anterior y el CSV del Pipeline de 21Online. No se guarda nada hasta confirmar.">
         <input type="file" accept=".xlsx,.json,.csv" disabled={ocupado} onChange={(e) => elegir(e.target.files?.[0])} className="entrada file:mr-3 file:rounded-lg file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-white" />
       </Campo>
       {error && <Aviso>{error}</Aviso>}
