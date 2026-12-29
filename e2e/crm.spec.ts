@@ -824,6 +824,23 @@ test("administración: agrega a otro administrador", async ({ page }) => {
   expect(ordenes("/usuarios").map((p) => p.cuerpo)).toEqual([{ correo: "otra@example.com", nombre: "Otra Persona", rol: "ADMIN", asesorId: null, activo: true, clave: "clave-de-prueba" }]);
 });
 
+test("dirección: agrega usuarios, pero no administradores", async ({ page }) => {
+  const { ordenes } = await montar(page, { rol: "DIRECCION" });
+  await page.goto("/ajustes?ver=usuarios");
+  await expect(page.getByText("qa@example.com")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Editar a Persona QA" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Agregar usuario" }).click();
+  const d = page.getByRole("dialog"), rol = d.locator("select[name=rol]");
+  await expect(rol.locator("option")).toHaveText(["Elija…", "Dirección General", "Gerencia", "Asesor", "Solo consulta"]);
+  await d.getByLabel("Correo").fill("otra@example.com");
+  await d.getByLabel("Nombre").fill("Otra Persona");
+  await rol.selectOption("OFICINA");
+  await d.getByLabel("Contraseña temporal").fill("clave-de-prueba");
+  await d.getByRole("button", { name: "Guardar" }).click();
+  await expect(d).toHaveCount(0);
+  expect(ordenes("/usuarios")).toHaveLength(1);
+});
+
 test("finanzas: solo Administración la ve", async ({ page }) => {
   const { w } = await montar(page);
   await page.goto("/finanzas");

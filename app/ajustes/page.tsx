@@ -8,7 +8,7 @@ import { Tema } from "@/componentes/Tema";
 import { Area, Boton, Campo, claseBoton, Datos, Dialogo, Entrada, Etiqueta, Formulario, Interruptor, Lista, Orden, Pagina, Pestanas, Tarjeta, Vacio, valor } from "@/componentes/ui";
 import { api } from "@/lib/api";
 import { cuando, estadoAgente, nombre, ROLES, TIPOS } from "@/lib/formato";
-import { AJUSTES, configura } from "@/lib/permisos";
+import { AJUSTES, configura, puedeDarRol } from "@/lib/permisos";
 import type { AgenteEstado, Ajuste, Asesor, Auditoria, Integraciones, Prompt, Usuario } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 
@@ -187,7 +187,7 @@ function Usuarios() {
       <Datos de={de}>{(xs) => !xs.length ? <Vacio>{yo.demo ? "En la demostración no se muestran los usuarios reales." : "No hay usuarios."}</Vacio> : <ul>{xs.map((x) => (
         <li key={x.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3">
           <span className="min-w-0"><b className="block break-words">{x.nombre}</b><span className="break-all text-sm text-muted">{x.correo}</span></span>
-          <span className="flex flex-wrap items-center gap-2"><Etiqueta>{ROLES[x.rol]}</Etiqueta>{!x.activo && <Etiqueta tono="alerta">Sin acceso</Etiqueta>}{x.activo && x.debeCambiar && <Etiqueta>Clave temporal</Etiqueta>}{configura(yo) && <Boton aria-label={`Editar a ${x.nombre}`} onClick={() => setEdita(x)}>Editar</Boton>}</span>
+          <span className="flex flex-wrap items-center gap-2"><Etiqueta>{ROLES[x.rol]}</Etiqueta>{!x.activo && <Etiqueta tono="alerta">Sin acceso</Etiqueta>}{x.activo && x.debeCambiar && <Etiqueta>Clave temporal</Etiqueta>}{configura(yo) && puedeDarRol(yo, x.rol) && <Boton aria-label={`Editar a ${x.nombre}`} onClick={() => setEdita(x)}>Editar</Boton>}</span>
         </li>
       ))}</ul>}</Datos>
       {edita && (
@@ -200,7 +200,7 @@ function Usuarios() {
             }}>
               {u ? <p className="break-all text-muted">{u.correo}</p> : <Campo etiqueta="Correo"><Entrada name="correo" type="email" required maxLength={200} /></Campo>}
               <Campo etiqueta="Nombre"><Entrada name="nombre" required maxLength={120} defaultValue={u?.nombre} /></Campo>
-              <Campo etiqueta="Rol"><Lista name="rol" required vacia="Elija…" opciones={ROLES} defaultValue={u?.rol ?? ""} /></Campo>
+              <Campo etiqueta="Rol"><Lista name="rol" required vacia="Elija…" opciones={Object.entries(ROLES).filter(([r]) => puedeDarRol(yo, r))} defaultValue={u?.rol ?? ""} /></Campo>
               <Campo etiqueta="Asesor que le corresponde" ayuda="Obligatorio para el rol Asesor."><Lista name="asesorId" vacia="Ninguno" opciones={xs.map((a) => [String(a.id), a.nombre])} defaultValue={u?.asesorId ?? ""} /></Campo>
               <Campo etiqueta={u ? "Contraseña temporal nueva" : "Contraseña temporal"} ayuda={`Al menos 12 caracteres. Tendrá que cambiarla al entrar.${u ? " Déjela vacía para no cambiarla." : ""}`}><Entrada name="clave" type="password" autoComplete="new-password" required={!u} minLength={12} maxLength={72} /></Campo>
               <Interruptor name="activo" defaultChecked={u?.activo ?? true}>Puede entrar</Interruptor>

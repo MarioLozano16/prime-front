@@ -5,6 +5,8 @@ type Quien = Pick<Yo, "rol" | "demo">;
 export const manda = (u: Quien) => ["ADMIN", "DIRECCION", "OFICINA"].includes(u.rol);
 export const dirige = (u: Quien) => ["ADMIN", "DIRECCION"].includes(u.rol);
 export const administra = (u: Quien) => u.rol === "ADMIN";
+/** Las cuentas de administrador solo las crea o cambia otro administrador. */
+export const puedeDarRol = (u: Quien, rol: string) => administra(u) || dirige(u) && rol !== "ADMIN";
 export const opera = (u: Quien) => u.rol !== "CONSULTA";
 /** Configurar y capturar catálogos. En la demostración el servidor lo rechaza: todo eso queda en solo lectura. */
 export const configura = (u: Quien) => dirige(u) && !u.demo;
@@ -34,7 +36,7 @@ export const ADMINISTRACION: Seccion[] = [
   { ruta: "/ajustes?ver=reglas", nombre: "Agente, consumo y reparto", icono: "settings-2", ve: manda },
   { ruta: "/ajustes?ver=prompts", nombre: "Instrucciones de la IA", icono: "notebook-pen", ve: dirige },
   { ruta: "/ajustes?ver=integraciones", nombre: "Integraciones", icono: "key-round", ve: manda },
-  { ruta: "/ajustes?ver=usuarios", nombre: "Usuarios", icono: "user-round-cog", ve: administra },
+  { ruta: "/ajustes?ver=usuarios", nombre: "Usuarios", icono: "user-round-cog", ve: dirige },
   { ruta: "/ajustes?ver=auditoria", nombre: "Auditoría", icono: "history", ve: dirige },
   { ruta: "/ajustes", nombre: "Mi cuenta", icono: "user-round" },
 ];
@@ -44,6 +46,6 @@ export const AJUSTES: { id: string; nombre: string; ve: (u: Quien) => boolean }[
   { id: "reglas", nombre: "Agente, consumo y reparto", ve: manda },
   { id: "integraciones", nombre: "Integraciones", ve: manda },
   { id: "prompts", nombre: "Instrucciones de la IA", ve: dirige },
-  { id: "usuarios", nombre: "Usuarios", ve: administra },
+  { id: "usuarios", nombre: "Usuarios", ve: dirige },
   { id: "auditoria", nombre: "Auditoría", ve: dirige },
 ];
