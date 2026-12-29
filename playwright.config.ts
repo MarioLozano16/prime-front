@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-const PUERTO = 3199;
+const PUERTO = Number(process.env.PUERTO ?? 3199);
 export default defineConfig({
   testDir: "e2e", fullyParallel: true, forbidOnly: !!process.env.CI, reporter: "list",
   use: { baseURL: `http://localhost:${PUERTO}`, locale: "es-MX", timezoneId: "Asia/Tokyo", trace: "retain-on-failure" },
