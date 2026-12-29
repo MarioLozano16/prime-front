@@ -52,6 +52,7 @@ export async function montar(page: Page, x: Partial<Mundo> = {}) {
     "/tablero": () => ({ llegaron: w.leads.length, atendidos: 0, esperan: w.leads.length, minutos: null, abierto: true, whatsapp: false, bot: w.bot,
       etapas: ["NUEVO", "CONTACTADO", "CALIFICADO", "VISITA", "PROPUESTA", "NEGOCIACION", "GANADO", "PERDIDO", "OTRO"].map((e) => ({ etapa: e, total: w.leads.filter((l) => l.etapa === e).length, detenidos: 0 })),
       alertas: w.leads.length ? [{ id: 3, leadId: 1, asesorId: 7, tipo: "AVISO_NO_SALE", texto: "El aviso a Beto Asesor no ha salido", urgente: true, en: "2026-12-22T16:58:00Z" }] : [] }),
+    "/coincidencias/pendientes": () => ({ porRevisar: 9, clientes: 4, propiedades: 3, calculadoEn: T0 }),
     "/calidad/resumen": () => ({ alta: 2, media: 5, baja: 4, en_revision: 1, categorias: [], revision: { en: T0, quien: "Salvia", nuevas: 11, cerradas: 0, sin_revisar: null } }),
     "/guardias/cobertura": () => ({ dias: [{ fecha: "2026-12-22", cerrado: false, inicio: "09:00:00", fin: "17:45:00", turnos: 1, personas: 1, huecos: [], avisos: [] }], proximos: [7, 15, 30].map((dias) => ({ dias, abiertos: dias, completos: 1, incompletos: 0, vacios: dias - 1 })), ultima: "2026-12-22" }),
     "/guardias": () => [{ id: 1, asesorId: 7, fecha: "2026-12-22", inicio: "09:00:00", fin: "17:45:00" }],
@@ -87,6 +88,9 @@ export async function montar(page: Page, x: Partial<Mundo> = {}) {
     if (ruta === "/en-vivo/pase") return dar(r, 200, { pase: "p" });
     if (ruta === "/inteligencia/consultas") return w.esDemo && !p.cuerpo?.tema ? dar(r, 400, { error: "En la demostración la IA está bloqueada para no gastar créditos." }) : dar(r, 200, w.consulta);
     if (metodo !== "GET") return dar(r, 200);
+    if (/^\/leads\/\d+\/coincidencias$/.test(ruta)) return dar(r, 200, { busca: null, preguntar: [], preferencia: null, vigencia: null, total: 0, porRevisar: 0, cumplen: [], casi: [] });
+    if (/^\/propiedades\/\d+\/coincidencias$/.test(ruta)) return dar(r, 200, { total: 0, porRevisar: 0, antiguas: 0, cumplen: [], casi: [] });
+    if (/^\/propiedades\/\d+\/detalle$/.test(ruta)) return dar(r, 200, { precios: [], registroDesde: T0, de21: false, leida: null, parecidas: [] });
     if (/^\/leads\/\d+\/agente$/.test(ruta)) return dar(r, 200, w.agente);
     const l = /^\/leads\/(\d+)$/.exec(ruta);
     if (l) { const f = w.leads.find((y) => y.id === Number(l[1])); return f ? dar(r, 200, detalle(f)) : dar(r, 400, { error: "Ese cliente no existe" }); }

@@ -35,10 +35,11 @@ export default function Direccion() {
 
 /** Lo que alguien tiene que resolver, sin importar el periodo. Si una parte no responde, las demás se ven. */
 function Pendientes() {
-  const c = useDatos<Calidad>("/calidad/resumen"), g = useDatos<Cobertura>(`/guardias/cobertura?desde=${hoy()}&hasta=${hoy()}`), mes = g.datos?.proximos.find((p) => p.dias === 30), faltan = mes ? mes.incompletos + mes.vacios : 0;
+  const c = useDatos<Calidad>("/calidad/resumen"), g = useDatos<Cobertura>(`/guardias/cobertura?desde=${hoy()}&hasta=${hoy()}`), k = useDatos<{ clientes: number }>("/coincidencias/pendientes"), mes = g.datos?.proximos.find((p) => p.dias === 30), faltan = mes ? mes.incompletos + mes.vacios : 0;
   const xs: [string, string, string, string][] = [
     ["Datos por revisar", c.datos ? (c.datos.revision ? n(c.datos.alta + c.datos.media + c.datos.baja) : "Sin revisar") : c.error ? "No se pudo leer" : "…", c.datos?.revision ? `${n(c.datos.alta)} de prioridad alta` : "", "/calidad"],
     ["Días sin guardia completa", mes ? n(faltan) : g.error ? "No se pudo leer" : "…", mes ? `En los próximos 30 días, de ${n(mes.abiertos)} abiertos` : "", "/asesores?ver=guardias"],
+    ["Clientes con propiedades por ofrecer", k.datos ? n(k.datos.clientes) : k.error ? "No se pudo leer" : "…", k.datos ? "Coincidencias sin revisar" : "", "/clientes"],
   ];
   return <ul aria-label="Lo que hay que resolver" className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">{xs.map(([t, x, nota, ruta]) => <li key={ruta}><Link href={ruta} className="flex h-full flex-col rounded-[10px] *:w-full *:flex-1 hover:ring-1 hover:ring-green"><Cifra t={t} n={x} nota={nota || undefined} /></Link></li>)}</ul>;
 }

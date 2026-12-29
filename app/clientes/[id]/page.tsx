@@ -4,6 +4,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { QueHizo, Resumen, Seguimientos } from "@/componentes/Agente";
 import { Dinero, puedeVisitar, Turno, Ventanas, type Ventana } from "@/componentes/Cliente";
+import { PropiedadesPara } from "@/componentes/Coincidencias";
 import { Icono } from "@/componentes/Icono";
 import { hayMarcas, Marcas } from "@/componentes/Marcas";
 import { Foto, usePropiedades, VerPropiedad } from "@/componentes/Propiedad";
@@ -70,6 +71,7 @@ function Ficha({ id }: { id: number }) {
               {p ? <section className="panel pr-house"><h2>Propiedad de interés</h2><button type="button" onClick={() => setVe(true)}><div><Foto p={p} alt={p.titulo} /><span className="rotulo">ID {p.clave}</span></div><div className="pr-between"><b>{p.titulo}</b><Icono n="arrow-up-right" /></div><p className="pr-sub">{dinero(p.precio)} {p.moneda}{p.operacion === "RENTA" && " al mes"}</p></button></section>
                 : l.propiedad ? <section className="panel pr-house"><h2>Propiedad de interés</h2><p>{l.propiedad}</p></section> : <Link href="/propiedades" className={claseBoton()}>Ver propiedades</Link>}
               <Relaciones id={id} enSalvia={l.asesor} />
+              {puede && !cerrado(l) && !["VENDEDOR", "ARRENDADOR"].includes(l.tipo) && <PropiedadesPara id={id} />}
               <Datos de={ia}>{(a) => <>{a.resumen && <Resumen texto={a.resumen} />}{a.seguimientos.length > 0 && <Seguimientos a={a} />}<QueHizo a={a} reglas={yo.demo} /></>}</Datos>
             </div>
           </div>

@@ -4,10 +4,13 @@ import Link from "next/link";
 import { useState } from "react";
 import { api, ErrorApi } from "@/lib/api";
 import { grupo } from "@/lib/embudo";
-import { dinero, PROPIEDADES } from "@/lib/formato";
-import type { Fila, Propiedad } from "@/lib/tipos";
+import { dia, dinero, PROPIEDADES, rango } from "@/lib/formato";
+import { opera } from "@/lib/permisos";
+import type { DetallePropiedad, Fila, Propiedad } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
+import { ClientesPara } from "./Coincidencias";
 import { Icono } from "./Icono";
+import { useYo } from "./Sesion";
 import { claseBoton, Datos, Dialogo, Etiqueta, Vacio } from "./ui";
 
 /** El inventario cambia poco: fuera de su propia pantalla se pide una vez. */
@@ -22,12 +25,15 @@ export function Foto({ p, alt = "", t = 28 }: { p?: Pick<Propiedad, "fotoUrl"> |
 export const operacion = (p: Propiedad) => (p.operacion === "RENTA" ? "Renta" : "Venta");
 export const Precio = ({ p }: { p: Propiedad }) => <div className="ag-price">{dinero(p.precio)} <small>{p.moneda}{p.operacion === "RENTA" && " / mes"}</small></div>;
 export function Medidas({ p, corto, className = "ag-specs" }: { p: Propiedad; corto?: boolean; className?: string }) {
-  if (p.recamaras == null && p.banos == null && p.superficieM2 == null) return null;
+  // «superficieM2» puede ser cualquiera de las dos: solo se usa si no se sabe cuál es.
+  const m2 = [[p.construccion, corto ? "const." : "de construcción"], [p.terreno, corto ? "terr." : "de terreno"]].filter((x): x is [number, string] => x[0] != null); if (!m2.length && p.superficieM2 != null) m2.push([p.superficieM2, ""]);
+  if (p.recamaras == null && p.banos == null && p.estacionamientos == null && !m2.length) return null;
   return (
     <div className={className}>
       {p.recamaras != null && <span><Icono n="bed-double" t={16} />{p.recamaras} {corto ? "rec." : p.recamaras === 1 ? "recámara" : "recámaras"}</span>}
       {p.banos != null && <span><Icono n="bath" t={16} />{p.banos} {p.banos === 1 ? "baño" : "baños"}</span>}
-      {p.superficieM2 != null && <span><Icono n="ruler" t={16} />{p.superficieM2.toLocaleString("es-MX")} m²</span>}
+      {m2.map(([n, de]) => <span key={de}><Icono n="ruler" t={16} />{n.toLocaleString("es-MX")} m² {de}</span>)}
+      {!corto && p.estacionamientos != null && <span>{p.estacionamientos} {p.estacionamientos === 1 ? "estacionamiento" : "estacionamientos"}</span>}
     </div>
   );
 }
@@ -82,8 +88,22 @@ function De21({ id }: { id: number }) {
   return datos?.length ? <section className="mb-3"><h3>Más datos de 21Online</h3><dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">{datos.map((d) => <div key={d.nombre} className="contents"><dt className="text-muted">{d.nombre}</dt><dd className="break-words">{d.valor}</dd></div>)}</dl></section> : null;
 }
 
-export function VerPropiedad({ p, captador, alEditar, alCerrar }: { p: Propiedad; captador?: string; alEditar?: () => void; alCerrar: () => void }) {
-  const leads = useDatos<Fila[]>("/leads");
+const fecha = (t: string) => rango(dia(t), dia(t));
+/** De dónde sale, qué cambios de precio se conocen y qué otras se le parecen. */
+function MasDeLaFicha({ p, alVer }: { p: Propiedad; alVer?: (id: number) => void }) {
+  const de = useDatos<DetallePropiedad>(`/propiedades/${p.id}/detalle`, false);
+  return <Datos de={de}>{(d) => <>
+    <p className="muted mb-3 text-sm">{d.de21 ? `Fuente: 21Online${d.leida ? `, vista por última vez ${fecha(d.leida)}` : ""}` : "Fuente: capturada en Salvia"} · Última actualización: {fecha(p.actualizadaEn)}</p>
+    <section className="mb-4"><h3>Cambios de precio</h3>
+      {d.precios.length ? <ul className="mt-1 text-sm">{d.precios.map((x) => <li key={x.en + x.antes} className="break-words">{fecha(x.en)}: de {dinero(x.antes)} a <b>{dinero(x.despues)}</b> {p.moneda}{x.despues < x.antes ? " (bajó)" : " (subió)"}</li>)}</ul> : <p className="muted text-sm">Sin cambios registrados.</p>}
+      {d.registroDesde && <p className="muted text-sm">Salvia los anota desde el {fecha(d.registroDesde)}; los anteriores no se conocen.</p>}
+    </section>
+    {d.parecidas.length > 0 && <section className="mb-4"><h3>Propiedades parecidas</h3>{d.parecidas.map((x) => { const dice = <><span className="min-w-0 break-words text-left"><b>{x.titulo}</b><small className="muted block">{x.zona} · {x.razones.join(", ")}</small></span><span>{dinero(x.precio)} {x.moneda}</span></>; return alVer ? <button key={x.id} type="button" className="ag-line w-full border-b border-line py-3" onClick={() => alVer(x.id)}>{dice}</button> : <div key={x.id} className="ag-line border-b border-line py-3">{dice}</div>; })}</section>}
+  </>}</Datos>;
+}
+
+export function VerPropiedad({ p, captador, alEditar, alVer, alCerrar }: { p: Propiedad; captador?: string; alEditar?: () => void; alVer?: (id: number) => void; alCerrar: () => void }) {
+  const leads = useDatos<Fila[]>("/leads"), yo = useYo();
   return (
     <Dialogo titulo={p.titulo} alCerrar={alCerrar}>
       <div className="ag-detail">
@@ -95,12 +115,14 @@ export function VerPropiedad({ p, captador, alEditar, alCerrar }: { p: Propiedad
         {p.caracteristicas && <p className="mb-3 whitespace-pre-wrap break-words">{p.caracteristicas}</p>}
         {p.descripcion && <p className="mb-3 whitespace-pre-wrap break-words">{p.descripcion}</p>}
         <De21 id={p.id} />
-        {captador && <p className="muted mb-4">Captador: {captador}</p>}
-        <h3>Prospectos interesados</h3>
+        {captador && <p className="muted mb-4">Asesor en la ficha: {captador}. <small>No acredita quién tiene el contrato de captación.</small></p>}
+        <MasDeLaFicha p={p} alVer={alVer} />
+        <h3>Prospectos que preguntaron por ella</h3>
         <Datos de={leads}>{(ls) => {
           const xs = ls.filter((l) => l.propiedadId === p.id);
           return xs.length ? xs.map((l) => <Link key={l.id} href={`/clientes/${l.id}`} className="ag-line border-b border-line py-3"><b>{l.cliente}</b><span className="muted">{grupo(l.etapa).nombre} <Icono n="chevron-right" t={15} /></span></Link>) : <Vacio>Sin prospectos vinculados.</Vacio>;
         }}</Datos>
+        {opera(yo) && <ClientesPara id={p.id} />}
         <div className="mt-4 flex flex-wrap gap-2">
           {alEditar && <button type="button" className={claseBoton()} onClick={alEditar}><Icono n="square-pen" t={16} />Editar</button>}
           {p.fichaUrl?.startsWith("https://") && <a href={p.fichaUrl} target="_blank" rel="noopener noreferrer" className={claseBoton()}>Abrir ficha <Icono n="arrow-up-right" t={16} /></a>}
