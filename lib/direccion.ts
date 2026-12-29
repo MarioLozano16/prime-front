@@ -27,3 +27,13 @@ export function contra(c: Cuenta, por: Por) {
 export const TIPOS_21: Record<string, string> = { Office: "Oficina", Member: "Equipo", Property: "Propiedades", Client: "Clientes", Lead: "Prospectos" };
 /** La lectura completa de clientes y prospectos es cada seis horas: con más de siete ya se saltó una. */
 export const atrasada = (leido: string | null, ahora = Date.now()) => !leido || ahora - new Date(leido).getTime() > 7 * 60 * 60_000;
+/** El tablero completo en renglones para Excel: sección, dato, valor y el valor del periodo anterior si se conoce. */
+export function resumen(d: Direccion, filtros: string): (string | number | null)[][] {
+  const i = d.inventario, a = d.asignaciones, g = (t: string, xs: Grupo[]) => xs.map((x) => [t, x.nombre, x.total, null]);
+  return [["Sección", "Dato", "Valor", "Periodo anterior"], ["Reporte", "Periodo", PERIODOS[d.por].nombre, null], ["Reporte", "Desde", d.desde, null], ["Reporte", "Hasta", d.hasta, null], ["Reporte", "Filtros", filtros || "Ninguno", null],
+    ["Prospectos", "Recibidos", d.prospectos.total, d.prospectos.anterior], ["Prospectos", "Ya tenían registro", d.yaTenianRegistro, null], ["Prospectos", "Sin propiedad ligada", d.sinPropiedad, null], ["Prospectos", "Sin teléfono", d.sinTelefono, null], ["Prospectos", "Sin medio de contacto", d.sinMedio, null], ["Prospectos", "Abiertos de cualquier fecha", d.abiertos, null], ["Prospectos", "Abiertos sin responsable", d.sinResponsable, null], ["Clientes", "Nuevos, sin filtrar", d.clientesNuevos.total, d.clientesNuevos.anterior],
+    ["Propiedades", "Disponibles", i.disponibles, null], ["Propiedades", "En venta", i.venta, null], ["Propiedades", "En renta", i.renta, null], ["Propiedades", "Nuevas en el periodo", i.nuevas, null], ["Propiedades", "Retiradas en el periodo", i.retiradas, null],
+    ...(a.encendida || a.evaluadas ? [["Asignaciones", "Comparadas", a.evaluadas, null], ["Asignaciones", "Coinciden", a.correctas, null], ["Asignaciones", "No coinciden", a.incorrectas, null], ["Asignaciones", "Sin poder comprobar", a.sin_determinar, null]] : [["Asignaciones", "Comparación", "Apagada", null]]),
+    ...d.canales.map((c) => ["Por dónde llegaron", c.canal, c.total, c.anterior]), ...d.equipo.flatMap((p) => [["Recibidos por asesora", p.nombre, p.recibidos, null], ["Abiertos por asesora", p.nombre, p.abiertos, null], ["Propiedades que captó", p.nombre, p.propiedades, null]]),
+    ...g("Zona pedida", d.zonas), ...g("Precio de lo que piden", d.presupuestos), ...g("Operación", d.operaciones), ...d.interes.map((p) => ["Propiedad con prospectos", [p.titulo, p.clave].filter(Boolean).join(" · "), p.prospectos, null])];
+}

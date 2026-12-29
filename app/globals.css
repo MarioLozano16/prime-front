@@ -21,3 +21,10 @@
   --color-red: var(--red); --color-rose: var(--rose); --color-primary: var(--primary); --color-on-primary: var(--on-primary);
   --font-sans: Hanken, Arial, sans-serif;
 }
+
+/* Al imprimir o guardar en PDF solo queda la información: ni menú ni botones sueltos. */
+@media print {
+  .jlhead, .pagehead .row, dialog { display: none; }
+  .page { padding: 0; }
+  .page button, .page section { break-inside: avoid; }
+}

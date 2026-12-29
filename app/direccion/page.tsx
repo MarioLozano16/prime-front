@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Cifra } from "@/componentes/interno/Resumen";
 import { Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Lista, Pagina, Pestanas, Tarjeta, Vacio } from "@/componentes/ui";
 import { descargar, escribirCsv } from "@/lib/csv";
-import { atrasada, contra, type Direccion as D, type Grupo, PERIODOS, type Por, type Que, type Registro, TIPOS_21, TRAMOS } from "@/lib/direccion";
+import { atrasada, contra, type Direccion as D, type Grupo, PERIODOS, type Por, type Que, type Registro, resumen, TIPOS_21, TRAMOS } from "@/lib/direccion";
 import { cuando, dia, diaCorto, hoy, mes } from "@/lib/formato";
 import { useDatos } from "@/lib/usar";
 
@@ -16,7 +16,7 @@ export default function Direccion() {
   const q = new URLSearchParams({ por, ...(por === "rango" && { desde: f.desde, hasta: f.hasta }), ...(f.canal && { canal: f.canal }), ...(f.asesora && { asesora: f.asesora }), ...(f.operacion && { operacion: f.operacion }) }).toString();
   const de = useDatos<D>(mal ? null : `/direccion?${q}`), d = de.datos;
   return (
-    <Pagina sobre="Dirección" titulo="Lo que pasa en 21Online" nota="Sale de lo que 21Online tiene registrado. No dice si a alguien ya lo atendieron: eso solo se ve en su Bandeja.">
+    <Pagina sobre="Dirección" titulo="Lo que pasa en 21Online" nota="Sale de lo que 21Online tiene registrado. No dice si a alguien ya lo atendieron: eso solo se ve en su Bandeja." accion={d && !mal && <><Boton className="small" onClick={() => descargar(`tablero-${d.desde}.csv`, escribirCsv(resumen(d, [f.canal, f.asesora === "ninguna" ? "Sin responsable" : d.equipo.find((p) => p.llave === f.asesora)?.nombre, f.operacion && (f.operacion === "RENTA" ? "Renta" : "Venta")].filter(Boolean).join(", "))))}>Descargar para Excel</Boton><Boton className="small" onClick={() => print()}>Imprimir o PDF</Boton></>}>
       <Pestanas etiqueta="Periodo" activa={por} alElegir={(x) => setPor(x as Por)} opciones={Object.entries(PERIODOS).map(([id, p]) => ({ id, texto: p.nombre }))} />
       <div className="my-4 grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
         {por === "rango" && <><Campo etiqueta="Desde"><Entrada type="date" max={hoy()} value={f.desde} onChange={pon("desde")} /></Campo><Campo etiqueta="Hasta"><Entrada type="date" max={hoy()} value={f.hasta} onChange={pon("hasta")} /></Campo></>}
