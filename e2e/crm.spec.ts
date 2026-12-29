@@ -218,7 +218,7 @@ test("encabezados de seguridad", async ({ request }) => {
   const h = (await request.get("/")).headers();
   expect(h["content-security-policy"]).toContain("img-src 'self' data: https:");
   expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
-  expect(h["content-security-policy"]).toContain("connect-src 'self' ws://localhost:3199");
+  expect(h["content-security-policy"]).toContain("connect-src 'self' ws://localhost:" + (process.env.PUERTO ?? 3199));
   expect(h["x-content-type-options"]).toBe("nosniff");
   expect(h["referrer-policy"]).toBe("no-referrer");
 });
