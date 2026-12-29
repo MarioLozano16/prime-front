@@ -47,6 +47,7 @@ export async function montar(page: Page, x: Partial<Mundo> = {}) {
   });
   const asesores = [{ id: 7, nombre: "Beto Asesor", telefono: "7770000007", correo: null, estado: "ACTIVO", recibe: true, recibidosHoy: 2, abiertos: 3, faltas: [{ id: 9, asesorId: 7, leadId: 1, fecha: "2026-12-22", en: "2026-12-22T15:30:00Z", cuenta: true, motivo: "No aceptó a tiempo" }] }, { id: 8, nombre: "Ceci Asesora", telefono: null, correo: null, estado: "PAUSA", recibe: true, recibidosHoy: 0, abiertos: 0, faltas: [] }];
   const get: Record<string, () => unknown> = {
+    ...Object.fromEntries(w.leads.map((l) => [`/leads/${l.id}/relaciones`, () => ({ en21: true, asesora_prospecto: "Beto Asesor", medio: "WhatsApp", entro: T0, movimiento: T0, es_cliente: true, cliente_desde: "2026-03-01T17:00:00Z", asesoras_cliente: ["Caro Clienta"], captadora: "Dora Captadora", propiedad_estado: "ACTIVA", contesto: null, otras: [] })])),
     "/leads": () => w.leads, "/asesores": () => asesores,
     "/tablero": () => ({ llegaron: w.leads.length, atendidos: 0, esperan: w.leads.length, minutos: null, abierto: true, whatsapp: false, bot: w.bot,
       etapas: ["NUEVO", "CONTACTADO", "CALIFICADO", "VISITA", "PROPUESTA", "NEGOCIACION", "GANADO", "PERDIDO", "OTRO"].map((e) => ({ etapa: e, total: w.leads.filter((l) => l.etapa === e).length, detenidos: 0 })),

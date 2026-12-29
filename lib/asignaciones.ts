@@ -13,7 +13,13 @@ export type Detalle = Caso & {
   propiedades: { clave: string; que: string; evidencia: string; quien: string; en: string }[]; historia: { tipo: string; texto: string; quien: string; en: string }[];
 };
 export type Medio = { medio: string; total: number; con_propiedad: number; con_captador: number; con_su_captador: number; sin_asesor: number };
-export type Anuncio = { id: string; nombre: string | null; campana: string | null; personas: number; ultimo: string; propiedad: string | null; captador: string | null; revisado: boolean; parece?: string | null };
+export type Anuncio = { id: string; nombre: string | null; campana: string | null; personas: number; ultimo: string; propiedad: string | null; captador: string | null; revisado: boolean; parece?: string | null; plataforma?: string | null; desde?: string | null; hasta?: string | null; varias?: string | null; retiradas?: string | null; sin_uso?: boolean; vencido?: boolean };
+export type Demanda = { clave: string; titulo: string; estado: string; personas: number; por_anuncio: number; anuncios: number; prospectos: number };
+/** Lo que se guarda de un anuncio. Con varias claves (o ninguna) no se atribuye a ninguna propiedad. */
+export function promueve(clave: string, plataforma: string, desde: string, hasta: string) {
+  const xs = [...new Set(clave.split(/[\s,;]+/).filter(Boolean))];
+  return { ...(xs.length > 1 ? { claves: xs } : { clave: xs[0] ?? "" }), ...(plataforma && { plataforma }), ...(desde && { desde }), ...(hasta && { hasta }) };
+}
 export type Entradas = { falta: string | null; solicitudes: { id: number; estado: string; detalle: string | null; creada_en: string; enviada_en: string | null; cerrada_en: string | null; telefono: string; propiedad: string }[] };
 export type Persona = { id: number; nombre: string; activo: boolean; participa: boolean | null; ausente_desde: string | null; ausente_hasta: string | null; motivo: string | null; quien: string | null; en: string | null };
 export type Control = { valores: { clave: string; valor: string; nota: string }[]; detenido: boolean; paroFijo: boolean; ejecucionServidor: boolean; leidoEsteMes: number; cambios: { clave: string; antes: string | null; despues: string; motivo: string; quien: string; en: string }[] };
