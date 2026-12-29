@@ -41,7 +41,7 @@ function Registros({ q, que, titulo, alCerrar }: { q: string; que: Que; titulo: 
   </>}</Datos></Dialogo>;
 }
 function Tablero({ d, abre }: { d: D; abre: Abre }) {
-  const Toca = ({ t, n: x, nota, que }: { t: string; n: React.ReactNode; nota?: string; que: Que }) => <button type="button" className="min-w-0 rounded-[10px] text-left hover:ring-1 hover:ring-green" aria-haspopup="dialog" onClick={() => abre(que, t)}><Cifra t={t} n={x} nota={nota} /></button>;
+  const Toca = ({ t, n: x, nota, que }: { t: string; n: React.ReactNode; nota?: string; que: Que }) => <button type="button" className="flex min-w-0 flex-col rounded-[10px] text-left hover:ring-1 hover:ring-green *:w-full *:flex-1" aria-haspopup="dialog" onClick={() => abre(que, t)}><Cifra t={t} n={x} nota={nota} /></button>;
   const a = d.asignaciones, i = d.inventario, comprobadas = a.correctas + a.incorrectas;
   if (!d.registrosDesde) return <Vacio>Todavía no se ha leído a los prospectos de 21Online.</Vacio>;
   return <div className="flex flex-col gap-4">

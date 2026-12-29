@@ -8,6 +8,7 @@ export type Panorama = {
   resumen: { total: number; correctas: number; equivocadas: number; sin_determinar: number; por_corregir: number; por_revisar: number; corregidas: number; minutos_en_detectar: number | null; minutos_en_corregir: number | null };
 };
 export type Detalle = Caso & {
+  propiedad_21: string | null; anterior: string | null; anterior_como: string | null; guardia: string[]; guardia_dia: string;
   decision: { quien: string; pasos: string[]; descartados: { quien: string; porque: string }[]; faltan: string[]; version: string } | null;
   propiedades: { clave: string; que: string; evidencia: string; quien: string; en: string }[]; historia: { tipo: string; texto: string; quien: string; en: string }[];
 };
@@ -27,6 +28,11 @@ export const estado = (k: string): [string, Tono] => (Object.hasOwn(ESTADOS, k) 
 export const CLASES: Record<string, string> = {
   CORRECTA_CLIENTE: "Bien: ya era su cliente", CORRECTA_CAPTADOR: "Bien: captó la propiedad", CORRECTA_GUARDIA: "Bien: estaba de guardia", CORRECTA_CARGA: "Bien: tenía menos clientes",
   DIFERENCIA_POLITICA: "21Online siguió su configuración, distinta a la regla de JL Prime", POR_ACLARAR: "No se explica con la configuración: hay que revisarlo", INTERVENCION: "Lo tiene que resolver una persona", SIN_INFORMACION: "Falta información",
+};
+/** Lo que falta por hacer. Que 21Online confirme a la asesora no prueba que ella ya tenga la conversación. */
+export const QUE_HACER: Record<string, string> = {
+  EJECUCION_NO_DISPONIBLE: "Cambiar a la asesora en 21Online y avisarle", INFORMACION_INSUFICIENTE: "Averiguar qué propiedad pidió y anotarla aquí abajo", REQUIERE_REVISION: "La oficina decide quién lo atiende y lo asigna en 21Online", ERROR_DEFINITIVO: "Buscarlo en 21Online y ver quién lo tiene",
+  VERIFICANDO: "Nada por ahora: falta que 21Online lo confirme", PENDIENTE_EJECUCION: "Nada por ahora", ASIGNANDO: "Nada por ahora", RESPONSABLE_CONFIRMADO: "Comprobar en la Bandeja que la asesora ya tenga la conversación",
 };
 export const PROPIEDAD: Record<string, string> = { VINCULADA_21: "Ligada en 21Online", SOLO_SALVIA: "Solo la identificó Salvia; en 21Online no está ligada", SIN_PROPIEDAD: "Sin propiedad identificada" };
 export const ENTRADAS: Record<string, [string, Tono]> = { PENDIENTE: ["En espera", "normal"], ENVIANDO: ["Enviando", "aviso"], VERIFICANDO: ["Buscándola en 21Online", "aviso"], CONFIRMADA: ["Quedó bien", "bien"], DIFERENTE: ["Quedó distinta", "alerta"], YA_EXISTIA: ["Ya estaba en 21Online", "normal"], RECHAZADA: ["La rechazó 21Online", "alerta"], INCIDENCIA: ["Hay que buscarla a mano", "alerta"] };
