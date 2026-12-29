@@ -1,6 +1,7 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
+import { EstadoGeneral } from "@/componentes/EstadoGeneral";
 import { PausaGlobal } from "@/componentes/PausaGlobal";
 import { CambiarClave, useSesion, useYo } from "@/componentes/Sesion";
 import { Tema } from "@/componentes/Tema";
@@ -97,8 +98,9 @@ function Agente({ children }: { children: ReactNode }) {
 }
 
 function Conexiones() {
-  const de = useDatos<Integraciones>("/integraciones");
-  return (
+  const yo = useYo(), de = useDatos<Integraciones>("/integraciones");
+  return (<>
+    {configura(yo) && <EstadoGeneral />}
     <Datos de={de}>{({ whatsapp: w, openai: o, c21, cloudinary: f, redes: r }) => {
       const completo = w.listo && !w.faltan.length;
       return (
@@ -129,7 +131,7 @@ function Conexiones() {
         </div>
       );
     }}</Datos>
-  );
+  </>);
 }
 const ESPEJO = { Office: "Oficinas", Member: "Personas", Property: "Propiedades publicadas", Client: "Clientes", Lead: "Prospectos" };
 const Faltan = ({ xs }: { xs: string[] }) => <><p>Faltan estas variables en el servidor:</p><Variables xs={xs} /></>;

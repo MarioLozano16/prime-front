@@ -24,7 +24,7 @@ export type Detalle = { lead: Fila; mensajes: Mensaje[]; historia: Evento[]; cit
 
 export type Alerta = { id: number; leadId: number | null; asesorId: number | null; tipo: string; texto: string; urgente: boolean; en: string };
 export type Tablero = {
-  llegaron: number; atendidos: number; esperan: number; minutos: number | null;
+  llegaron: number; medibles?: number; atendidos: number; esperan: number; minutos: number | null;
   etapas: { etapa: Etapa; total: number; detenidos: number }[]; alertas: Alerta[]; abierto: boolean; whatsapp: boolean; bot: boolean;
 };
 export type Falta = { id: number; asesorId: number; leadId: number; fecha: string; en: string; cuenta: boolean; motivo: string };
@@ -41,7 +41,7 @@ export type RenglonInventario = { fila: number; id: string; clave: string; titul
 export type Inventario = { total: number; cuenta: Record<AccionInventario, number>; avisos: number; asesoresSinAlta?: string[]; huella: string; filas: RenglonInventario[] };
 
 type Cuenta = { total: number; anterior: number; serie: number[] };
-export type Resumen = { desde: string; hasta: string; zona: string; nuevos: Cuenta; contactados: Cuenta; visitas: Cuenta; cierres: Cuenta; dias: { fecha: string; actual: number; anterior: number }[] };
+export type Resumen = { desde: string; hasta: string; zona: string; nuevos: Cuenta; contactados: Cuenta; visitas: Cuenta; cierres: Cuenta; medibles?: number; dias: { fecha: string; actual: number; anterior: number }[] };
 export type Actividad = {
   id: number; en: string; herramienta: string; titulo: string; ok: boolean; resultado: string; criterio: string | null; modelo: string | null; duracionMs: number | null;
   tokensEntrada: number | null; tokensSalida: number | null; costoUsd: number | null; leadId: number | null; cliente: string | null; motivoModelo?: string | null;

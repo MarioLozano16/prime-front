@@ -1,19 +1,24 @@
 /** Lo que entrega /api/v1/direccion. «anterior» es el mismo tramo del periodo pasado; vacío si entonces no había registros. */
 export type Cuenta = { total: number; anterior: number | null };
+export type Grupo = { nombre: string; total: number };
 export type Direccion = {
-  por: Por; desde: string; hasta: string; registrosDesde: string | null; prospectos: Cuenta; clientesNuevos: Cuenta; clientes: number;
+  por: Por; desde: string; hasta: string; ahora: string; registrosDesde: string | null; filtrado: boolean; tramo: "DAYS" | "WEEKS" | "MONTHS"; prospectos: Cuenta; clientesNuevos: Cuenta; clientes: number;
   yaTenianRegistro: number; sinTelefono: number; sinPropiedad: number; sinMedio: number; abiertos: number; sinResponsable: number;
-  serie: { desde: string; prospectos: number; clientes: number }[]; canales: { canal: string; total: number; anterior: number | null }[];
-  equipo: { nombre: string; activa: boolean; recibidos: number; abiertos: number; propiedades: number }[]; interes: { id: number | null; clave: string; titulo: string | null; prospectos: number }[];
-  inventario: { disponibles: number; venta: number; renta: number; sin_captadora: number; sin_foto: number; sin_descripcion: number };
+  serie: { desde: string; prospectos: number; clientes: number; enCurso: boolean }[]; canales: { canal: string; total: number; anterior: number | null }[]; medios: string[];
+  equipo: { llave: string; nombre: string; activa: boolean; recibidos: number; abiertos: number; propiedades: number }[]; interes: { id: number | null; clave: string; titulo: string | null; prospectos: number }[];
+  zonas: Grupo[]; presupuestos: Grupo[]; operaciones: Grupo[];
+  inventario: { disponibles: number; venta: number; renta: number; sin_captadora: number; sin_foto: number; sin_descripcion: number; nuevas: number; retiradas: number };
   asignaciones: { encendida: boolean; evaluadas: number; correctas: number; incorrectas: number; por_configuracion: number; sin_determinar: number };
   sincronizacion: { tipo: string; total: number; leido: string | null; falla: string | null }[]; consultasMes: number; consultasTope: number;
 };
-export type Por = "dia" | "semana" | "mes";
+export type Registro = { id: number | null; nombre: string; entro: string | null; medio: string | null; asesora: string | null; propiedad: string | null; etapa: string | null };
+export type Que = "recibidos" | "recurrentes" | "sinTelefono" | "sinPropiedad" | "sinMedio" | "abiertos" | "sinResponsable" | "incorrectas";
+export type Por = "dia" | "ayer" | "semana" | "mes" | "mes_anterior" | "rango";
 /** Cómo se lee cada periodo: el que va contra el mismo tramo del anterior. */
-export const PERIODOS: Record<Por, { nombre: string; contra: string; serie: string }> = {
-  dia: { nombre: "Hoy", contra: "ayer a esta hora", serie: "Por día" }, semana: { nombre: "Esta semana", contra: "la semana pasada a esta altura", serie: "Por semana" }, mes: { nombre: "Este mes", contra: "el mes pasado a esta altura", serie: "Por mes" },
+export const PERIODOS: Record<Por, { nombre: string; contra: string }> = {
+  dia: { nombre: "Hoy", contra: "ayer a esta hora" }, ayer: { nombre: "Ayer", contra: "el día anterior" }, semana: { nombre: "Esta semana", contra: "la semana pasada a esta altura" }, mes: { nombre: "Este mes", contra: "el mes pasado a esta altura" }, mes_anterior: { nombre: "Mes anterior", contra: "el mes previo" }, rango: { nombre: "Otras fechas", contra: "los mismos días de antes" },
 };
+export const TRAMOS = { DAYS: "Por día", WEEKS: "Por semana", MONTHS: "Por mes" };
 /** En números, no en porcentaje: de 1 a 3 no es «200 %», son dos más. */
 export function contra(c: Cuenta, por: Por) {
   if (c.anterior === null) return "Todavía no hay con qué comparar";

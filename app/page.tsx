@@ -54,7 +54,7 @@ export default function Inicio() {
       </div>
       <Seguimiento de={leads} />
       <Operacion />
-      <p className="ovCaption">Prospectos por fecha de llegada; contactos, visitas y cierres por la fecha en que ocurrieron. Lo que se contesta en la Bandeja de 21Online no llega aquí: un número bajo no quiere decir que no los atiendan. Hora de Cuernavaca.</p>
+      <p className="ovCaption">Prospectos por fecha de llegada; contactos, visitas y cierres por la fecha en que ocurrieron. {r.datos?.medibles !== undefined && r.datos.medibles < r.datos.nuevos.total && <>De los {r.datos.nuevos.total.toLocaleString("es-MX")} que llegaron, solo en {r.datos.medibles.toLocaleString("es-MX")} ({Math.round((r.datos.medibles / r.datos.nuevos.total) * 100)}%) se puede saber si alguien les contestó: los demás se atienden en la Bandeja de 21Online, que no lo informa. </>} Hora de Cuernavaca.</p>
       {elige && <Periodos actual={periodo} alElegir={(p) => { setPeriodo(p); setElige(false); }} alCerrar={() => setElige(false)} />}
     </Pagina>
   );
@@ -124,7 +124,7 @@ function Operacion() {
           <section className="panel">
             <h2 className="mb-2">Hoy en la oficina</h2>
             <Renglon de="Llegaron hoy">{t.llegaron}</Renglon>
-            <Renglon de="De hoy, con contacto registrado">{t.atendidos}</Renglon>
+            <Renglon de="De hoy, con contacto registrado">{t.medibles === 0 ? "No se puede saber" : t.medibles !== undefined && t.medibles < t.llegaron ? `${t.atendidos} de ${t.medibles} medibles` : t.atendidos}</Renglon>
             <Renglon de="Esperan respuesta" tono={t.esperan > 0 ? "text-red" : ""}><Link className="enlace !text-inherit" href="/asesores?ver=reparto">{t.esperan} <Icono n="chevron-right" t={15} /></Link></Renglon>
             <Renglon de="Tiempo promedio de respuesta">{t.minutos === null ? "Sin respuestas que medir" : `${t.minutos} min`}</Renglon>
             <Renglon de="Oficina" tono={t.abierto ? "text-green" : "text-muted"}>{t.abierto ? "Abierta" : "Cerrada: los relojes están detenidos"}</Renglon>

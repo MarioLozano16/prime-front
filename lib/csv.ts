@@ -6,6 +6,14 @@ export function decodificar(b: ArrayBuffer) {
   try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { return new TextDecoder("windows-1252").decode(b); }
 }
 
+/** Para abrir en Excel: con acentos, comillas donde hacen falta y sin que una celda se ejecute como fórmula. */
+export function escribirCsv(filas: (string | number | null)[][]) {
+  return "\uFEFF" + filas.map((f) => f.map((v) => { const t = String(v ?? ""), s = typeof v === "string" && /^[=+\-@\t\r]/.test(t) ? "'" + t : t; return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; }).join(",")).join("\r\n");
+}
+export function descargar(archivo: string, texto: string) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([texto], { type: "text/csv;charset=utf-8" })); a.download = archivo; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 /** Lector de CSV: comillas, saltos dentro de comillas, y coma o punto y coma según el encabezado. */
 export function leerCsv(texto: string): { linea: number; celdas: string[] }[] {
   const t = texto.replace(/^\uFEFF/, "");
