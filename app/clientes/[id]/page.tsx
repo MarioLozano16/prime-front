@@ -7,6 +7,7 @@ import { Dinero, puedeVisitar, Turno, Ventanas, type Ventana } from "@/component
 import { Icono } from "@/componentes/Icono";
 import { hayMarcas, Marcas } from "@/componentes/Marcas";
 import { Foto, usePropiedades, VerPropiedad } from "@/componentes/Propiedad";
+import { Relaciones } from "@/componentes/Relaciones";
 import { useYo } from "@/componentes/Sesion";
 import { Avatar, Boton, Circulo, claseBoton, Datos, Etiqueta, Pestanas, Vacio } from "@/componentes/ui";
 import { abierta, cuandoEs, estadoCita, falta } from "@/componentes/Visita";
@@ -60,7 +61,7 @@ function Ficha({ id }: { id: number }) {
               <div className="pr-budget"><Dinero n={l.presupuesto} /><span>Presupuesto</span></div>
               {dato("Etapa", <>{ETAPAS[l.etapa]} <small className="muted">{hace(l.etapaEn)}</small></>)}{dato("Operación", nombre(TIPOS, l.tipo))}{dato("Zona", l.zona ?? "Por definir")}
               {dato("Forma de pago", l.formaPago ?? "Por definir")}{dato("Plazo", l.plazo ?? "Por definir")}{dato("Llegó", cuando(l.llegoEn))}{l.origen && dato("Vio", l.origenUrl ? <a href={l.origenUrl} target="_blank" rel="noopener noreferrer">{l.origen}</a> : l.origen)}{l.atendidoEn && dato("Atendido", cuando(l.atendidoEn))}
-              <div className="pr-separate pr-between"><h3>Asesor responsable</h3>{manda(yo) && !cerrado(l) && <button type="button" className="pr-link" onClick={() => abrir("asignar")}>{l.asesor ? "Cambiar" : "Asignar"}</button>}</div>
+              <div className="pr-separate pr-between"><h3>Asesor responsable en Salvia</h3>{manda(yo) && !cerrado(l) && <button type="button" className="pr-link" onClick={() => abrir("asignar")}>{l.asesor ? "Cambiar" : "Asignar"}</button>}</div>
               {l.asesor ? <span className="pr-agent"><Avatar de={l.asesor} id={3} className="pr-avatar" tono="pr-tone" />{l.asesor}</span> : <span className="pr-agent pr-open"><Icono n="user-round-plus" />Sin asignar</span>}
             </section>
             <Historia d={d} alAnotar={puede ? () => abrir("nota") : undefined} />
@@ -68,6 +69,7 @@ function Ficha({ id }: { id: number }) {
               {v && <button type="button" className="pr-appointment panel text-left" onClick={() => abrir("visitas")}><span className="pr-row"><Icono n="calendar-days" />{estadoCita(v)}<Icono n="arrow-up-right" /></span><strong>{cuandoEs(v)}</strong>{v.estado === "PROPUESTA" && falta(v) && <small className="mt-1 block text-bronze">Falta confirmar: {falta(v)}</small>}{visitas.length > 1 && <small className="muted mt-1 block">{visitas.length} visitas en total</small>}</button>}
               {p ? <section className="panel pr-house"><h2>Propiedad de interés</h2><button type="button" onClick={() => setVe(true)}><div><Foto p={p} alt={p.titulo} /><span className="rotulo">ID {p.clave}</span></div><div className="pr-between"><b>{p.titulo}</b><Icono n="arrow-up-right" /></div><p className="pr-sub">{dinero(p.precio)} {p.moneda}{p.operacion === "RENTA" && " al mes"}</p></button></section>
                 : l.propiedad ? <section className="panel pr-house"><h2>Propiedad de interés</h2><p>{l.propiedad}</p></section> : <Link href="/propiedades" className={claseBoton()}>Ver propiedades</Link>}
+              <Relaciones id={id} enSalvia={l.asesor} />
               <Datos de={ia}>{(a) => <>{a.resumen && <Resumen texto={a.resumen} />}{a.seguimientos.length > 0 && <Seguimientos a={a} />}<QueHizo a={a} reglas={yo.demo} /></>}</Datos>
             </div>
           </div>

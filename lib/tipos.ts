@@ -91,3 +91,8 @@ export type Piloto = {
 /** Lo que ve el cliente en su enlace. Si ya no está disponible solo llegan número y título. */
 export interface OpcionSeleccion { numero: number; titulo: string; disponible: boolean; precio?: string; medidas?: string[]; destaca?: string[]; considerar?: string; clave?: string; fotos?: string[]; marca?: "FAVORITA" | "DESCARTADA" | null }
 export interface SeleccionCliente { ronda: number; abierta: boolean; respondida: boolean; comentario: string | null; propiedades: OpcionSeleccion[] }
+/** Quién es quién alrededor de un prospecto. Vacío es «no consta», nunca «nadie». */
+export type Relaciones = {
+  en21: boolean; asesora_prospecto: string | null; medio: string | null; entro: string | null; movimiento: string | null; es_cliente: boolean; cliente_desde: string | null; asesoras_cliente: string[]; captadora: string | null; propiedad_estado: string | null;
+  contesto: { quien: string; en: string } | null; otras: { ficha: number | null; propiedad: string | null; etapa: string | null; entro: string | null; medio: string | null; asesora: string | null }[];
+};
