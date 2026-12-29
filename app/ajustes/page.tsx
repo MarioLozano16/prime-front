@@ -1,11 +1,10 @@
 "use client";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
 import { PausaGlobal } from "@/componentes/PausaGlobal";
 import { CambiarClave, useSesion, useYo } from "@/componentes/Sesion";
 import { Tema } from "@/componentes/Tema";
-import { Area, Boton, Campo, claseBoton, Datos, Dialogo, Entrada, Etiqueta, Formulario, Interruptor, Lista, Orden, Pagina, Pestanas, Tarjeta, Vacio, valor } from "@/componentes/ui";
+import { Area, Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Formulario, Interruptor, Lista, Orden, Pagina, Pestanas, Tarjeta, Vacio, valor } from "@/componentes/ui";
 import { api } from "@/lib/api";
 import { cuando, estadoAgente, nombre, ROLES, TIPOS } from "@/lib/formato";
 import { AJUSTES, configura, puedeDarRol } from "@/lib/permisos";
@@ -151,7 +150,7 @@ function Prompts() {
             <div className="flex flex-col gap-4">
               {int.datos && !int.datos.openai.listo && <p className="rounded-[10px] bg-soft px-4 py-3">La IA no está conectada: por ahora contestan las reglas fijas, no estas instrucciones.</p>}
               <div className="grid grid-cols-2 gap-3">
-                <Campo etiqueta="Tema"><select className="entrada" value={actual} disabled={borrador !== null} onChange={(e) => cambiar(e.target.value)}>{claves.map((c) => <option key={c} value={c}>{c === "AGENTE" ? "Agente (personalidad y reglas)" : c === "PILOTO" ? "Piloto institucional" : nombre(TIPOS, c)}</option>)}</select></Campo>
+                <Campo etiqueta="Tema"><select className="entrada" value={actual} disabled={borrador !== null} onChange={(e) => cambiar(e.target.value)}>{claves.map((c) => <option key={c} value={c}>{c === "AGENTE" ? "Agente (personalidad y reglas)" : c === "PILOTO" ? "Piloto institucional" : c === "INTERNO" ? "Asistente interno del equipo" : nombre(TIPOS, c)}</option>)}</select></Campo>
                 <Campo etiqueta="Versión"><select className="entrada" value={p.id} disabled={borrador !== null} onChange={(e) => setId(Number(e.target.value))}>{versiones.map((v) => <option key={v.id} value={v.id}>{v.version}{v.publicado ? " (publicada)" : ""}</option>)}</select></Campo>
               </div>
               {borrador === null ? <>
