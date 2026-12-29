@@ -122,6 +122,8 @@ function Conexiones() {
             {!f.listo && <><p className="my-3">Mientras tanto se ven desde el sitio de la oficina. Falta:</p><Variables xs={f.faltan} /></>}
           </Tarjeta>}
           {c21 && <Tarjeta titulo="21Online" accion={<Etiqueta tono={c21.listo ? "bien" : "alerta"}>{c21.listo ? "Configurado" : "Sin conectar"}</Etiqueta>}>
+            {!!c21.espejo?.length && <ul className="mb-3">{c21.espejo.map((e) => <li key={e.tipo} className="flex flex-wrap justify-between gap-x-3 border-b border-line py-2"><span>{ESPEJO[e.tipo]}</span><span className={e.falla ? "text-red" : "text-muted"}><b className="tabular-nums">{e.total.toLocaleString("es-MX")}</b>{e.falla ? ` · ${e.falla}` : e.leido ? "" : " · Leyendo"}</span></li>)}</ul>}
+            {Object.entries(c21.aplicado ?? {}).filter(([, r]) => r.startsWith("No se aplicó")).map(([k, r]) => <p key={k} className="mb-3 text-red">{k}: {r}</p>)}
             {c21.ultima ? <p>Inventario actualizado: {cuando(c21.ultima.cuando)}, {c21.ultima.fuente === "EXCEL" ? "con el Excel" : c21.ultima.fuente === "SITIO" ? "desde el sitio público de la oficina" : "por la API oficial"}.</p> : <p>Todavía no se importa el inventario.</p>}
             {!c21.listo && <><p className="my-3">Mientras tanto se actualiza a mano, en Propiedades › Importar de 21Online. Para que sea automático falta:</p><Variables xs={c21.faltan} /></>}
           </Tarjeta>}
@@ -130,6 +132,7 @@ function Conexiones() {
     }}</Datos>
   );
 }
+const ESPEJO = { Office: "Oficinas", Member: "Personas", Property: "Propiedades publicadas", Client: "Clientes", Lead: "Prospectos" };
 const Faltan = ({ xs }: { xs: string[] }) => <><p>Faltan estas variables en el servidor:</p><Variables xs={xs} /></>;
 const Variables = ({ xs }: { xs: string[] }) => <ul className="mt-2 flex flex-col gap-1">{xs.map((x) => <li key={x}><code className="break-all rounded bg-soft px-2 py-0.5 text-sm">{x}</code></li>)}</ul>;
 
