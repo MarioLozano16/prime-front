@@ -4,7 +4,7 @@ import { Cifra } from "@/componentes/interno/Resumen";
 import { useYo } from "@/componentes/Sesion";
 import { Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Formulario, Lista, Tarjeta, Vacio, valor } from "@/componentes/ui";
 import { api } from "@/lib/api";
-import { type Control as C, INTERRUPTORES, type Medio, parte, type Persona } from "@/lib/asignaciones";
+import { type Anuncio, type Control as C, INTERRUPTORES, type Medio, parte, type Persona } from "@/lib/asignaciones";
 import { cuando, diaCorto } from "@/lib/formato";
 import { configura } from "@/lib/permisos";
 import { useDatos } from "@/lib/usar";
@@ -14,6 +14,14 @@ export function Medios() {
   return <Tarjeta titulo="Por dónde entran"><p className="mb-3 text-muted">21Online solo puede dárselo a quien captó la propiedad si el prospecto trae la propiedad ligada. Aquí se ve por qué medio llega con ella.</p><div className="mb-3 max-w-xs"><Campo etiqueta="Periodo"><Lista value={dias} onChange={(e) => setDias(e.target.value)} opciones={[["30", "Últimos 30 días"], ["90", "Últimos 90 días"], ["365", "Último año"]]} /></Campo></div>
     <Datos de={de}>{(xs) => !xs.length ? <Vacio>No hay prospectos en ese periodo.</Vacio> : <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Medios de contacto"><table className="w-full text-left text-sm"><thead><tr>{["Medio", "Prospectos", "Con propiedad", "Con captador conocido", "Hoy los tiene su captador"].map((t, i) => <th key={t} className={`py-2 pr-3 ${i ? "text-right" : ""}`}>{t}</th>)}</tr></thead>
       <tbody>{xs.map((m) => <tr key={m.medio} className="border-t border-line"><td className="py-2 pr-3">{m.medio}</td>{[m.total, parte(m.con_propiedad, m.total), parte(m.con_captador, m.total), parte(m.con_su_captador, m.con_captador)].map((x, i) => <td key={i} className="py-2 pr-3 text-right tabular-nums">{x}</td>)}</tr>)}</tbody></table></div>}</Datos></Tarjeta>;
+}
+
+export function Anuncios() {
+  const de = useDatos<Anuncio[]>("/asignaciones/anuncios"), [x, setX] = useState<Anuncio | null>(null);
+  return <Tarjeta titulo="Anuncios"><p className="mb-3 text-muted">Digan una vez qué propiedad promueve cada anuncio y Salvia sabrá cuál le interesa a quien escriba desde ahí. No la liga en 21Online.</p>
+    <Datos de={de}>{(xs) => !xs.length ? <Vacio>Nadie ha escrito desde un anuncio, o los avisos de Zernio están apagados.</Vacio> : <ul className="divide-y divide-line">{xs.map((a) => <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="min-w-0 flex-1 basis-60"><b className="break-words">{a.nombre ?? a.id}</b><span className="block text-sm text-muted">{a.personas === 1 ? "1 persona" : `${a.personas} personas`} · {cuando(a.ultimo)}{a.campana && ` · Campaña: ${a.campana}`}{a.captador && ` · La captó ${a.captador}`}</span></span>
+      <span className="flex flex-wrap items-center gap-2"><Etiqueta tono={a.propiedad ? "bien" : a.revisado ? "normal" : "aviso"}>{a.propiedad ?? (a.revisado ? "Promueve varias" : "Sin revisar")}</Etiqueta><Boton className="small" aria-label={`Cambiar la propiedad de ${a.nombre ?? a.id}`} onClick={() => setX(a)}>Cambiar</Boton></span></li>)}</ul>}</Datos>
+    {x && <Dialogo titulo={x.nombre ?? x.id} alCerrar={() => setX(null)}><Formulario boton="Guardar" listo="Guardado" alListo={() => setX(null)} alEnviar={(f) => api(`/asignaciones/anuncios/${encodeURIComponent(x.id)}`, "PUT", { clave: valor(f, "clave") })}><Campo etiqueta="Clave de la propiedad (vacía si promueve varias)"><Entrada name="clave" maxLength={40} defaultValue={x.propiedad ?? ""} /></Campo></Formulario></Dialogo>}</Tarjeta>;
 }
 
 export function Equipo() {

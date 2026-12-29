@@ -1,10 +1,10 @@
 /** Lo que entrega /api/v1/asignaciones: la comparación entre lo que repartió 21Online y las reglas de JL Prime. */
 export type Caso = {
   id: number; estado: string; entro_en: string; detectado_en: string; verificado_en: string | null; resuelto_en: string | null; canal: string | null; regla: string | null; certeza: string | null; motivo: string | null; detalle: string | null;
-  acerto: boolean | null; revisada_por: string | null; cliente: string; telefono: string | null; inicial: string | null; actual: string | null; toca: string | null; captador: string | null; propiedad: string | null; propiedad_de: string | null;
+  acerto: boolean | null; clase: string | null; porque: string | null; propiedad_estado: string | null; revisada_por: string | null; cliente: string; telefono: string | null; inicial: string | null; actual: string | null; toca: string | null; captador: string | null; propiedad: string | null; propiedad_de: string | null;
 };
 export type Panorama = {
-  encendida: boolean; detenido: boolean; desde: string | null; noAsigna: string | null; sinGuardia: string[]; casos: Caso[];
+  encendida: boolean; detenido: boolean; desde: string | null; noAsigna: string | null; sinGuardia: string[]; casos: Caso[]; clases?: { clase: string; total: number }[]; vinculos?: { estado: string; como: string | null; total: number }[];
   resumen: { total: number; correctas: number; equivocadas: number; sin_determinar: number; por_corregir: number; por_revisar: number; corregidas: number; minutos_en_detectar: number | null; minutos_en_corregir: number | null };
 };
 export type Detalle = Caso & {
@@ -12,6 +12,7 @@ export type Detalle = Caso & {
   propiedades: { clave: string; que: string; evidencia: string; quien: string; en: string }[]; historia: { tipo: string; texto: string; quien: string; en: string }[];
 };
 export type Medio = { medio: string; total: number; con_propiedad: number; con_captador: number; con_su_captador: number; sin_asesor: number };
+export type Anuncio = { id: string; nombre: string | null; campana: string | null; personas: number; ultimo: string; propiedad: string | null; captador: string | null; revisado: boolean };
 export type Persona = { id: number; nombre: string; activo: boolean; participa: boolean | null; ausente_desde: string | null; ausente_hasta: string | null; motivo: string | null; quien: string | null; en: string | null };
 export type Control = { valores: { clave: string; valor: string; nota: string }[]; detenido: boolean; paroFijo: boolean; ejecucionServidor: boolean; leidoEsteMes: number; cambios: { clave: string; antes: string | null; despues: string; motivo: string; quien: string; en: string }[] };
 
@@ -21,12 +22,18 @@ export const ESTADOS: Record<string, [string, Tono]> = {
   RESPONSABLE_CONFIRMADO: ["Corregida y confirmada", "bien"], CAMBIO_MANUAL: ["Cambiada por una persona", "normal"], REQUIERE_REVISION: ["La decide la oficina", "aviso"], ERROR_DEFINITIVO: ["No se pudo confirmar", "alerta"], CANCELADO: ["Cancelada", "normal"],
 };
 export const estado = (k: string): [string, Tono] => (Object.hasOwn(ESTADOS, k) ? ESTADOS[k] : [k, "normal"]);
+/** Cómo llegó cada prospecto. Seguir la configuración de 21Online no es un error suyo, aunque JL Prime pida otra cosa. */
+export const CLASES: Record<string, string> = {
+  CORRECTA_CLIENTE: "Bien: ya era su cliente", CORRECTA_CAPTADOR: "Bien: captó la propiedad", CORRECTA_GUARDIA: "Bien: estaba de guardia", CORRECTA_CARGA: "Bien: tenía menos clientes",
+  DIFERENCIA_POLITICA: "21Online siguió su configuración, distinta a la regla de JL Prime", POR_ACLARAR: "No se explica con la configuración: hay que revisarlo", INTERVENCION: "Lo tiene que resolver una persona", SIN_INFORMACION: "Falta información",
+};
+export const PROPIEDAD: Record<string, string> = { VINCULADA_21: "Ligada en 21Online", SOLO_SALVIA: "Solo la identificó Salvia; en 21Online no está ligada", SIN_PROPIEDAD: "Sin propiedad identificada" };
 export const EVIDENCIAS: Record<string, string> = { SOLICITADA: "La pidió el cliente", VINCULADA_21: "La ligó 21Online", CONFIRMADA: "Confirmada", RECOMENDADA: "Se le recomendó", DESCARTADA: "Descartada", CORREGIDA: "La indicó la oficina" };
-export const INTERRUPTORES: Record<string, string> = { sombra: "Comparar asignaciones", prioritario: "Lectura rápida", ejecucion: "Asignar en 21Online", emergencia: "Paro de emergencia" };
+export const INTERRUPTORES: Record<string, string> = { sombra: "Comparar asignaciones", prioritario: "Lectura rápida", ejecucion: "Asignar en 21Online", emergencia: "Paro de emergencia", reparto_nuevo: "21Online ya usa el reparto nuevo" };
 
 export const FILTROS: [string, string, (c: Caso) => boolean][] = [
   ["todos", "Todos", () => true], ["corregir", "Por corregir", (c) => c.estado === "EJECUCION_NO_DISPONIBLE"], ["revisar", "Por revisar", (c) => ["REQUIERE_REVISION", "INFORMACION_INSUFICIENTE", "ERROR_DEFINITIVO"].includes(c.estado) && !c.revisada_por],
-  ["bien", "Correctos", (c) => ["ASIGNACION_CORRECTA", "RESPONSABLE_CONFIRMADO"].includes(c.estado)],
+  ["politica", "Por configuración", (c) => c.clase === "DIFERENCIA_POLITICA"], ["bien", "Correctos", (c) => ["ASIGNACION_CORRECTA", "RESPONSABLE_CONFIRMADO"].includes(c.estado)],
 ];
 /** El porcentaje solo se calcula sobre lo que sí se pudo comprobar, y siempre dice sobre cuántos. */
 export function acierto(r: { correctas: number; equivocadas: number }) {

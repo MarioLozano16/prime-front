@@ -1,13 +1,14 @@
 "use client";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { Control, Equipo, Medios } from "@/componentes/asignaciones/Ajustes";
+import { Anuncios, Control, Equipo, Medios } from "@/componentes/asignaciones/Ajustes";
 import { Casos } from "@/componentes/asignaciones/Casos";
 import { useYo } from "@/componentes/Sesion";
 import { Pagina, Pestanas, Vacio } from "@/componentes/ui";
 import { captura, configura } from "@/lib/permisos";
 
-const PARTES: [string, string, () => React.ReactNode][] = [["prospectos", "Prospectos", Casos], ["medios", "Por dónde entran", Medios], ["equipo", "Equipo", Equipo], ["control", "Control", Control]];
+const Entradas = () => <div className="flex flex-col gap-4"><Medios /><Anuncios /></div>;
+const PARTES: [string, string, () => React.ReactNode][] = [["prospectos", "Prospectos", Casos], ["medios", "Por dónde entran", Entradas], ["equipo", "Equipo", Equipo], ["control", "Control", Control]];
 export default function Pagina_() { return <Suspense><Asignaciones /></Suspense>; }
 function Asignaciones() {
   const yo = useYo(), ve = PARTES.filter(([x]) => x !== "control" || configura(yo)), pide = useSearchParams().get("ver"), [id, , Parte] = ve.find(([x]) => x === pide) ?? ve[0];

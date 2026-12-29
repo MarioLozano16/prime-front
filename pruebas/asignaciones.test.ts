@@ -12,6 +12,7 @@ describe("control de asignaciones", () => {
   it("lo que falta por saber no se cuenta como error", () => {
     const cuales = (c: Caso) => FILTROS.filter(([, , f]) => f(c)).map(([id]) => id);
     expect(cuales(caso({ estado: "INFORMACION_INSUFICIENTE" }))).toEqual(["todos", "revisar"]); expect(cuales(caso({ estado: "INFORMACION_INSUFICIENTE", revisada_por: "Gerencia" }))).toEqual(["todos"]); expect(cuales(caso({ estado: "EJECUCION_NO_DISPONIBLE" }))).toEqual(["todos", "corregir"]);
+    expect(cuales(caso({ estado: "CAMBIO_MANUAL", clase: "DIFERENCIA_POLITICA" }))).toEqual(["todos", "politica"]);
     expect(estado("OTRO_NUEVO")).toEqual(["OTRO_NUEVO", "normal"]);
   });
   it("lo ven Dirección y Gerencia, nunca una asesora ni la demostración", () => {
