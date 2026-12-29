@@ -29,7 +29,7 @@ npm run e2e                       # compila y prueba con la API interceptada
 ## Dónde está cada cosa
 
 - `app/`: una carpeta por pantalla. `componentes/`: lo que se comparte.
-- Rutas: `/` inicio, `/bandeja` conversaciones, `/clientes` prospectos (tablero y lista), `/agenda`, `/propiedades`, `/asesores` equipo (carga, guardias y reparto), `/inteligencia` centro y `/inteligencia/agente` configuración y simulador. `/embudo`, `/guardias`, `/reparto` y `/pruebas` redirigen.
+- Rutas: `/` inicio, `/bandeja` conversaciones, `/clientes` prospectos (tablero y lista), `/agenda`, `/propiedades`, `/asesores` equipo (carga, guardias y reparto), `/inteligencia` centro y `/inteligencia/agente` configuración y simulador, `/finanzas` solo Administración (por ahora solo la vista, sin datos). `/embudo`, `/guardias`, `/reparto` y `/pruebas` redirigen.
 - `app/salvia/`: estilos del diseño Salvia, uno por pantalla; lo propio va en `ajustes.css`. El tema se guarda en el navegador y empieza en claro.
 - `componentes/Inventario.tsx`: importación del Excel de 21Online. El archivo solo viaja al servidor: no lo suba al repositorio, que es público.
 - `componentes/Agente.tsx`: qué hizo la IA con un cliente.

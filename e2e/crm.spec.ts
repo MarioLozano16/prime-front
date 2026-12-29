@@ -223,7 +223,7 @@ test("encabezados de seguridad", async ({ request }) => {
   expect(h["referrer-policy"]).toBe("no-referrer");
 });
 
-const RUTAS = ["/", "/bandeja?cliente=1", "/clientes", "/clientes?vista=lista", "/clientes?vista=lista&etapa=PERDIDO", "/clientes/1", "/agenda", "/propiedades", "/asesores", "/asesores?ver=guardias", "/asesores?ver=reparto", "/monitor", "/inteligencia", "/inteligencia/agente", "/reportes", "/ajustes", "/ajustes?ver=reglas", "/ajustes?ver=prompts", "/ajustes?ver=integraciones", "/ajustes?ver=usuarios", "/ajustes?ver=auditoria"];
+const RUTAS = ["/", "/bandeja?cliente=1", "/clientes", "/clientes?vista=lista", "/clientes?vista=lista&etapa=PERDIDO", "/clientes/1", "/agenda", "/propiedades", "/asesores", "/asesores?ver=guardias", "/asesores?ver=reparto", "/monitor", "/inteligencia", "/inteligencia/agente", "/reportes", "/finanzas", "/ajustes", "/ajustes?ver=reglas", "/ajustes?ver=prompts", "/ajustes?ver=integraciones", "/ajustes?ver=usuarios", "/ajustes?ver=auditoria"];
 for (const ancho of [320, 390, 768, 1024, 1280, 1440]) for (const tema of ["claro", "oscuro"]) {
   if (tema === "oscuro" && ancho !== 390 && ancho !== 1440) continue; // el tema solo cambia colores: con dos anchos basta
   test(`${ancho} px, ${tema}: ninguna pantalla se desborda ni falla, y todo se puede tocar`, async ({ page }) => {
@@ -252,7 +252,7 @@ test("móvil: el menú lleva a todo, también a lo de administración", async ({
   await montar(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Abrir menú" }).click();
-  for (const n of ["Inicio", "Conversaciones", "Prospectos", "Agenda", "Propiedades", "Equipo", "Inteligencia", "Reportes", "Instrucciones de la IA", "Integraciones", "Usuarios", "Auditoría", "Mi cuenta"]) await expect(page.getByRole("dialog").getByRole("link", { name: n, exact: true })).toBeVisible();
+  for (const n of ["Inicio", "Conversaciones", "Prospectos", "Agenda", "Propiedades", "Equipo", "Inteligencia", "Reportes", "Finanzas", "Instrucciones de la IA", "Integraciones", "Usuarios", "Auditoría", "Mi cuenta"]) await expect(page.getByRole("dialog").getByRole("link", { name: n, exact: true })).toBeVisible();
   await page.getByRole("dialog").getByRole("link", { name: "Propiedades" }).click();
   await expect(page.getByRole("heading", { name: "Propiedades", level: 1 })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -808,6 +808,32 @@ test("piloto: la entrega en 21Online solo avanza cuando alguien la comprueba", a
   await page.getByRole("button", { name: "Ya lo vi asignado en 21Online" }).click();
   await expect(page.getByRole("button", { name: "La asesora confirmó el aviso" })).toBeVisible();
   expect(ordenes("/piloto/entregas/9/comprobar")[0]?.cuerpo).toEqual({ estado: "ASIGNADO_EN_21ONLINE" });
+});
+
+test("administración: agrega a otro administrador", async ({ page }) => {
+  const { ordenes } = await montar(page);
+  await page.goto("/ajustes?ver=usuarios");
+  await page.getByRole("button", { name: "Agregar usuario" }).click();
+  const d = page.getByRole("dialog");
+  await d.getByLabel("Correo").fill("otra@example.com");
+  await d.getByLabel("Nombre").fill("Otra Persona");
+  await d.locator("select[name=rol]").selectOption({ label: "Administrador" });
+  await d.getByLabel("Contraseña temporal").fill("clave-de-prueba");
+  await d.getByRole("button", { name: "Guardar" }).click();
+  await expect(d).toHaveCount(0);
+  expect(ordenes("/usuarios").map((p) => p.cuerpo)).toEqual([{ correo: "otra@example.com", nombre: "Otra Persona", rol: "ADMIN", asesorId: null, activo: true, clave: "clave-de-prueba" }]);
+});
+
+test("finanzas: solo Administración la ve", async ({ page }) => {
+  const { w } = await montar(page);
+  await page.goto("/finanzas");
+  await expect(page.getByText("Próximamente")).toBeVisible();
+  w.rol = "DIRECCION";
+  await page.reload();
+  await expect(page.getByText("No tiene permiso para ver esta página.")).toBeVisible();
+  await page.getByRole("button", { name: /^Menú y opciones/ }).click();
+  await expect(page.getByRole("dialog").getByRole("link", { name: "Reportes" })).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("link", { name: "Finanzas" })).toHaveCount(0);
 });
 
 test("piloto: solo lo ve Dirección, nunca la demostración", async ({ page }) => {

@@ -26,6 +26,9 @@ describe("permisos", () => {
     expect(["/inteligencia/agente", "/reportes", "/clientes/1", "/"].map((r) => puedeVer(r, yo("OFICINA")))).toEqual([false, false, true, true]);
     expect(puedeVer("/inteligencia", yo("DIRECCION"))).toBe(true);
   });
+  it("finanzas es solo de administración", () => {
+    expect((["ADMIN", "DIRECCION", "OFICINA", "ASESOR", "CONSULTA"] as Rol[]).map((r) => puedeVer("/finanzas", yo(r)))).toEqual([true, false, false, false, false]);
+  });
   it("solo el dueño del turno acepta o suelta", () => {
     expect(puedeAceptar(yo("ASESOR", 7), { asesorId: 7, reparto: "AVISADO" })).toBe(true);
     expect(puedeAceptar(yo("ASESOR", 7), { asesorId: 8, reparto: "AVISADO" })).toBe(false);

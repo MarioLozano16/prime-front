@@ -30,6 +30,7 @@ export const ADMINISTRACION: Seccion[] = [
   { ruta: "/inteligencia/agente", nombre: "Configurar y probar al agente", icono: "sliders-horizontal", ve: dirige },
   { ruta: "/inteligencia/piloto", nombre: "Piloto en el número institucional", icono: "message-circle", ve: configura },
   { ruta: "/reportes", nombre: "Reportes", icono: "file-text", ve: dirige },
+  { ruta: "/finanzas", nombre: "Finanzas", icono: "chart-pie", ve: administra },
   { ruta: "/ajustes?ver=reglas", nombre: "Agente, consumo y reparto", icono: "settings-2", ve: manda },
   { ruta: "/ajustes?ver=prompts", nombre: "Instrucciones de la IA", icono: "notebook-pen", ve: dirige },
   { ruta: "/ajustes?ver=integraciones", nombre: "Integraciones", icono: "key-round", ve: manda },
@@ -37,7 +38,7 @@ export const ADMINISTRACION: Seccion[] = [
   { ruta: "/ajustes?ver=auditoria", nombre: "Auditoría", icono: "history", ve: dirige },
   { ruta: "/ajustes", nombre: "Mi cuenta", icono: "user-round" },
 ];
-export const puedeVer = (ruta: string, u: Quien) => dirige(u) || !["/inteligencia", "/reportes"].some((r) => ruta.startsWith(r));
+export const puedeVer = (ruta: string, u: Quien) => ruta.startsWith("/finanzas") ? administra(u) : dirige(u) || !["/inteligencia", "/reportes"].some((r) => ruta.startsWith(r));
 export const AJUSTES: { id: string; nombre: string; ve: (u: Quien) => boolean }[] = [
   { id: "cuenta", nombre: "Mi cuenta", ve: () => true },
   { id: "reglas", nombre: "Agente, consumo y reparto", ve: manda },
