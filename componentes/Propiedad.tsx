@@ -76,6 +76,12 @@ function Galeria({ p, sube }: { p: Propiedad; sube: boolean }) {
   );
 }
 
+/** Lo demás que 21Online tiene de la propiedad. Si no trae nada, no ocupa lugar. */
+function De21({ id }: { id: number }) {
+  const { datos } = useDatos<{ nombre: string; valor: string }[]>(`/propiedades/${id}/21online`, false);
+  return datos?.length ? <section className="mb-3"><h3>Más datos de 21Online</h3><dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">{datos.map((d) => <div key={d.nombre} className="contents"><dt className="text-muted">{d.nombre}</dt><dd className="break-words">{d.valor}</dd></div>)}</dl></section> : null;
+}
+
 export function VerPropiedad({ p, captador, alEditar, alCerrar }: { p: Propiedad; captador?: string; alEditar?: () => void; alCerrar: () => void }) {
   const leads = useDatos<Fila[]>("/leads");
   return (
@@ -88,6 +94,7 @@ export function VerPropiedad({ p, captador, alEditar, alCerrar }: { p: Propiedad
         <p className="mb-3 flex flex-wrap gap-2"><Etiqueta tono={p.estado === "ACTIVA" ? "bien" : "aviso"}>{PROPIEDADES[p.estado]}</Etiqueta><Etiqueta>{operacion(p)}</Etiqueta></p>
         {p.caracteristicas && <p className="mb-3 whitespace-pre-wrap break-words">{p.caracteristicas}</p>}
         {p.descripcion && <p className="mb-3 whitespace-pre-wrap break-words">{p.descripcion}</p>}
+        <De21 id={p.id} />
         {captador && <p className="muted mb-4">Captador: {captador}</p>}
         <h3>Prospectos interesados</h3>
         <Datos de={leads}>{(ls) => {

@@ -9,7 +9,7 @@ import { Avatar, Boton, Campo, claseBoton, Datos, Dialogo, Entrada, Etiqueta, Fo
 import { api } from "@/lib/api";
 import { actividad, siguiente } from "@/lib/embudo";
 import { estadoAgente, ETAPAS, hace, hora, hoy, interes, masDias, queda, rango, ROLES, titular } from "@/lib/formato";
-import { dirige, manda, puedeSoltar } from "@/lib/permisos";
+import { configura, dirige, manda, puedeSoltar } from "@/lib/permisos";
 import type { AgenteEstado, CitaVista, Fila, Resumen, Tablero } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 
@@ -24,12 +24,13 @@ export default function Inicio() {
   return (
     <Pagina className="ovPage" sobre={`${ROLES[yo.rol]} · Cuernavaca`} titulo="Panorama comercial" accion={<>
       <Boton aria-haspopup="dialog" aria-label={`Periodo: ${rango(periodo.desde, periodo.hasta)}`} onClick={() => setElige(true)}><Icono n="calendar-days" t={16} />{rango(periodo.desde, periodo.hasta)}</Boton>
+      {configura(yo) && <Link href="/direccion" className={claseBoton()}><Icono n="chart-pie" t={17} />Ver 21Online</Link>}
       {dirige(yo) && <Link href="/inteligencia" className={claseBoton("principal")}><Icono n="sparkles" t={17} />Consultar IA</Link>}
     </>}>
       {mios.length > 0 && <section className="mb-5"><h2 className="mb-3">Le toca responder</h2><EnReparto leads={mios} /></section>}
       <Datos de={r}>{(x) => (
         <div className="panel ovStats">
-          <Kpi icono="user-round-plus" nombre="Prospectos nuevos" de={x.nuevos} /><Kpi icono="messages-square" nombre="Contactados" de={x.contactados} />
+          <Kpi icono="user-round-plus" nombre="Prospectos nuevos" de={x.nuevos} /><Kpi icono="messages-square" nombre="Contactos registrados" de={x.contactados} />
           <Kpi icono="house" nombre="Visitas agendadas" de={x.visitas} /><Kpi icono="key-round" nombre="Cierres" de={x.cierres} />
         </div>
       )}</Datos>
@@ -53,7 +54,7 @@ export default function Inicio() {
       </div>
       <Seguimiento de={leads} />
       <Operacion />
-      <p className="ovCaption">Prospectos por fecha de llegada; contactados, visitas y cierres por la fecha en que ocurrieron. Hora de Cuernavaca.</p>
+      <p className="ovCaption">Prospectos por fecha de llegada; contactos, visitas y cierres por la fecha en que ocurrieron. Lo que se contesta en la Bandeja de 21Online no llega aquí: un número bajo no quiere decir que no los atiendan. Hora de Cuernavaca.</p>
       {elige && <Periodos actual={periodo} alElegir={(p) => { setPeriodo(p); setElige(false); }} alCerrar={() => setElige(false)} />}
     </Pagina>
   );
@@ -123,7 +124,7 @@ function Operacion() {
           <section className="panel">
             <h2 className="mb-2">Hoy en la oficina</h2>
             <Renglon de="Llegaron hoy">{t.llegaron}</Renglon>
-            <Renglon de="De hoy, ya atendidos">{t.atendidos}</Renglon>
+            <Renglon de="De hoy, con contacto registrado">{t.atendidos}</Renglon>
             <Renglon de="Esperan respuesta" tono={t.esperan > 0 ? "text-red" : ""}><Link className="enlace !text-inherit" href="/asesores?ver=reparto">{t.esperan} <Icono n="chevron-right" t={15} /></Link></Renglon>
             <Renglon de="Tiempo promedio de respuesta">{t.minutos === null ? "Sin respuestas que medir" : `${t.minutos} min`}</Renglon>
             <Renglon de="Oficina" tono={t.abierto ? "text-green" : "text-muted"}>{t.abierto ? "Abierta" : "Cerrada: los relojes están detenidos"}</Renglon>

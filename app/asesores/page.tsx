@@ -7,6 +7,7 @@ import { EnReparto, EnVivo } from "@/componentes/EnReparto";
 import { ImportarDirectorio } from "@/componentes/Directorio";
 import { Guardias } from "@/componentes/Guardias";
 import { Icono } from "@/componentes/Icono";
+import { Foto } from "@/componentes/Propiedad";
 import { useYo } from "@/componentes/Sesion";
 import { Avatar, Boton, Campo, claseBoton, Datos, Dialogo, Entrada, Etiqueta, Formulario, Interruptor, Lista, Orden, Pagina, Pestanas, Vacio, valor } from "@/componentes/ui";
 import { api } from "@/lib/api";
@@ -47,6 +48,7 @@ function Equipo() {
       {asigna && <Ordenar leads={asigna} accion="asignar" alCerrar={() => setAsigna(null)} />}
       {suyo && !edita && (
         <Dialogo titulo={suyo.nombre} alCerrar={() => setVe(null)}>
+          {(suyo.foto || suyo.puesto) && <div className="mb-3 flex items-center gap-3">{suyo.foto && <span className="block size-16 flex-none overflow-hidden rounded-full"><Foto p={{ fotoUrl: suyo.foto }} alt="" t={24} /></span>}{suyo.puesto && <span className="muted">{suyo.puesto}</span>}</div>}
           <Cifras a={suyo} ls={ls} citas={citas.datos} />
           <h3 className="mb-1 mt-5">Prospectos a cargo</h3>
           <div className="eq-boxlink">{ls.filter((l) => l.asesorId === suyo.id && !cerrado(l)).slice(0, 20).map((l) => <Link key={l.id} className="eq-line" href={`/clientes/${l.id}`}>{l.cliente} <span className="eq-tiny">{ETAPAS[l.etapa]} <Icono n="chevron-right" t={14} /></span></Link>)}{!ls.some((l) => l.asesorId === suyo.id && !cerrado(l)) && <p className="eq-small">Sin casos abiertos.</p>}</div>

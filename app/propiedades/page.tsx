@@ -15,11 +15,11 @@ import { useDatos } from "@/lib/usar";
 
 export default function Propiedades() {
   const yo = useYo(), de = useDatos<Propiedad[]>("/propiedades"), as = useDatos<Asesor[]>("/asesores");
-  const [q, setQ] = useState(""), [op, setOp] = useState(""), [zona, setZona] = useState(""), [estado, setEstado] = useState(""), [limite, setLimite] = useState(60);
+  const [q, setQ] = useState(""), [op, setOp] = useState(""), [zona, setZona] = useState(""), [estado, setEstado] = useState(""), [capta, setCapta] = useState(""), [limite, setLimite] = useState(60);
   const [ve, setVe] = useState<number | null>(null), [edita, setEdita] = useState<Propiedad | "nueva" | null>(null), [importa, setImporta] = useState<"csv" | "21online" | null>(null);
-  const todas = de.datos ?? [], t = plano(q), xs = todas.filter((p) => (!estado || p.estado === estado) && (!op || p.operacion === op) && (!zona || p.zona === zona) && (!t || plano([p.clave, p.titulo, p.zona, p.tipo].join(" ")).includes(t)));
+  const todas = de.datos ?? [], t = plano(q), xs = todas.filter((p) => (!estado || p.estado === estado) && (!op || p.operacion === op) && (!zona || p.zona === zona) && (!capta || String(p.captadorId ?? "ninguno") === capta) && (!t || plano([p.clave, p.titulo, p.zona, p.tipo].join(" ")).includes(t)));
   const vista = todas.find((p) => p.id === ve), captador = (p: Propiedad) => (p.captadorId === null ? undefined : as.datos?.find((a) => a.id === p.captadorId)?.nombre ?? "Otro asesor");
-  const limpiar = () => { setQ(""); setOp(""); setZona(""); setEstado(""); };
+  const limpiar = () => { setQ(""); setOp(""); setZona(""); setEstado(""); setCapta(""); };
   return (
     <Pagina sobre="Cuernavaca · Morelos" titulo="Propiedades" accion={<>
       <Link href="/agenda" className={claseBoton()}><Icono n="calendar-days" />Ver agenda</Link>
@@ -31,6 +31,7 @@ export default function Propiedades() {
         <Lista className="" aria-label="Operación" vacia="Todas las operaciones" opciones={{ VENTA: "Venta", RENTA: "Renta" }} value={op} onChange={(e) => setOp(e.target.value)} />
         <Lista className="" aria-label="Zona" vacia="Todas las zonas" opciones={[...new Set(todas.map((p) => p.zona))].sort((a, b) => a.localeCompare(b, "es")).map((z) => [z, z])} value={zona} onChange={(e) => setZona(e.target.value)} />
         <Lista className="" aria-label="Estado" vacia="Todos los estados" opciones={PROPIEDADES} value={estado} onChange={(e) => setEstado(e.target.value)} />
+        <Lista className="" aria-label="Captador" vacia="Todos los captadores" opciones={[["ninguno", "Sin captador en el equipo"], ...(as.datos ?? []).filter((a) => todas.some((p) => p.captadorId === a.id)).map((a) => [String(a.id), a.nombre])]} value={capta} onChange={(e) => setCapta(e.target.value)} />
         <span className="ag-count muted" role="status">{xs.length} {xs.length === 1 ? "inmueble" : "inmuebles"}</span>
       </div>
       <Datos de={de}>{() => <>

@@ -12,7 +12,8 @@ export type Detalle = Caso & {
   propiedades: { clave: string; que: string; evidencia: string; quien: string; en: string }[]; historia: { tipo: string; texto: string; quien: string; en: string }[];
 };
 export type Medio = { medio: string; total: number; con_propiedad: number; con_captador: number; con_su_captador: number; sin_asesor: number };
-export type Anuncio = { id: string; nombre: string | null; campana: string | null; personas: number; ultimo: string; propiedad: string | null; captador: string | null; revisado: boolean };
+export type Anuncio = { id: string; nombre: string | null; campana: string | null; personas: number; ultimo: string; propiedad: string | null; captador: string | null; revisado: boolean; parece?: string | null };
+export type Entradas = { falta: string | null; solicitudes: { id: number; estado: string; detalle: string | null; creada_en: string; enviada_en: string | null; cerrada_en: string | null; telefono: string; propiedad: string }[] };
 export type Persona = { id: number; nombre: string; activo: boolean; participa: boolean | null; ausente_desde: string | null; ausente_hasta: string | null; motivo: string | null; quien: string | null; en: string | null };
 export type Control = { valores: { clave: string; valor: string; nota: string }[]; detenido: boolean; paroFijo: boolean; ejecucionServidor: boolean; leidoEsteMes: number; cambios: { clave: string; antes: string | null; despues: string; motivo: string; quien: string; en: string }[] };
 
@@ -28,6 +29,7 @@ export const CLASES: Record<string, string> = {
   DIFERENCIA_POLITICA: "21Online siguió su configuración, distinta a la regla de JL Prime", POR_ACLARAR: "No se explica con la configuración: hay que revisarlo", INTERVENCION: "Lo tiene que resolver una persona", SIN_INFORMACION: "Falta información",
 };
 export const PROPIEDAD: Record<string, string> = { VINCULADA_21: "Ligada en 21Online", SOLO_SALVIA: "Solo la identificó Salvia; en 21Online no está ligada", SIN_PROPIEDAD: "Sin propiedad identificada" };
+export const ENTRADAS: Record<string, [string, Tono]> = { PENDIENTE: ["En espera", "normal"], ENVIANDO: ["Enviando", "aviso"], VERIFICANDO: ["Buscándola en 21Online", "aviso"], CONFIRMADA: ["Quedó bien", "bien"], DIFERENTE: ["Quedó distinta", "alerta"], YA_EXISTIA: ["Ya estaba en 21Online", "normal"], RECHAZADA: ["La rechazó 21Online", "alerta"], INCIDENCIA: ["Hay que buscarla a mano", "alerta"] };
 export const EVIDENCIAS: Record<string, string> = { SOLICITADA: "La pidió el cliente", VINCULADA_21: "La ligó 21Online", CONFIRMADA: "Confirmada", RECOMENDADA: "Se le recomendó", DESCARTADA: "Descartada", CORREGIDA: "La indicó la oficina" };
 export const INTERRUPTORES: Record<string, string> = { sombra: "Comparar asignaciones", prioritario: "Lectura rápida", ejecucion: "Asignar en 21Online", emergencia: "Paro de emergencia", reparto_nuevo: "21Online ya usa el reparto nuevo" };
 

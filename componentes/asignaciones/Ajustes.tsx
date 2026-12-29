@@ -4,7 +4,7 @@ import { Cifra } from "@/componentes/interno/Resumen";
 import { useYo } from "@/componentes/Sesion";
 import { Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Formulario, Lista, Tarjeta, Vacio, valor } from "@/componentes/ui";
 import { api } from "@/lib/api";
-import { type Anuncio, type Control as C, INTERRUPTORES, type Medio, parte, type Persona } from "@/lib/asignaciones";
+import { type Anuncio, type Control as C, type Entradas, ENTRADAS, INTERRUPTORES, type Medio, parte, type Persona } from "@/lib/asignaciones";
 import { cuando, diaCorto } from "@/lib/formato";
 import { configura } from "@/lib/permisos";
 import { useDatos } from "@/lib/usar";
@@ -19,9 +19,15 @@ export function Medios() {
 export function Anuncios() {
   const de = useDatos<Anuncio[]>("/asignaciones/anuncios"), [x, setX] = useState<Anuncio | null>(null);
   return <Tarjeta titulo="Anuncios"><p className="mb-3 text-muted">Digan una vez qué propiedad promueve cada anuncio y Salvia sabrá cuál le interesa a quien escriba desde ahí. No la liga en 21Online.</p>
-    <Datos de={de}>{(xs) => !xs.length ? <Vacio>Nadie ha escrito desde un anuncio, o los avisos de Zernio están apagados.</Vacio> : <ul className="divide-y divide-line">{xs.map((a) => <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="min-w-0 flex-1 basis-60"><b className="break-words">{a.nombre ?? a.id}</b><span className="block text-sm text-muted">{a.personas === 1 ? "1 persona" : `${a.personas} personas`} · {cuando(a.ultimo)}{a.campana && ` · Campaña: ${a.campana}`}{a.captador && ` · La captó ${a.captador}`}</span></span>
+    <Datos de={de}>{(xs) => !xs.length ? <Vacio>Nadie ha escrito desde un anuncio, o los avisos de Zernio están apagados.</Vacio> : <ul className="divide-y divide-line">{xs.map((a) => <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="min-w-0 flex-1 basis-60"><b className="break-words">{a.nombre ?? a.id}</b><span className="block text-sm text-muted">{a.personas === 1 ? "1 persona" : `${a.personas} personas`} · {cuando(a.ultimo)}{a.campana && ` · Campaña: ${a.campana}`}{a.captador && ` · La captó ${a.captador}`}</span>{!a.revisado && a.parece && <span className="block text-sm">Se parece a la <b>{a.parece}</b>: confírmenlo</span>}</span>
       <span className="flex flex-wrap items-center gap-2"><Etiqueta tono={a.propiedad ? "bien" : a.revisado ? "normal" : "aviso"}>{a.propiedad ?? (a.revisado ? "Promueve varias" : "Sin revisar")}</Etiqueta><Boton className="small" aria-label={`Cambiar la propiedad de ${a.nombre ?? a.id}`} onClick={() => setX(a)}>Cambiar</Boton></span></li>)}</ul>}</Datos>
-    {x && <Dialogo titulo={x.nombre ?? x.id} alCerrar={() => setX(null)}><Formulario boton="Guardar" listo="Guardado" alListo={() => setX(null)} alEnviar={(f) => api(`/asignaciones/anuncios/${encodeURIComponent(x.id)}`, "PUT", { clave: valor(f, "clave") })}><Campo etiqueta="Clave de la propiedad (vacía si promueve varias)"><Entrada name="clave" maxLength={40} defaultValue={x.propiedad ?? ""} /></Campo></Formulario></Dialogo>}</Tarjeta>;
+    {x && <Dialogo titulo={x.nombre ?? x.id} alCerrar={() => setX(null)}><Formulario boton="Guardar" listo="Guardado" alListo={() => setX(null)} alEnviar={(f) => api(`/asignaciones/anuncios/${encodeURIComponent(x.id)}`, "PUT", { clave: valor(f, "clave") })}><Campo etiqueta="Clave de la propiedad (vacía si promueve varias)"><Entrada name="clave" maxLength={40} defaultValue={x.propiedad ?? (x.revisado ? "" : x.parece ?? "")} /></Campo></Formulario></Dialogo>}</Tarjeta>;
+}
+
+export function Solicitudes() {
+  const de = useDatos<Entradas>("/asignaciones/entradas");
+  return <Tarjeta titulo="Solicitudes para Fuentes de leads"><p className="mb-3 text-muted">Quien pide una propiedad en un formulario antes de escribir por WhatsApp. Cada solicitud se manda una sola vez y luego se comprueba en 21Online.</p>
+    <Datos de={de}>{(x) => <>{x.falta && <p className="mb-3"><Etiqueta tono="aviso">No se manda nada</Etiqueta> {x.falta}.</p>}{!x.solicitudes.length ? <Vacio>No hay solicitudes.</Vacio> : <ul className="divide-y divide-line">{x.solicitudes.map((s) => { const [t, tono] = ENTRADAS[s.estado] ?? [s.estado, "normal"]; return <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><span className="min-w-0 flex-1 basis-60"><b>{s.propiedad}</b> · ···{s.telefono}<span className="block text-sm text-muted">{cuando(s.creada_en)}{s.detalle && ` · ${s.detalle}`}</span></span><Etiqueta tono={tono}>{t}</Etiqueta></li>; })}</ul>}</>}</Datos></Tarjeta>;
 }
 
 export function Equipo() {

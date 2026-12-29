@@ -61,7 +61,7 @@ export const ETAPAS: Record<string, string> = { NUEVO: "Nuevo", CONTACTADO: "Con
 export const TIPOS: Record<string, string> = { SIN_TIPO: "Sin definir", COMPRADOR: "Comprador", VENDEDOR: "Vendedor", ARRENDATARIO: "Busca renta", ARRENDADOR: "Da en renta", INVERSIONISTA: "Inversionista" };
 export const OPERACION: Record<string, string> = { SIN_TIPO: "Sin definir", COMPRADOR: "Compra", VENDEDOR: "Vende", ARRENDATARIO: "Renta", ARRENDADOR: "Da en renta", INVERSIONISTA: "Inversión" };
 export const interes = (l: { tipo: string; zona: string | null }) => [nombre(OPERACION, l.tipo), l.zona ?? "zona por definir"].join(" · ");
-export const REPARTO: Record<string, string> = { PENDIENTE: "Buscando asesor", AVISADO: "Falta que acepte", ACEPTADO: "Falta que escriba", MANUAL: "Lo asigna la oficina", ATENDIDO: "Atendido" };
+export const REPARTO: Record<string, string> = { PENDIENTE: "Buscando asesor", AVISADO: "Falta que acepte", ACEPTADO: "Falta que escriba", MANUAL: "Lo asigna la oficina", ATENDIDO: "Sin reparto pendiente" };
 export const NIVELES: Record<string, string> = { SU_ASESOR: "Su asesor de siempre", CAPTADOR: "Captador de la propiedad", GUARDIA: "Guardia", MENOS_CLIENTES: "Quien tiene menos clientes", MANUAL: "Asignado a mano", DIRECCION: "Lo ve dirección" };
 export const CANALES: Record<string, string> = { WHATSAPP: "WhatsApp", FACEBOOK: "Facebook", INSTAGRAM: "Instagram", FORMULARIO: "Formulario de Meta", LLAMADA: "Llamada", PORTAL: "Portal", OFICINA: "Oficina", MANUAL: "Manual", OTRO: "Otro" };
 export const ROLES: Record<string, string> = { ADMIN: "Administrador", DIRECCION: "Dirección General", OFICINA: "Gerencia", ASESOR: "Asesor", CONSULTA: "Solo consulta" };

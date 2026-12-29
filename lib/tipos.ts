@@ -28,7 +28,7 @@ export type Tablero = {
   etapas: { etapa: Etapa; total: number; detenidos: number }[]; alertas: Alerta[]; abierto: boolean; whatsapp: boolean; bot: boolean;
 };
 export type Falta = { id: number; asesorId: number; leadId: number; fecha: string; en: string; cuenta: boolean; motivo: string };
-export type Asesor = { id: number; nombre: string; telefono: string | null; correo: string | null; estado: "ACTIVO" | "PAUSA" | "APAGADO"; recibe: boolean; recibidosHoy: number; abiertos: number; faltas: Falta[] };
+export type Asesor = { id: number; nombre: string; telefono: string | null; correo: string | null; estado: "ACTIVO" | "PAUSA" | "APAGADO"; recibe: boolean; recibidosHoy: number; abiertos: number; faltas: Falta[]; puesto?: string | null; foto?: string | null };
 export type Guardia = { id: number; asesorId: number; fecha: string; inicio: string; fin: string };
 export type PropiedadDatos = {
   clave: string; titulo: string; operacion: string; tipo: string; zona: string; precio: number; estado: string;
