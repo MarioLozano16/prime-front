@@ -82,6 +82,9 @@ export async function montar(page: Page, x: Partial<Mundo> = {}) {
     if (ruta === "/en-vivo/pase") return dar(r, 200, { pase: "p" });
     if (ruta === "/inteligencia/consultas") return w.esDemo && !p.cuerpo?.tema ? dar(r, 400, { error: "En la demostración la IA está bloqueada para no gastar créditos." }) : dar(r, 200, w.consulta);
     if (metodo !== "GET") return dar(r, 200);
+    if (/^\/leads\/\d+\/coincidencias$/.test(ruta)) return dar(r, 200, { busca: null, preguntar: [], preferencia: null, vigencia: null, total: 0, porRevisar: 0, cumplen: [], casi: [] });
+    if (/^\/propiedades\/\d+\/coincidencias$/.test(ruta)) return dar(r, 200, { total: 0, porRevisar: 0, antiguas: 0, cumplen: [], casi: [] });
+    if (/^\/propiedades\/\d+\/detalle$/.test(ruta)) return dar(r, 200, { precios: [], registroDesde: T0, de21: false, leida: null, parecidas: [] });
     if (/^\/leads\/\d+\/agente$/.test(ruta)) return dar(r, 200, w.agente);
     const l = /^\/leads\/(\d+)$/.exec(ruta);
     if (l) { const f = w.leads.find((y) => y.id === Number(l[1])); return f ? dar(r, 200, detalle(f)) : dar(r, 400, { error: "Ese cliente no existe" }); }
