@@ -180,7 +180,7 @@ test("ajustes: lo que falta se nombra y encender el bot pide confirmación", asy
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect(ordenes("/ajustes/bot_activo")[0].cuerpo).toEqual({ valor: "si" });
   await page.getByRole("link", { name: "Instrucciones de la IA" }).click();
-  await expect(page.getByText("Los clientes reales solo reciben la versión publicada.")).toBeVisible();
+  await expect(page.getByText("Los clientes solo reciben la versión publicada.")).toBeVisible();
   w.estado = { ...w.estado, listo: false, faltan: ["OPENAI_API_KEY"], ultimoError: "Sin saldo" };
   await page.getByRole("link", { name: "Agente, consumo y reparto" }).click();
   await expect(page.getByText("Mientras tanto, contestan las reglas fijas.")).toBeVisible();
@@ -634,6 +634,13 @@ test("probar al agente: prepara, conversa, espera la respuesta, acepta y borra",
   await page.getByRole("button", { name: "Sí, borrar" }).click();
   await expect(page.getByRole("button", { name: "Preparar pruebas" })).toBeVisible();
   expect(ordenes("/pruebas")).toHaveLength(1);
+});
+
+test("sin datos ficticios no aparece el simulador", async ({ page }) => {
+  await montar(page, { pruebas: { apagado: true, preparado: false, conversaciones: [] } });
+  await page.goto("/inteligencia/agente");
+  await expect(page.getByText("Criterios de atención")).toBeVisible();
+  await expect(page.getByText("Simulador de conversación")).toHaveCount(0);
 });
 
 test("un mensaje que se suma a un turno anterior no deja la espera encendida", async ({ page }) => {

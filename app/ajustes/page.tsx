@@ -112,7 +112,7 @@ function Conexiones() {
             {r.listo ? <p>{r.responde ? "Registra, reparte y contesta mensajes directos." : "Registra y reparte mensajes y formularios. El bot no contesta por aquí hasta que se permita."}</p> : <Faltan xs={r.faltan} />}
           </Tarjeta>}
           <Tarjeta titulo="OpenAI" accion={<Etiqueta tono={o.listo ? "bien" : "alerta"}>{o.listo ? "Configurado" : "Sin conectar"}</Etiqueta>}>
-            {o.listo ? <p>Tiene todo lo necesario. Pruébelo en el <Link href="/inteligencia/agente" className="font-semibold text-green underline">simulador</Link>.</p> : <>
+            {o.listo ? <p>Tiene todo lo necesario.</p> : <>
               <p className="mb-3">Mientras tanto, contestan las reglas fijas.</p>
               <Faltan xs={o.faltan} />
             </>}
@@ -166,10 +166,8 @@ function Prompts() {
               )}
             </div>
           </Tarjeta>
-          <Tarjeta titulo="Cómo se prueban">
-            <p>En el simulador, las conversaciones usan la versión más nueva, aunque sea borrador.</p>
-            <p className="mt-2">Los clientes reales solo reciben la versión publicada.</p>
-            <Link href="/inteligencia/agente" className={`mt-4 w-full ${claseBoton()}`}>Probar al agente</Link>
+          <Tarjeta titulo="Cuándo se usan">
+            <p>Los clientes solo reciben la versión publicada. Un borrador no cambia nada hasta que se publica.</p>
           </Tarjeta>
           {publica && (
             <Dialogo titulo={`¿Publicar la versión ${p.version}?`} alCerrar={() => setPublica(false)}>

@@ -69,7 +69,7 @@ export type TurnoIa = {
 };
 export type Seguimiento = { id: number; paraEl: string; nota: string; estado: "PENDIENTE" | "HECHO"; autor: string };
 export type AgenteLead = { resumen: string | null; temperatura: Temperatura | null; turnos: TurnoIa[]; seguimientos: Seguimiento[] };
-export type Pruebas = { preparado: boolean; conversaciones: { conversacion: number; leadId: number }[] };
+export type Pruebas = { apagado?: boolean; preparado: boolean; conversaciones: { conversacion: number; leadId: number }[] };
 export type Reporte = { id: number; tipo: "MANANA" | "NOCHE" | "MANUAL"; desde: string; hasta: string; cifras: Record<string, number | string>; texto: string; conIa: boolean; en: string; cobertura?: string | null; nota?: string | null; casos?: number[] };
 export type EnvioReporte = { reporteId: number; telefono: string; tipo: string; estado: string; error: string | null; en: string };
 export type PlanDirectorio = { que: "DIRECTORIO" | "GUARDIAS" | "CARTERA" | "PROSPECTOS"; total: number; cuenta: Record<string, number>; huella: string; filas: { nombre: string; accion: string; motivo: string | null }[] };

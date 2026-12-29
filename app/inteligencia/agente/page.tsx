@@ -62,6 +62,7 @@ function Saludo({ valor: guardado }: { valor: string }) {
 function Simulador({ ia }: { ia: AgenteEstado | null }) {
   const yo = useYo(), de = useDatos<Pruebas>("/pruebas"), [n, setN] = useState(1), [borra, setBorra] = useState(false);
   const conv = de.datos?.conversaciones ?? [], estado = ia && estadoAgente(ia);
+  if (de.datos?.apagado) return null;      // en producción no hay datos ficticios
   return (
     <section className="panel eq-sim eq-tabs" aria-label="Simulador de conversación">
       <div className="eq-line eq-top"><div><h2 className="eq-head">Simulador de conversación</h2><p className="eq-small">Datos ficticios · Sin envíos por WhatsApp · {yo.demo ? "En la demostración contestan las reglas fijas, sin consumo de IA" : estado?.bien ? "Sí consume IA" : "Contestan las reglas fijas"}</p></div>
