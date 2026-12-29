@@ -2,28 +2,33 @@
 import { useState } from "react";
 import { api } from "@/lib/api";
 import { diaCorto, diaLargo, hoy, lunes, masDias, titular } from "@/lib/formato";
-import { captura } from "@/lib/permisos";
+import { captura, configura, manda } from "@/lib/permisos";
 import type { Asesor, Guardia } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
+import { MesGuardias } from "./MesGuardias";
+import { ImportarDirectorio } from "./Directorio";
 import { Icono } from "./Icono";
 import { useYo } from "./Sesion";
-import { Boton, Campo, Datos, Dialogo, Entrada, Formulario, Lista, valor } from "./ui";
+import { Boton, Campo, Datos, Dialogo, Entrada, Formulario, Lista, Pestanas, valor } from "./ui";
 
 export function Guardias({ asesores }: { asesores: Asesor[] }) {
   const yo = useYo(), [desde, setDesde] = useState(() => lunes(hoy()));
   const de = useDatos<Guardia[]>(`/guardias?desde=${desde}&hasta=${masDias(desde, 6)}`);
-  const [nueva, setNueva] = useState<string | null>(null), [quita, setQuita] = useState<Guardia | null>(null);
+  const [porMes, setPorMes] = useState(false), [importa, setImporta] = useState(false), [nueva, setNueva] = useState<string | null>(null), [quita, setQuita] = useState<Guardia | null>(null);
   const quien = (id: number) => asesores.find((a) => a.id === id)?.nombre ?? (yo.rol === "ASESOR" ? "Otro asesor" : "Asesor");
   return <>
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2>Guardias</h2>
-      <div className="flex flex-wrap items-center gap-2">
+      {configura(yo) && <Boton className="small" onClick={() => setImporta(true)}><Icono n="file-text" t={16} />Importar guardias</Boton>}
+    </div>
+    {manda(yo) && <Pestanas etiqueta="Vista de guardias" activa={porMes ? "mes" : "semana"} alElegir={(v) => setPorMes(v === "mes")} opciones={[{ id: "semana", texto: "Semana" }, { id: "mes", texto: "Mes y cobertura" }]} />}
+    {porMes ? <MesGuardias alVer={(d) => { setDesde(lunes(d)); setPorMes(false); }} /> : <>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         <Boton className="small" aria-label="Semana anterior" onClick={() => setDesde(masDias(desde, -7))}><Icono n="chevron-left" t={17} /></Boton>
         <b role="status" className="min-w-32 text-center text-sm">{diaCorto(desde)} al {diaCorto(masDias(desde, 6))}</b>
         <Boton className="small" aria-label="Semana siguiente" onClick={() => setDesde(masDias(desde, 7))}><Icono n="chevron-right" t={17} /></Boton>
         {desde !== lunes(hoy()) && <Boton className="small" onClick={() => setDesde(lunes(hoy()))}>Esta semana</Boton>}
       </div>
-    </div>
     <Datos de={de}>{(gs) => (
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-7">
         {Array.from({ length: 7 }, (_, i) => masDias(desde, i)).map((d) => {
@@ -44,7 +49,8 @@ export function Guardias({ asesores }: { asesores: Asesor[] }) {
           );
         })}
       </div>
-    )}</Datos>
+    )}</Datos></>}
+    {importa && <Dialogo titulo="Importar guardias" alCerrar={() => setImporta(false)}><ImportarDirectorio alCerrar={() => setImporta(false)} /></Dialogo>}
     {nueva && (
       <Dialogo titulo={`Guardia del ${diaLargo(nueva)}`} alCerrar={() => setNueva(null)}>
         <Formulario boton="Agregar guardia" listo="Guardia agregada" alListo={() => setNueva(null)} alEnviar={(f) => api("/guardias", "POST", { asesorId: Number(f.get("asesorId")), fecha: nueva, inicio: valor(f, "inicio"), fin: valor(f, "fin") })}>

@@ -71,7 +71,7 @@ function Reglas() {
           {edita && (
             <Dialogo titulo={edita.nota} alCerrar={() => setEdita(null)}>
               <Formulario boton="Guardar" alListo={() => setEdita(null)} listo="Ajuste guardado" alEnviar={(f) => api(`/ajustes/${encodeURIComponent(edita.clave)}`, "PUT", { valor: valor(f, "valor") })}>
-                <Campo etiqueta="Valor" ayuda={edita.clave.endsWith("_recordatorios") ? "Minutos separados por comas, por ejemplo 10,18." : undefined}><Entrada name="valor" required maxLength={200} defaultValue={edita.valor} /></Campo>
+                <Campo etiqueta="Valor" ayuda={edita.clave.endsWith("_recordatorios") ? "Minutos separados por comas, por ejemplo 10,18." : undefined}>{["si", "no"].includes(edita.valor) ? <Lista name="valor" required defaultValue={edita.valor} opciones={[["si", "Sí"], ["no", "No"]]} /> : <Entrada name="valor" required maxLength={200} defaultValue={edita.valor} />}</Campo>
               </Formulario>
             </Dialogo>
           )}
