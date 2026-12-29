@@ -22,6 +22,7 @@ test("Propiedades: más datos de 21Online y filtro por captador", async ({ page 
 });
 test("Dirección: filtra y enseña los registros de cada cifra", async ({ page }) => {
   const { w } = await montar(page); w.extra["GET /direccion"] = () => ({ cuerpo: D }); w.extra["GET /direccion/registros"] = () => ({ cuerpo: [{ id: 1, nombre: "=Cliente QA", entro: T0, medio: null, asesora: null, propiedad: "QA-1", etapa: "Nuevo" }] }); await page.goto("/direccion");
+  await expect(page.getByRole("link", { name: /Datos por revisar 11 2 de prioridad alta/ })).toHaveAttribute("href", "/calidad"); await expect(page.getByRole("link", { name: /Días sin guardia completa 29/ })).toBeVisible();
   await page.getByLabel("Por dónde llegó").selectOption("Portal"); await page.getByLabel("Asesora").selectOption("ninguna"); await expect.poll(() => w.pedidos.filter((p) => p.ruta === "/direccion").at(-1)?.busca).toBe("?por=semana&canal=Portal&asesora=ninguna");
   await page.getByRole("button", { name: /Abiertos sin responsable/ }).click(); const v = page.getByRole("dialog"); await expect(v.getByRole("link", { name: "=Cliente QA" })).toHaveAttribute("href", "/clientes/1"); expect(w.pedidos.at(-1)?.busca).toContain("que=sinResponsable");
   const baja = page.waitForEvent("download"); await v.getByRole("button", { name: "Descargar para Excel" }).click(); expect((await baja).suggestedFilename()).toMatch(/^prospectos-.*csv$/); await page.keyboard.press("Escape");

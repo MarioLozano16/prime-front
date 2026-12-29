@@ -5,7 +5,9 @@ import { Cifra } from "@/componentes/interno/Resumen";
 import { Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Lista, Pagina, Pestanas, Tarjeta, Vacio } from "@/componentes/ui";
 import { descargar, escribirCsv } from "@/lib/csv";
 import { atrasada, contra, type Direccion as D, type Grupo, PERIODOS, type Por, type Que, type Registro, resumen, TIPOS_21, TRAMOS } from "@/lib/direccion";
+import type { Resumen as Calidad } from "@/lib/calidad";
 import { cuando, dia, diaCorto, hoy, mes } from "@/lib/formato";
+import type { Cobertura } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 
 const n = (x: number) => x.toLocaleString("es-MX");
@@ -24,10 +26,21 @@ export default function Direccion() {
         <Campo etiqueta="Asesora"><Lista vacia="Todas" value={f.asesora} onChange={pon("asesora")} opciones={[["ninguna", "Sin responsable"], ...(d?.equipo ?? []).map((p): [string, string] => [p.llave, p.nombre])]} /></Campo>
         <Campo etiqueta="Operación"><Lista vacia="Todas" value={f.operacion} onChange={pon("operacion")} opciones={{ VENTA: "Venta", RENTA: "Renta" }} /></Campo>
       </div>
+      <Pendientes />
       {mal ? <Vacio>La primera fecha debe ir antes que la segunda.</Vacio> : <Datos de={de}>{(x) => <Tablero d={x} abre={(que, titulo) => setAbre({ que, titulo })} />}</Datos>}
       {abre && <Registros q={q} {...abre} alCerrar={() => setAbre(null)} />}
     </Pagina>
   );
+}
+
+/** Lo que alguien tiene que resolver, sin importar el periodo. Si una parte no responde, las demás se ven. */
+function Pendientes() {
+  const c = useDatos<Calidad>("/calidad/resumen"), g = useDatos<Cobertura>(`/guardias/cobertura?desde=${hoy()}&hasta=${hoy()}`), mes = g.datos?.proximos.find((p) => p.dias === 30), faltan = mes ? mes.incompletos + mes.vacios : 0;
+  const xs: [string, string, string, string][] = [
+    ["Datos por revisar", c.datos ? (c.datos.revision ? n(c.datos.alta + c.datos.media + c.datos.baja) : "Sin revisar") : c.error ? "No se pudo leer" : "…", c.datos?.revision ? `${n(c.datos.alta)} de prioridad alta` : "", "/calidad"],
+    ["Días sin guardia completa", mes ? n(faltan) : g.error ? "No se pudo leer" : "…", mes ? `En los próximos 30 días, de ${n(mes.abiertos)} abiertos` : "", "/asesores?ver=guardias"],
+  ];
+  return <ul aria-label="Lo que hay que resolver" className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">{xs.map(([t, x, nota, ruta]) => <li key={ruta}><Link href={ruta} className="flex h-full flex-col rounded-[10px] *:w-full *:flex-1 hover:ring-1 hover:ring-green"><Cifra t={t} n={x} nota={nota || undefined} /></Link></li>)}</ul>;
 }
 
 /** Quiénes forman una cifra. Se puede bajar para trabajarla en Excel. */

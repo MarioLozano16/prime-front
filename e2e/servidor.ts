@@ -52,6 +52,7 @@ export async function montar(page: Page, x: Partial<Mundo> = {}) {
     "/tablero": () => ({ llegaron: w.leads.length, atendidos: 0, esperan: w.leads.length, minutos: null, abierto: true, whatsapp: false, bot: w.bot,
       etapas: ["NUEVO", "CONTACTADO", "CALIFICADO", "VISITA", "PROPUESTA", "NEGOCIACION", "GANADO", "PERDIDO", "OTRO"].map((e) => ({ etapa: e, total: w.leads.filter((l) => l.etapa === e).length, detenidos: 0 })),
       alertas: w.leads.length ? [{ id: 3, leadId: 1, asesorId: 7, tipo: "AVISO_NO_SALE", texto: "El aviso a Beto Asesor no ha salido", urgente: true, en: "2026-12-22T16:58:00Z" }] : [] }),
+    "/calidad/resumen": () => ({ alta: 2, media: 5, baja: 4, en_revision: 1, categorias: [], revision: { en: T0, quien: "Salvia", nuevas: 11, cerradas: 0, sin_revisar: null } }),
     "/guardias/cobertura": () => ({ dias: [{ fecha: "2026-12-22", cerrado: false, inicio: "09:00:00", fin: "17:45:00", turnos: 1, personas: 1, huecos: [], avisos: [] }], proximos: [7, 15, 30].map((dias) => ({ dias, abiertos: dias, completos: 1, incompletos: 0, vacios: dias - 1 })), ultima: "2026-12-22" }),
     "/guardias": () => [{ id: 1, asesorId: 7, fecha: "2026-12-22", inicio: "09:00:00", fin: "17:45:00" }],
     "/propiedades": () => w.propiedades,
