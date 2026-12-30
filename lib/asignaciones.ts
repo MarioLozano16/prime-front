@@ -1,11 +1,12 @@
 /** Lo que entrega /api/v1/asignaciones: la comparación entre lo que repartió 21Online y las reglas de JL Prime. */
 export type Caso = {
   id: number; estado: string; entro_en: string; detectado_en: string; verificado_en: string | null; resuelto_en: string | null; canal: string | null; regla: string | null; certeza: string | null; motivo: string | null; detalle: string | null;
-  acerto: boolean | null; clase: string | null; porque: string | null; propiedad_estado: string | null; revisada_por: string | null; cliente: string; telefono: string | null; inicial: string | null; actual: string | null; toca: string | null; captador: string | null; propiedad: string | null; propiedad_de: string | null;
+  /** acerto: podía recibirlo. justo: además era a quien le tocaba. */
+  acerto: boolean | null; justo?: boolean | null; acerto_original?: boolean | null; clase: string | null; porque: string | null; propiedad_estado: string | null; revisada_por: string | null; cliente: string; telefono: string | null; inicial: string | null; actual: string | null; toca: string | null; captador: string | null; propiedad: string | null; propiedad_de: string | null;
 };
 export type Panorama = {
   encendida: boolean; detenido: boolean; desde: string | null; noAsigna: string | null; sinGuardia: string[]; casos: Caso[]; clases?: { clase: string; total: number }[]; vinculos?: { estado: string; como: string | null; total: number }[];
-  resumen: { total: number; correctas: number; equivocadas: number; sin_determinar: number; por_corregir: number; por_revisar: number; corregidas: number; minutos_en_detectar: number | null; minutos_en_corregir: number | null };
+  resumen: { total: number; correctas: number; equivocadas: number; sin_determinar: number; por_corregir: number; por_revisar: number; corregidas: number; recomendadas?: number; confirmadas?: number; cambiadas?: number; canceladas?: number; sin_turno?: number; minutos_en_detectar: number | null; minutos_en_corregir: number | null };
 };
 export type Detalle = Caso & {
   propiedad_21: string | null; anterior: string | null; anterior_como: string | null; guardia: string[]; guardia_dia: string;
@@ -27,7 +28,7 @@ export type Control = { valores: { clave: string; valor: string; nota: string }[
 type Tono = "normal" | "aviso" | "alerta" | "bien";
 export const ESTADOS: Record<string, [string, Tono]> = {
   INFORMACION_INSUFICIENTE: ["Falta información", "normal"], ASIGNACION_CORRECTA: ["Correcta", "bien"], EJECUCION_NO_DISPONIBLE: ["Por corregir en 21Online", "alerta"], PENDIENTE_EJECUCION: ["En espera de asignarse", "aviso"], ASIGNANDO: ["Asignando", "aviso"], VERIFICANDO: ["Falta que 21Online confirme", "aviso"],
-  RESPONSABLE_CONFIRMADO: ["Corregida y confirmada", "bien"], CAMBIO_MANUAL: ["Cambiada por una persona", "normal"], REQUIERE_REVISION: ["La decide la oficina", "aviso"], ERROR_DEFINITIVO: ["No se pudo confirmar", "alerta"], CANCELADO: ["Cancelada", "normal"],
+  RESPONSABLE_CONFIRMADO: ["Corregida y confirmada", "bien"], CAMBIO_RESPONSABLE_DETECTADO: ["Cambió de asesora en 21Online", "normal"], CAMBIO_MANUAL_CONFIRMADO: ["Ya la atiende una persona", "normal"], REQUIERE_REVISION: ["La decide la oficina", "aviso"], ERROR_DEFINITIVO: ["No se pudo confirmar", "alerta"], CANCELADO: ["Cancelada", "normal"],
 };
 export const estado = (k: string): [string, Tono] => (Object.hasOwn(ESTADOS, k) ? ESTADOS[k] : [k, "normal"]);
 /** Cómo llegó cada prospecto. Seguir la configuración de 21Online no es un error suyo, aunque JL Prime pida otra cosa. */

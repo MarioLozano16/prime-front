@@ -5,13 +5,14 @@ import { useState } from "react";
 import { api, ErrorApi } from "@/lib/api";
 import { grupo } from "@/lib/embudo";
 import { dia, dinero, PROPIEDADES, rango } from "@/lib/formato";
-import { opera } from "@/lib/permisos";
+import { captura, opera } from "@/lib/permisos";
 import type { DetallePropiedad, Fila, Propiedad } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 import { ClientesPara } from "./Coincidencias";
+import { Frescura } from "./Frescura";
 import { Icono } from "./Icono";
 import { useYo } from "./Sesion";
-import { claseBoton, Datos, Dialogo, Etiqueta, Vacio } from "./ui";
+import { claseBoton, Datos, Dialogo, Etiqueta, Orden, Vacio } from "./ui";
 
 /** El inventario cambia poco: fuera de su propia pantalla se pide una vez. */
 export const usePropiedades = () => useDatos<Propiedad[]>("/propiedades", false);
@@ -89,6 +90,13 @@ function De21({ id }: { id: number }) {
 }
 
 const fecha = (t: string) => rango(dia(t), dia(t));
+/** 21Online ya no informa si el precio se publica: lo que no se sabe no se le dice a un cliente. */
+function PrecioPublico({ p }: { p: Propiedad }) {
+  const puede = captura(useYo()), [oculto, setOculto] = useState(p.precioOculto), [sabe, setSabe] = useState(p.precioOcultoDe !== "SIN_DATO"); if (p.precioOculto === undefined || (!oculto && !puede)) return null;
+  const guarda = (publico: boolean) => async () => { await api(`/propiedades/${p.id}/precio`, "PUT", { publico }); setOculto(!publico); setSabe(true); };
+  return <div className="mb-3 flex flex-wrap items-center gap-2 text-sm"><span>{!sabe ? "No se sabe si el precio se publica: mientras tanto no se le dice a clientes ni se recomienda." : oculto ? "El precio no se publica." : "El precio se puede decir a clientes."}</span>
+    {puede && (oculto || !sabe) && <Orden className="small" listo="Guardado" hace={guarda(true)}>Sí se puede decir</Orden>}{puede && (!oculto || !sabe) && <Orden className="small" listo="Guardado" hace={guarda(false)}>No se publica</Orden>}</div>;
+}
 /** De dónde sale, qué cambios de precio se conocen y qué otras se le parecen. */
 function MasDeLaFicha({ p, alVer }: { p: Propiedad; alVer?: (id: number) => void }) {
   const de = useDatos<DetallePropiedad>(`/propiedades/${p.id}/detalle`, false);
@@ -110,6 +118,8 @@ export function VerPropiedad({ p, captador, alEditar, alVer, alCerrar }: { p: Pr
         <Galeria p={p} sube={!!alEditar} />
         <div className="ag-line"><span className="min-w-0 break-words">{p.tipo} · {p.zona}</span><small className="muted">ID {p.clave}{p.origenId && ` · 21Online ${p.origenId}`}</small></div>
         <Precio p={p} />
+        <PrecioPublico p={p} />
+        <Frescura de="Property" texto="Confirmen que siga disponible y su precio antes de ofrecerla." />
         <div className="mt-3"><Medidas p={p} /></div>
         <p className="mb-3 flex flex-wrap gap-2"><Etiqueta tono={p.estado === "ACTIVA" ? "bien" : "aviso"}>{PROPIEDADES[p.estado]}</Etiqueta><Etiqueta>{operacion(p)}</Etiqueta></p>
         {p.caracteristicas && <p className="mb-3 whitespace-pre-wrap break-words">{p.caracteristicas}</p>}

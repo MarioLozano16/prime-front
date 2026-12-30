@@ -5,9 +5,12 @@ import { api } from "@/lib/api";
 import { dia, dinero, rango } from "@/lib/formato";
 import type { Coincidencia, CoincidenciasCliente, CoincidenciasPropiedad } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
+import { Frescura } from "./Frescura";
 import { Boton, Datos, Etiqueta, Orden, Vacio } from "./ui";
 
 const fecha = (t: string) => rango(dia(t), dia(t));
+/** No lo dijo la persona: se dedujo de la propiedad por la que preguntó. */
+const SUPUESTO = "Se dedujo de la propiedad por la que preguntó; falta confirmarlo";
 const VIGENCIA: Record<string, string> = { RECIENTE: "Lo dijo hace poco", POR_CONFIRMAR: "Conviene confirmar si sigue buscando", ANTIGUA: "Hace más de 90 días: confirme si sigue buscando" };
 const ESTADOS: Record<string, string> = { POR_REVISAR: "Por revisar", REVISADA: "Revisada", DESCARTADA: "Descartada" };
 
@@ -26,7 +29,7 @@ function Una({ c, cliente }: { c: Coincidencia; cliente: boolean }) {
         {c.noCumple.length > 0 && <li className="break-words"><b>No cumple:</b> {c.noCumple.join("; ")}</li>}
         {c.faltan.length > 0 && <li className="break-words"><b>La ficha no lo indica:</b> {c.faltan.join(", ")}</li>}
         {cliente && c.preguntar.length > 0 && <li className="break-words"><b>Falta preguntarle:</b> {c.preguntar.join(", ")}</li>}
-        {cliente && <li className="muted">{VIGENCIA[c.vigencia]} · {fecha(c.preferencia)}</li>}
+        {cliente && <li className="muted">{c.supuesto ? SUPUESTO : VIGENCIA[c.vigencia]} · {fecha(c.preferencia)}</li>}
         {c.cambio && <li>Ya se había revisado; cambió el precio o lo que busca.</li>}
         {c.quien && c.revisadaEn && <li className="muted">{ESTADOS[c.estado]} por {c.quien} · {fecha(c.revisadaEn)}</li>}
       </ul>
@@ -56,8 +59,8 @@ export function ClientesPara({ id }: { id: number }) {
 }
 export function PropiedadesPara({ id }: { id: number }) {
   const de = useDatos<CoincidenciasCliente>(`/leads/${id}/coincidencias`);
-  return <section className="panel pr-house"><h2>Propiedades que coinciden</h2><Datos de={de}>{(d) => <>
-    {d.busca && <p className="break-words text-sm">Busca {d.busca}.{d.vigencia && d.preferencia && <span className="muted"> {VIGENCIA[d.vigencia]} · {fecha(d.preferencia)}</span>}</p>}
+  return <section className="panel pr-house"><h2>Propiedades que coinciden</h2><Frescura de="Property" texto="Confirmen que sigan disponibles antes de ofrecerlas." /><Datos de={de}>{(d) => <>
+    {d.busca && <p className="break-words text-sm">Busca {d.busca}.{d.vigencia && d.preferencia && <span className="muted"> {d.supuesto ? SUPUESTO : VIGENCIA[d.vigencia]} · {fecha(d.preferencia)}</span>}</p>}
     {d.preguntar.length > 0 && <p className="break-words text-sm"><b>Falta preguntarle:</b> {d.preguntar.join(", ")}</p>}
     {d.total > 0 ? <><p className="my-1"><b>{d.total === 1 ? "1 propiedad coincide" : `${d.total} propiedades coinciden`}</b>{d.porRevisar > 0 && ` · ${d.porRevisar} por revisar`}</p>{NOTA}</> : <Vacio>{d.busca ? "Ninguna propiedad disponible cumple todo lo que busca." : "Todavía no se sabe lo suficiente de lo que busca."}</Vacio>}
     <Listas cumplen={d.cumplen} casi={d.casi} cliente={false} />

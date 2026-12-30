@@ -37,13 +37,13 @@ export type PropiedadDatos = {
   caracteristicas: string; fichaUrl: string; captadorId: number | null;
   recamaras: number | null; banos: number | null; superficieM2: number | null; fotoUrl: string | null; descripcion?: string;
 };
-export type Propiedad = Omit<PropiedadDatos, "fichaUrl"> & { id: number; moneda: string; fichaUrl: string | null; actualizadaEn: string; origenId?: string | null; construccion?: number | null; terreno?: number | null; estacionamientos?: number | null; alberca?: boolean | null; jardin?: boolean | null };
+export type Propiedad = Omit<PropiedadDatos, "fichaUrl"> & { precioOculto?: boolean; precioOcultoDe?: "PERSONA" | "API_ANTERIOR" | "SIN_DATO"; id: number; moneda: string; fichaUrl: string | null; actualizadaEn: string; origenId?: string | null; construccion?: number | null; terreno?: number | null; estacionamientos?: number | null; alberca?: boolean | null; jardin?: boolean | null };
 export type DetallePropiedad = { precios: { antes: number; despues: number; en: string }[]; registroDesde: string | null; de21: boolean; leida: string | null; parecidas: { id: number; clave: string; titulo: string; zona: string; precio: number; moneda: string; operacion: string; fotoUrl: string | null; razones: string[] }[] };
 export type Coincidencia = {
-  leadId: number; cliente: string; asesora: string | null; busca: string; preguntar: string[]; preferencia: string; vigencia: "RECIENTE" | "POR_CONFIRMAR" | "ANTIGUA"; propiedadId: number; clave: string; titulo: string; zona: string; precio: number; moneda: string; operacion: string;
+  leadId: number; cliente: string; asesora: string | null; busca: string; preguntar: string[]; preferencia: string; vigencia: "RECIENTE" | "POR_CONFIRMAR" | "ANTIGUA"; supuesto?: boolean; propiedadId: number; clave: string; titulo: string; zona: string; precio: number; moneda: string; operacion: string;
   razones: string[]; noCumple: string[]; faltan: string[]; estado: "POR_REVISAR" | "REVISADA" | "DESCARTADA"; quien: string | null; revisadaEn: string | null; cambio: boolean;
 };
-export type CoincidenciasCliente = { busca: string | null; preguntar: string[]; preferencia: string | null; vigencia: Coincidencia["vigencia"] | null; total: number; porRevisar: number; cumplen: Coincidencia[]; casi: Coincidencia[] };
+export type CoincidenciasCliente = { busca: string | null; preguntar: string[]; preferencia: string | null; vigencia: Coincidencia["vigencia"] | null; supuesto?: boolean; total: number; porRevisar: number; cumplen: Coincidencia[]; casi: Coincidencia[] };
 export type CoincidenciasPropiedad = { total: number; porRevisar: number; antiguas: number; cumplen: Coincidencia[]; casi: Coincidencia[] };
 export type AccionInventario = "NUEVA" | "CAMBIA" | "IGUAL" | "OMITIDA" | "ERROR";
 export type RenglonInventario = { fila: number; id: string; clave: string; titulo: string; accion: AccionInventario; motivo: string | null; cambios: { campo: string; antes: string; despues: string }[] };
