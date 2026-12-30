@@ -12,7 +12,7 @@ const MODOS = { APAGADO: "Apagado", OBSERVA: "Solo redacta", RESPONDE: "Contesta
 const ESTADOS: Record<string, string> = { IA: "Atiende Centurionsito", ENTREGADO: "Entregada a un asesor", HUMANO: "Atiende una persona", PAUSA: "En pausa", BAJA: "Pidió no recibir mensajes" };
 const ETAPAS: Record<string, string> = { RECIBIDO: "Recibido", ATENDIENDO_IA: "En atención", PERFILADO: "Ya se sabe qué busca", INTERES_CONFIRMADO: "Interés confirmado", PENDIENTE_ASIGNACION: "Por asignar en 21Online", ASIGNACION_EN_PROCESO: "Asignación en proceso", ASIGNADO_EN_21ONLINE: "Asignado en 21Online", NOTIFICACION_ENVIADA: "Aviso enviado", NOTIFICACION_CONFIRMADA: "Aviso confirmado", ATENCION_HUMANA: "Atiende una persona", ERROR_ASIGNACION: "No se pudo asignar" };
 const POR_ASIGNAR = ["PENDIENTE_ASIGNACION", "ASIGNACION_EN_PROCESO", "ERROR_ASIGNACION"], POR_AVISAR = ["ASIGNADO_EN_21ONLINE", "NOTIFICACION_ENVIADA"];
-const AUTORES: Record<string, string> = { CLIENTE: "Cliente", BOT: "Centurionsito", PERSONA: "Asesor", SISTEMA: "Saludo automático", COMANDO: "Comando", DIAGNOSTICO: "Diagnóstico privado" };
+const AUTORES: Record<string, string> = { CLIENTE: "Cliente", BOT: "Centurionsito", PERSONA: "Asesor", SISTEMA: "Mensaje automático", COMANDO: "Comando", DIAGNOSTICO: "Diagnóstico privado" };
 const ESCENARIOS = { REAL: "Identidad real", NUEVO: "Cliente nuevo", EXISTENTE: "Cliente con asesor" };
 const COMANDOS = ["/reiniciar", "/cliente_nuevo", "/cliente_existente", "/perfil", "/asignacion", "/resumen", "/estado", "/detener"];
 const GRUPOS = { TODAS: "Todas", IA: "Las atiende el asistente", ENTREGADO: "Esperan a su asesora", HUMANO: "Con una persona", PAUSA: "En pausa" };
@@ -127,6 +127,7 @@ function Caso({ titulo, c, vacio, accion, pie }: { titulo: string; c: CasoPiloto
             {c.mensajes.map((m) => <li key={m.id} className={`max-w-[85%] ${m.autor === "CLIENTE" || m.autor === "COMANDO" ? "self-start" : "self-end"}`}>
               <small className="muted">{AUTORES[m.autor]}, {hora(m.en)}{m.via && VIAS[m.via] ? `. ${VIAS[m.via]}` : ""}{m.entrega === "failed" ? ". No llegó" : ""}</small>
               <p className="panel mt-1 whitespace-pre-wrap break-words p-3 text-sm">{m.texto}</p>
+              {m.autor === "PERSONA" && c.id && <Orden hace={() => orden(`/casos/${c.id}/mensajes/${m.id}/automatico`)}>Fue automático</Orden>}
               {m.tipo === "IMAGEN" && m.url && <img src={m.url} alt={m.texto} className="mt-1 max-h-64 rounded" loading="lazy" />}
               {m.tipo === "FICHA" && clave(m.texto) && <a className="mt-1 inline-block text-sm underline" href={`/api/v1/piloto/fichas/${clave(m.texto)}`} target="_blank" rel="noreferrer">Ver ficha en PDF</a>}
             </li>)}
