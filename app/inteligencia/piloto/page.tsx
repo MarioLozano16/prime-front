@@ -20,14 +20,14 @@ function Centro() {
   const de = useDatos<Piloto>("/piloto"), [enciende, setEnciende] = useState(false), [abre, setAbre] = useState(false), { recargar } = de;
   useEffect(() => { const x = setInterval(() => { if (document.visibilityState === "visible") void recargar(); }, 4000); return () => clearInterval(x); }, [recargar]); // una conversación en curso se ve casi al momento
   return (
-    <Pagina sobre="Inteligencia" titulo="Asistente comercial" nota="Centurionsito contesta en el WhatsApp institucional, conoce al cliente, le propone propiedades y lo deja listo para su asesora. Las asesoras siguen en 21Online como siempre."
+    <Pagina sobre="Inteligencia" titulo="Asistente comercial" nota="Centurionsito contesta en el WhatsApp institucional, conoce al cliente, le propone propiedades y lo deja listo para su asesora. Los asesores atienden en Omnicanal de 21Online, sin entrar a Salvia."
       accion={de.datos && (de.datos.paro
         ? <Orden hace={() => orden("/paro", { paro: false })} disabled={de.datos.paroFijo} listo="Se quitó el paro; el piloto sigue apagado">Quitar paro de emergencia</Orden>
         : <Orden tono="peligro" icono="pause" hace={() => orden("/paro", { paro: true })} listo="Todo quedó detenido">Paro de emergencia</Orden>)}>
       <Datos de={de}>{(p) => <div className="flex flex-col gap-5">
         {p.paro && <Aviso>El paro de emergencia está puesto{p.paroFijo ? " en Render (ZERNIO_EMERGENCY_STOP)" : ""}: no se lee ni se contesta nada.</Aviso>}
         {p.error && <Aviso>{p.error}</Aviso>}
-        {p.alcance === "TODOS" && <Conversaciones />}
+        <Conversaciones />
         <Caso titulo="Prueba aislada" c={p.ensayo} vacio="Escriba como cliente para ver qué contestaría. Usa la IA y el inventario reales, y nada sale de Salvia."
           accion={<Orden hace={() => orden("/ensayo")} disabled={p.paro}>Empezar de nuevo</Orden>}
           pie={p.ensayo && <>
@@ -44,11 +44,13 @@ function Centro() {
               <dt className="muted">Teléfono de prueba</dt><dd>{p.telefono ? `Termina en ${p.telefono}` : "Sin configurar"}</dd>
               <dt className="muted">Zernio</dt><dd>{p.faltan.length ? "Sin conectar" : p.error ? "Con error" : "Configurado"}</dd>
               <dt className="muted">Envío</dt><dd>{p.envia ? "Permitido" : "Bloqueado en Render"}</dd>
+              <dt className="muted">Resumen a 21Online</dt><dd>{!p.notas?.permitidas ? "La credencial no tiene permiso para notas" : p.notas.solas ? "Se guarda solo como nota del prospecto" : "Solo cuando Dirección lo pide"}</dd>
               <dt className="muted">Inventario</dt><dd>{p.inventario.activas} propiedades activas{p.inventario.actualizado && `, al ${cuando(p.inventario.actualizado)}`}</dd>
               <dt className="muted">IA del piloto hoy</dt><dd>{usd(p.consumoHoy)}</dd>
             </dl>
             {p.faltan.length > 0 && <p className="mt-4 text-sm">Falta en Render: <span className="break-words">{p.faltan.join(", ")}</span></p>}
             <div className="row mt-5 flex-wrap">
+              {p.notas?.permitidas && <Orden hace={() => orden("/notas", { solas: !p.notas!.solas })}>{p.notas.solas ? "Dejar de mandar el resumen a 21Online" : "Mandar siempre el resumen a 21Online"}</Orden>}
               {p.modo !== "RESPONDE" && <Boton tono="principal" disabled={p.paro || !p.envia || p.faltan.length > 0} onClick={() => setEnciende(true)}>Encender respuestas</Boton>}
               {p.modo !== "OBSERVA" && <Orden hace={() => orden("/modo", { modo: "OBSERVA" })} disabled={p.paro || p.faltan.length > 0}>Solo redactar</Orden>}
               {p.modo !== "APAGADO" && <Orden hace={() => orden("/modo", { modo: "APAGADO" })}>Apagar</Orden>}

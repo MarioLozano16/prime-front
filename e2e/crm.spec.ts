@@ -846,11 +846,11 @@ test("piloto: apagado, enciende con confirmación, paro y ensayo", async ({ page
 });
 
 test("asistente comercial: se abre a todos con confirmación y muestra a cada cliente", async ({ page }) => {
-  const caso = { id: 7, quien: "Clienta QA", estado: "ENTREGADO", motivo: "VISITA", desde: T0, pensando: false, porSalir: 0, resumen: "Busca casa", perfil: { zonas: ["Palmira"] }, cita: null, tiempos: { ia: 9, persona: null }, opciones: [], mensajes: [{ id: 1, autor: "CLIENTE", texto: "Quiero verla el sábado", via: null, entrega: null, en: T0 }, { id: 3, autor: "PERSONA", texto: "Gracias por escribirnos, en breve le atendemos", via: "api", entrega: null, en: T0 }], eventos: [] };
+  const caso = { id: 7, quien: "Clienta QA", telefono: "527775550001", nota: "Operación: Compra", notas21: [] as object[], estado: "ENTREGADO", motivo: "VISITA", desde: T0, pensando: false, porSalir: 0, resumen: "Busca casa", perfil: { zonas: ["Palmira"] }, cita: null, tiempos: { ia: 9, persona: null }, opciones: [], mensajes: [{ id: 1, autor: "CLIENTE", texto: "Quiero verla el sábado", via: null, entrega: null, en: T0 }, { id: 3, autor: "PERSONA", texto: "Gracias por escribirnos, en breve le atendemos", via: "api", entrega: null, en: T0 }], eventos: [] };
   const p = { modo: "OBSERVA", alcance: "PILOTO", paro: false, paroFijo: false, faltan: [], envia: true, error: null, telefono: "4321", conLlave: true, consumoHoy: 0, inventario: { activas: 1, actualizado: T0 }, caso: null, ensayo: null, eventos: [] };
   const { w, ordenes } = await montar(page);
   w.extra["GET /piloto"] = () => ({ cuerpo: p });
-  w.extra["GET /piloto/casos"] = () => ({ cuerpo: [{ id: 7, quien: "Clienta QA", telefono: "527775550001", estado: "ENTREGADO", etapa: "PENDIENTE_ASIGNACION", motivo: "VISITA", cita: true, ultimo: "Quiero verla el sábado", autor: "CLIENTE", en: T0, en21: "Asesora QA" }, { id: 8, quien: null, telefono: "527775550002", estado: "IA", etapa: "PERFILADO", motivo: null, cita: false, en21: null }] });
+  w.extra["GET /piloto/casos"] = () => ({ cuerpo: [{ id: 7, quien: "Clienta QA", telefono: "527775550001", estado: "ENTREGADO", etapa: "PENDIENTE_ASIGNACION", motivo: "VISITA", cita: true, ultimo: "Quiero verla el sábado", autor: "CLIENTE", en: T0, en21: "Asesora QA", asignado: "Guardia QA", coincide: false, paso: true }, { id: 8, quien: null, telefono: "527775550002", estado: "IA", etapa: "PERFILADO", motivo: null, cita: false, en21: null }] });
   w.extra["GET /piloto/casos/7"] = () => ({ cuerpo: caso });
   w.extra["POST /piloto/alcance"] = (q) => { p.alcance = String(q.cuerpo?.alcance); return {}; };
   await page.goto("/inteligencia/piloto");
@@ -860,10 +860,14 @@ test("asistente comercial: se abre a todos con confirmación y muestra a cada cl
   await page.getByRole("button", { name: "Abrir a todos", exact: true }).click();
   await expect(page.getByText("En 21Online la tiene Asesora QA")).toBeVisible();
   await expect(page.getByText("Termina en 0002")).toBeVisible();
-  await page.getByRole("button", { name: "Esperan a su asesora (1)" }).click();
+  await page.getByRole("button", { name: "Falta un paso a mano (1)" }).click();
+  await expect(page.getByText("Le toca a Guardia QA")).toBeVisible();
   await expect(page.getByText("Termina en 0002")).toHaveCount(0);
   await page.getByRole("button", { name: /Clienta QA/ }).click();
-  await expect(page.getByRole("dialog").getByText("Busca casa")).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Operación: Compra")).toBeVisible();
+  w.extra["POST /piloto/casos/7/nota"] = () => { caso.notas21 = [{ id: 1, parte: 1, estado: "ENVIADA", detalle: null, en: T0 }]; return {}; };
+  await page.getByRole("dialog").getByRole("button", { name: "Guardar como nota en 21Online" }).click();
+  await expect(page.getByRole("dialog").getByText("Nota 1 en 21Online")).toBeVisible();
   w.extra["POST /piloto/casos/7/mensajes/3/automatico"] = () => ({});
   await page.getByRole("dialog").getByRole("button", { name: "Fue automático" }).click();
   await expect.poll(() => ordenes("/piloto/casos/7/mensajes/3/automatico").length).toBe(1);

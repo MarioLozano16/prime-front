@@ -14,8 +14,9 @@ const ETAPAS: Record<string, string> = { RECIBIDO: "Recibido", ATENDIENDO_IA: "E
 const POR_ASIGNAR = ["PENDIENTE_ASIGNACION", "ASIGNACION_EN_PROCESO", "ERROR_ASIGNACION"], POR_AVISAR = ["ASIGNADO_EN_21ONLINE", "NOTIFICACION_ENVIADA"];
 const AUTORES: Record<string, string> = { CLIENTE: "Cliente", BOT: "Centurionsito", PERSONA: "Asesor", SISTEMA: "Mensaje automático", COMANDO: "Comando", DIAGNOSTICO: "Diagnóstico privado" };
 const ESCENARIOS = { REAL: "Identidad real", NUEVO: "Cliente nuevo", EXISTENTE: "Cliente con asesor" };
-const GRUPOS = { TODAS: "Todas", IA: "Las atiende el asistente", ENTREGADO: "Esperan a su asesora", HUMANO: "Con una persona", PAUSA: "En pausa", DISTINTA: "No coinciden con 21Online" };
-const cae = (x: FilaPiloto, g: keyof typeof GRUPOS) => g === "TODAS" || (g === "DISTINTA" ? x.coincide === false : x.estado === g);
+const GRUPOS = { TODAS: "Todas", IA: "Las atiende el asistente", ENTREGADO: "Esperan a su asesora", HUMANO: "Con una persona", PAUSA: "En pausa", PASO: "Falta un paso a mano", DISTINTA: "No coinciden con 21Online" };
+const cae = (x: FilaPiloto, g: keyof typeof GRUPOS) => g === "TODAS" || (g === "PASO" ? !!x.paso : g === "DISTINTA" ? x.coincide === false : x.estado === g);
+const NOTAS = { ENVIADA: "Guardada", RECHAZADA: "No se guardó", ENVIANDO: "Sin confirmar" };
 const VIAS: Record<string, string> = { borrador: "Borrador, no se envió", simulado: "Ensayo, no se envió" };
 export const orden = (ruta: string, cuerpo: unknown = {}) => api(`/piloto${ruta}`, "POST", cuerpo);
 
@@ -28,9 +29,9 @@ export function Conversaciones() {
         <div className="row mb-4 flex-wrap" role="group" aria-label="Filtrar conversaciones">{(Object.keys(GRUPOS) as (keyof typeof GRUPOS)[]).map((g) => <Boton key={g} tono={g === grupo ? "principal" : undefined} aria-pressed={g === grupo} onClick={() => setGrupo(g)}>{GRUPOS[g]} ({xs.filter((x) => cae(x, g)).length})</Boton>)}</div>
         {xs.some((x) => cae(x, grupo)) ? <ul className="flex max-h-[32rem] flex-col gap-2 overflow-y-auto">{xs.filter((x) => cae(x, grupo)).map((x) => <li key={x.id}>
           <button type="button" className="panel w-full p-3 text-left text-sm" onClick={() => setId(x.id)}>
-            <span className="flex flex-wrap items-center gap-2"><strong>{x.quien ?? `Termina en ${x.telefono.slice(-4)}`}</strong><Etiqueta tono={x.estado === "IA" ? "bien" : x.estado === "HUMANO" ? "normal" : "aviso"}>{nombre(ESTADOS, x.estado)}</Etiqueta>{x.estado === "IA" && <Etiqueta>{nombre(ETAPAS, x.etapa)}</Etiqueta>}{x.nuevo && <Etiqueta tono="alerta">Nuevo</Etiqueta>}{x.cita && <Etiqueta tono="aviso">Pidió visita</Etiqueta>}{x.coincide === false && <Etiqueta tono="alerta">No coincide con 21Online</Etiqueta>}{x.en && <time className="muted ml-auto" dateTime={x.en}>{cuando(x.en)}</time>}</span>
+            <span className="flex flex-wrap items-center gap-2"><strong>{x.quien ?? `Termina en ${x.telefono.slice(-4)}`}</strong><Etiqueta tono={x.estado === "IA" ? "bien" : x.estado === "HUMANO" ? "normal" : "aviso"}>{nombre(ESTADOS, x.estado)}</Etiqueta>{x.estado === "IA" && <Etiqueta>{nombre(ETAPAS, x.etapa)}</Etiqueta>}{x.nuevo && <Etiqueta tono="alerta">Nuevo</Etiqueta>}{x.cita && <Etiqueta tono="aviso">Pidió visita</Etiqueta>}{x.paso && <Etiqueta tono="alerta">Asignar a mano en 21Online</Etiqueta>}{x.vencido && <Etiqueta tono="alerta">Venció su plazo</Etiqueta>}{x.en && <time className="muted ml-auto" dateTime={x.en}>{cuando(x.en)}</time>}</span>
             {x.ultimo && <span className="mt-1 line-clamp-2 block break-words">{nombre(AUTORES, x.autor ?? "")}: {x.ultimo}</span>}
-            <span className="muted mt-1 block">{x.asignado && `Le toca a ${x.asignado}${dirige ? (x.visto ? `, que ya lo abrió (${cuando(x.visto)})` : ", que todavía no lo abre en Salvia") : ""}. `}{x.en21 ? `En 21Online la tiene ${x.en21}` : "En 21Online todavía no consta quién la tiene"}{x.motivo && x.estado !== "IA" ? `. ${x.motivo}` : ""}</span>
+            <span className="muted mt-1 block">{x.asignado && `Le toca a ${x.asignado}${x.turno ? ` desde ${cuando(x.turno)}` : ""}. `}{x.en21 ? `En 21Online la tiene ${x.en21}` : "En 21Online todavía no consta quién la tiene"}{x.motivo && x.estado !== "IA" ? `. ${x.motivo}` : ""}</span>
           </button>
         </li>)}</ul> : <Vacio>No hay conversaciones aquí.</Vacio>}
       </>}</Datos>
@@ -75,7 +76,9 @@ export function Caso({ titulo, c, vacio, accion, pie }: { titulo: string; c: Cas
         </div>
         <div className="flex min-w-0 flex-col gap-5 text-sm">
           {c.telefono && <section><h3 className="mb-2">Contacto</h3><p><a className="underline" href={`tel:+${c.telefono}`}>+{c.telefono}</a></p><p className="muted mt-1">{c.en21 ? `En 21Online la tiene ${c.en21}.` : "En 21Online todavía no consta quién la tiene."}{c.coincide === false && ` Le toca a ${c.asignado}: hay que asignarla allá a mano.`}</p></section>}
-          {c.nota && <section><h3 className="mb-2">Resumen comercial</h3><p className="whitespace-pre-wrap break-words">{c.nota}</p><p className="muted mt-1">Es interno: no se le envía al cliente.</p></section>}
+          {c.nota && <section><h3 className="mb-2">Resumen comercial</h3><p className="whitespace-pre-wrap break-words">{c.nota}</p><p className="muted mt-1">Es interno: no se le envía al cliente.</p>
+            {c.notas21?.map((n) => <p key={n.id} className="mt-1"><Etiqueta tono={n.estado === "ENVIADA" ? "bien" : "aviso"}>{NOTAS[n.estado]}</Etiqueta> Nota {n.parte} en 21Online, {cuando(n.en)}{n.detalle && `. ${n.detalle}`}</p>)}
+            {dirige && <div className="row mt-3 flex-wrap"><Orden listo="Resumen copiado" hace={() => navigator.clipboard.writeText(c.nota!)}>Copiar resumen</Orden><Orden listo="Guardado en el historial del prospecto" hace={() => orden(`/casos/${c.id}/nota`)}>Guardar como nota en 21Online</Orden></div>}</section>}
           <section><h3 className="mb-2">Lo que sabe del cliente</h3>{datos.length ? <dl className="flex flex-col gap-1">{datos.map(([k, v]) => <div key={k} className="break-words"><dt className="muted inline">{legible(k)}: </dt><dd className="inline">{texto(v)}</dd></div>)}</dl> : <p className="muted">Todavía nada.</p>}</section>
           {c.opciones.length > 0 && <section><h3 className="mb-2">Propiedades enviadas</h3><ul className="flex flex-col gap-1">{c.opciones.map((o) => <li key={o.numero}>{o.numero}. {o.titulo} ({o.clave}){o.estado !== "MOSTRADA" && <> <Etiqueta tono={o.estado === "FAVORITA" ? "bien" : "normal"}>{o.estado === "FAVORITA" ? "Le gustó" : "Descartada"}</Etiqueta></>}{o.motivo && <span className="muted"> {o.motivo}</span>}</li>)}</ul></section>}
           {c.cita && <section><h3 className="mb-2">Cita solicitada</h3><p>{c.cita.estado === "CANCELADA" ? "Cancelada por el cliente" : "Sin confirmar"}. {legible(c.cita.lugar)}{c.cita.claves?.length ? ` ${c.cita.claves.join(", ")}` : ""}{c.cita.cuando ? `, ${c.cita.cuando}` : ""}</p></section>}
