@@ -17,7 +17,7 @@ import { Boton, Circulo, Datos, Dialogo, Notificacion, Orden, Pagina, Vacio } fr
 export function Marco({ children }: { children: ReactNode }) {
   const ruta = usePathname(), { yo, salir } = useSesion();
   const [abre, setAbre] = useState<"menu" | "pendientes" | null>(null);
-  const enMarco = ruta !== "/monitor";
+  const enMarco = ruta !== "/monitor" && !ruta.startsWith("/tv");
   const leads = useDatos<Fila[]>(enMarco ? "/leads" : null), t = useDatos<Tablero>(enMarco ? "/tablero" : null);
   if (!enMarco) return <>{children}<Notificacion /></>;
   const activa = (r: string) => (r === "/" ? ruta === "/" : ruta.startsWith(r));
@@ -55,7 +55,7 @@ export function Marco({ children }: { children: ReactNode }) {
           <nav className="jlviews" aria-label="Todas las secciones">
             {suyas.map((s) => <Link key={s.ruta} href={s.ruta} onClick={cerrar} className={activa(s.ruta) ? "active" : ""} aria-current={activa(s.ruta) ? "page" : undefined}><Icono n={s.icono} />{s.nombre}<Icono n="chevron-right" t={16} /></Link>)}
             <h3>Administración y cuenta</h3>
-            {ADMINISTRACION.filter((s) => !s.ve || s.ve(yo)).map((s) => <Link key={s.ruta} href={s.ruta} onClick={cerrar}><Icono n={s.icono} />{s.nombre}<Icono n="chevron-right" t={16} /></Link>)}
+            {ADMINISTRACION.filter((s) => !s.ve || s.ve(yo)).map((s) => s.aparte ? <a key={s.ruta} href={s.ruta} target="_blank" rel="noopener" onClick={cerrar}><Icono n={s.icono} />{s.nombre}<span className="sr-only"> (se abre en otra pestaña)</span><Icono n="arrow-up-right" t={16} /></a> : <Link key={s.ruta} href={s.ruta} onClick={cerrar}><Icono n={s.icono} />{s.nombre}<Icono n="chevron-right" t={16} /></Link>)}
           </nav>
           <div className="mt-3 flex flex-col gap-2"><Orden tono="peligro" icono="log-out" hace={salir}>Salir</Orden></div>
         </Dialogo>

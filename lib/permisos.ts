@@ -17,7 +17,7 @@ const esSuyo = (u: Yo, l: Turno) => opera(u) && u.asesorId !== null && u.asesorI
 export const puedeAceptar = (u: Yo, l: Turno) => esSuyo(u, l) && l.reparto === "AVISADO";
 export const puedeSoltar = (u: Yo, l: Turno) => esSuyo(u, l) && ["AVISADO", "ACEPTADO"].includes(l.reparto);
 
-type Seccion = { ruta: string; nombre: string; icono: string; ve?: (u: Quien) => boolean };
+type Seccion = { ruta: string; nombre: string; icono: string; ve?: (u: Quien) => boolean; aparte?: boolean };
 export const SECCIONES: Seccion[] = [
   { ruta: "/", nombre: "Inicio", icono: "layout-dashboard" },
   { ruta: "/bandeja", nombre: "Conversaciones", icono: "message-circle-more" },
@@ -30,6 +30,7 @@ export const SECCIONES: Seccion[] = [
 /** Lo de administración: se llega desde el menú de las iniciales. */
 export const ADMINISTRACION: Seccion[] = [
   { ruta: "/direccion", nombre: "Lo que pasa en 21Online", icono: "chart-pie", ve: configura },
+  { ruta: "/tv", nombre: "Pantalla TV", icono: "layout-dashboard", ve: captura, aparte: true },
   { ruta: "/asignaciones", nombre: "Control de asignaciones", icono: "users-round", ve: captura },
   { ruta: "/calidad", nombre: "Calidad de datos", icono: "clipboard-list", ve: captura },
   { ruta: "/inteligencia/agente", nombre: "Configurar y probar al agente", icono: "sliders-horizontal", ve: dirige },
