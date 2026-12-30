@@ -880,7 +880,7 @@ test("dirección: agrega usuarios, pero no administradores", async ({ page }) =>
   await expect(page.getByRole("button", { name: "Editar a Persona QA" })).toHaveCount(0);
   await page.getByRole("button", { name: "Agregar usuario" }).click();
   const d = page.getByRole("dialog"), rol = d.locator("select[name=rol]");
-  await expect(rol.locator("option")).toHaveText(["Elija…", "Dirección General", "Gerencia", "Asesor", "Solo consulta"]);
+  await expect(rol.locator("option")).toHaveText(["Elija…", "Dirección General", "Gerencia", "Asesor", "Solo consulta", "Marketing"]);
   await d.getByLabel("Correo").fill("otra@example.com");
   await d.getByLabel("Nombre").fill("Otra Persona");
   await rol.selectOption("OFICINA");
