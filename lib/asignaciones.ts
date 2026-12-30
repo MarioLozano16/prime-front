@@ -1,7 +1,7 @@
 /** Lo que entrega /api/v1/asignaciones: la comparación entre lo que repartió 21Online y las reglas de JL Prime. */
 export type Caso = {
   id: number; estado: string; entro_en: string; detectado_en: string; verificado_en: string | null; resuelto_en: string | null; canal: string | null; regla: string | null; certeza: string | null; motivo: string | null; detalle: string | null;
-  acerto: boolean | null; clase: string | null; porque: string | null; propiedad_estado: string | null; revisada_por: string | null; cliente: string; telefono: string | null; inicial: string | null; actual: string | null; toca: string | null; captador: string | null; propiedad: string | null; propiedad_de: string | null;
+  acerto: boolean | null; clase: string | null; porque: string | null; propiedad_estado: string | null; revisada_por: string | null; cliente: string; telefono: string | null; inicial: string | null; actual: string | null; toca: string | null; captador: string | null; propiedad: string | null; propiedad_de: string | null; categoria?: string | null; motivos?: string | null; revision?: string | null;
 };
 export type Panorama = {
   encendida: boolean; detenido: boolean; desde: string | null; noAsigna: string | null; sinGuardia: string[]; casos: Caso[]; clases?: { clase: string; total: number }[]; vinculos?: { estado: string; como: string | null; total: number }[];
@@ -10,7 +10,7 @@ export type Panorama = {
 export type Detalle = Caso & {
   propiedad_21: string | null; anterior: string | null; anterior_como: string | null; guardia: string[]; guardia_dia: string;
   decision: { quien: string; pasos: string[]; descartados: { quien: string; porque: string }[]; faltan: string[]; version: string } | null;
-  propiedades: { clave: string; que: string; evidencia: string; quien: string; en: string }[]; historia: { tipo: string; texto: string; quien: string; en: string }[];
+  propiedades: { clave: string; que: string; evidencia: string; quien: string; en: string }[]; historia: { tipo: string; texto: string; quien: string; en: string }[]; lead_key?: string; revisiones?: { que: string; nota: string | null; quien: string; en: string }[];
 };
 export type Medio = { medio: string; total: number; con_propiedad: number; con_captador: number; con_su_captador: number; sin_asesor: number };
 export type Anuncio = { id: string; nombre: string | null; campana: string | null; personas: number; ultimo: string; propiedad: string | null; captador: string | null; revisado: boolean; parece?: string | null; plataforma?: string | null; desde?: string | null; hasta?: string | null; varias?: string | null; retiradas?: string | null; sin_uso?: boolean; vencido?: boolean };

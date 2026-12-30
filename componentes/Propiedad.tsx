@@ -5,13 +5,14 @@ import { useState } from "react";
 import { api, ErrorApi } from "@/lib/api";
 import { grupo } from "@/lib/embudo";
 import { dia, dinero, PROPIEDADES, rango } from "@/lib/formato";
-import { opera } from "@/lib/permisos";
+import { opera, publicita } from "@/lib/permisos";
 import type { DetallePropiedad, Fila, Propiedad } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 import { ClientesPara } from "./Coincidencias";
+import { Enlace } from "./Enlace";
 import { Icono } from "./Icono";
 import { useYo } from "./Sesion";
-import { claseBoton, Datos, Dialogo, Etiqueta, Vacio } from "./ui";
+import { Boton, claseBoton, Datos, Dialogo, Etiqueta, Vacio } from "./ui";
 
 /** El inventario cambia poco: fuera de su propia pantalla se pide una vez. */
 export const usePropiedades = () => useDatos<Propiedad[]>("/propiedades", false);
@@ -102,8 +103,9 @@ function MasDeLaFicha({ p, alVer }: { p: Propiedad; alVer?: (id: number) => void
   </>}</Datos>;
 }
 
-export function VerPropiedad({ p, captador, alEditar, alVer, alCerrar }: { p: Propiedad; captador?: string; alEditar?: () => void; alVer?: (id: number) => void; alCerrar: () => void }) {
-  const leads = useDatos<Fila[]>("/leads"), yo = useYo();
+export function VerPropiedad({ p, captador = p.captador ?? undefined, claves, enlaza = false, alEditar, alVer, alCerrar }: { p: Propiedad; captador?: string; claves?: string[]; enlaza?: boolean; alEditar?: () => void; alVer?: (id: number) => void; alCerrar: () => void }) {
+  const yo = useYo(), leads = useDatos<Fila[]>(publicita(yo) || enlaza ? null : "/leads"), [enlazando, setEnlazando] = useState(enlaza), todas = useDatos<Propiedad[]>(enlazando && !claves ? "/propiedades" : null, false);
+  if (enlazando) return <Dialogo titulo={`Enlace de WhatsApp · ${p.clave21 ?? p.clave}`} alCerrar={alCerrar}><div className="ag-detail"><p className="mb-3 break-words"><b>{p.titulo}</b><span className="muted block text-sm">{p.tipo} · {p.zona}</span></p><Enlace p={p} captador={captador} claves={claves ?? (todas.datos ?? []).flatMap((x) => x.clave21 ?? [])} />{!enlaza && <Boton className="mt-4" onClick={() => setEnlazando(false)}><Icono n="arrow-left" t={16} />Volver a la propiedad</Boton>}</div></Dialogo>;
   return (
     <Dialogo titulo={p.titulo} alCerrar={alCerrar}>
       <div className="ag-detail">
@@ -117,16 +119,17 @@ export function VerPropiedad({ p, captador, alEditar, alVer, alCerrar }: { p: Pr
         <De21 id={p.id} />
         {captador && <p className="muted mb-4">Asesor en la ficha: {captador}. <small>No acredita quién tiene el contrato de captación.</small></p>}
         <MasDeLaFicha p={p} alVer={alVer} />
-        <h3>Prospectos que preguntaron por ella</h3>
+        {!publicita(yo) && <><h3>Prospectos que preguntaron por ella</h3>
         <Datos de={leads}>{(ls) => {
           const xs = ls.filter((l) => l.propiedadId === p.id);
           return xs.length ? xs.map((l) => <Link key={l.id} href={`/clientes/${l.id}`} className="ag-line border-b border-line py-3"><b>{l.cliente}</b><span className="muted">{grupo(l.etapa).nombre} <Icono n="chevron-right" t={15} /></span></Link>) : <Vacio>Sin prospectos vinculados.</Vacio>;
-        }}</Datos>
+        }}</Datos></>}
         {opera(yo) && <ClientesPara id={p.id} />}
         <div className="mt-4 flex flex-wrap gap-2">
+          {!yo.demo && <Boton tono="principal" onClick={() => setEnlazando(true)}><Icono n="message-circle" t={16} />Generar enlace de WhatsApp</Boton>}
           {alEditar && <button type="button" className={claseBoton()} onClick={alEditar}><Icono n="square-pen" t={16} />Editar</button>}
           {p.fichaUrl?.startsWith("https://") && <a href={p.fichaUrl} target="_blank" rel="noopener noreferrer" className={claseBoton()}>Abrir ficha <Icono n="arrow-up-right" t={16} /></a>}
-          <Link href="/agenda" className={claseBoton("principal")}><Icono n="calendar-days" t={17} />Ver agenda</Link>
+          {!publicita(yo) && <Link href="/agenda" className={claseBoton(yo.demo ? "principal" : "normal")}><Icono n="calendar-days" t={17} />Ver agenda</Link>}
         </div>
       </div>
     </Dialogo>

@@ -1,5 +1,5 @@
 /** Espejo de lo que entrega la API (Api.java, Acceso.java y modelo/). Las fechas llegan en ISO UTC. */
-export type Rol = "ADMIN" | "DIRECCION" | "OFICINA" | "ASESOR" | "CONSULTA";
+export type Rol = "ADMIN" | "DIRECCION" | "OFICINA" | "ASESOR" | "CONSULTA" | "MARKETING";
 export type Yo = { id: number; nombre: string; correo: string; rol: Rol; asesorId: number | null; debeCambiar: boolean; demo: boolean };
 
 export type Etapa = "NUEVO" | "CONTACTADO" | "CALIFICADO" | "VISITA" | "PROPUESTA" | "NEGOCIACION" | "GANADO" | "PERDIDO" | "OTRO";
@@ -37,7 +37,7 @@ export type PropiedadDatos = {
   caracteristicas: string; fichaUrl: string; captadorId: number | null;
   recamaras: number | null; banos: number | null; superficieM2: number | null; fotoUrl: string | null; descripcion?: string;
 };
-export type Propiedad = Omit<PropiedadDatos, "fichaUrl"> & { id: number; moneda: string; fichaUrl: string | null; actualizadaEn: string; origenId?: string | null; construccion?: number | null; terreno?: number | null; estacionamientos?: number | null; alberca?: boolean | null; jardin?: boolean | null };
+export type Propiedad = Omit<PropiedadDatos, "fichaUrl"> & { id: number; moneda: string; fichaUrl: string | null; actualizadaEn: string; origenId?: string | null; construccion?: number | null; terreno?: number | null; estacionamientos?: number | null; alberca?: boolean | null; jardin?: boolean | null; clave21?: string | null; captador?: string | null };
 export type DetallePropiedad = { precios: { antes: number; despues: number; en: string }[]; registroDesde: string | null; de21: boolean; leida: string | null; parecidas: { id: number; clave: string; titulo: string; zona: string; precio: number; moneda: string; operacion: string; fotoUrl: string | null; razones: string[] }[] };
 export type Coincidencia = {
   leadId: number; cliente: string; asesora: string | null; busca: string; preguntar: string[]; preferencia: string; vigencia: "RECIENTE" | "POR_CONFIRMAR" | "ANTIGUA"; propiedadId: number; clave: string; titulo: string; zona: string; precio: number; moneda: string; operacion: string;

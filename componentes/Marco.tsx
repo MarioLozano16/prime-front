@@ -1,11 +1,11 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { sinAsesor } from "@/lib/embudo";
 import { diaCorto, dia, hace, hora, hoy, iniciales, interes, masDias, ROLES } from "@/lib/formato";
-import { ADMINISTRACION, manda, dirige, puedeSoltar, puedeVer, SECCIONES } from "@/lib/permisos";
+import { ADMINISTRACION, manda, dirige, publicita, puedeSoltar, puedeVer, SECCIONES } from "@/lib/permisos";
 import type { CitaVista, Fila, Tablero } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 import { Demo } from "./Demo";
@@ -17,8 +17,9 @@ import { Boton, Circulo, Datos, Dialogo, Notificacion, Orden, Pagina, Vacio } fr
 export function Marco({ children }: { children: ReactNode }) {
   const ruta = usePathname(), { yo, salir } = useSesion();
   const [abre, setAbre] = useState<"menu" | "pendientes" | null>(null);
-  const enMarco = ruta !== "/monitor";
-  const leads = useDatos<Fila[]>(enMarco ? "/leads" : null), t = useDatos<Tablero>(enMarco ? "/tablero" : null);
+  const enMarco = ruta !== "/monitor", suyo = enMarco && !publicita(yo), ir = useRouter(), aPropiedades = publicita(yo) && ruta === "/";
+  useEffect(() => { if (aPropiedades) ir.replace("/propiedades?ver=enlaces"); }, [aPropiedades, ir]);
+  const leads = useDatos<Fila[]>(suyo ? "/leads" : null), t = useDatos<Tablero>(suyo ? "/tablero" : null);
   if (!enMarco) return <>{children}<Notificacion /></>;
   const activa = (r: string) => (r === "/" ? ruta === "/" : ruta.startsWith(r));
   const cerrar = () => setAbre(null);
@@ -41,14 +42,14 @@ export function Marco({ children }: { children: ReactNode }) {
         </nav>
         <div className="jltools">
           <Tema />
-          <Circulo className={hay ? "jlbell" : ""} icono="bell" titulo={hay ? "Pendientes: hay por revisar" : "Pendientes"} aria-haspopup="dialog" onClick={() => setAbre("pendientes")} />
+          {!publicita(yo) && <Circulo className={hay ? "jlbell" : ""} icono="bell" titulo={hay ? "Pendientes: hay por revisar" : "Pendientes"} aria-haspopup="dialog" onClick={() => setAbre("pendientes")} />}
           <button type="button" className="jlidentity" aria-label={`Menú y opciones de ${yo.nombre}`} aria-haspopup="dialog" onClick={() => setAbre("menu")}>
             <span className="jlavatar" aria-hidden="true">{iniciales(yo.nombre)}</span><span><strong>{yo.nombre}</strong><small>{ROLES[yo.rol]}{yo.demo && " · Demo"}</small></span><Icono n="chevron-down" t={15} />
           </button>
         </div>
       </header>
       <Demo />
-      <main id="contenido" tabIndex={-1}>{puedeVer(ruta, yo) ? children : <Pagina titulo="Sin permiso"><Vacio>No tiene permiso para ver esta página.</Vacio></Pagina>}</main>
+      <main id="contenido" tabIndex={-1}>{aPropiedades ? null : puedeVer(ruta, yo) ? children : <Pagina titulo="Sin permiso"><Vacio>No tiene permiso para ver esta página.</Vacio></Pagina>}</main>
       {abre === "menu" && (
         <Dialogo titulo={yo.nombre} alCerrar={cerrar}>
           <p className="muted -mt-3 mb-3 break-words text-sm">{ROLES[yo.rol]}{!yo.demo && ` · ${yo.correo}`}</p>
