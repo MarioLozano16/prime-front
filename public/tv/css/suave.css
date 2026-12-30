@@ -1,0 +1,32 @@
+/* Solo movimiento: en reposo la pantalla es exactamente la del diseño original (pantalla.css no se toca).
+   Únicamente opacity y transform, que la TV mueve sin esfuerzo. */
+@keyframes tv-aparece { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tv-sube { from { opacity: 0; transform: translateY(1.4rem); } to { opacity: 1; transform: none; } }
+@keyframes tv-llega { 0% { opacity: 0; transform: translateY(-1.6rem) scale(.96); } 100% { opacity: 1; transform: none; } }
+
+/* Al abrir: cabecera y columnas entran una tras otra. */
+.cabecera { animation: tv-aparece 1.2s ease-out backwards; }
+.columna, .otros { animation: tv-sube .9s cubic-bezier(.22, 1, .36, 1) backwards; }
+.columna:nth-child(2) { animation-delay: .08s; } .columna:nth-child(3) { animation-delay: .16s; } .columna:nth-child(4) { animation-delay: .24s; }
+.columna:nth-child(5) { animation-delay: .32s; } .columna:nth-child(6) { animation-delay: .4s; }
+.resultados .columna { animation-delay: .48s; } .resultados .columna:nth-child(2) { animation-delay: .56s; } .otros { animation-delay: .64s; }
+
+/* Las tarjetas cambian de página fundiéndose, con un leve desplazamiento. */
+.lista { transition: opacity .5s ease-in-out, transform .5s ease-in-out; }
+.lista.cambiando { transform: translateY(-.6rem); }
+.numero.cambia { animation: tv-sube .7s cubic-bezier(.22, 1, .36, 1); }
+.tarjeta.llega { animation: tv-llega .9s cubic-bezier(.22, 1, .36, 1) backwards; }
+
+/* El aviso crece y se va con calma; su texto entra por partes. */
+.anuncio { transition: opacity .55s ease, visibility .55s; }
+.anuncio-caja { transform: translateY(4rem) scale(.97); transition: transform .8s cubic-bezier(.16, 1, .3, 1); }
+.anuncio.visible p { animation: tv-sube .8s cubic-bezier(.22, 1, .36, 1) backwards; }
+.anuncio.visible .anuncio-tipo { animation-delay: .12s; } .anuncio.visible .anuncio-nombre { animation-delay: .2s; } .anuncio.visible .anuncio-detalle { animation-delay: .32s; } .anuncio.visible .anuncio-asesor { animation-delay: .42s; }
+
+/* Cubre todo cuando no debe haber datos a la vista. */
+#tapa { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--fondo); transition: opacity .9s ease, visibility .9s; }
+#tapa.fuera { opacity: 0; visibility: hidden; }
+#tapa div { display: flex; align-items: center; margin-bottom: 5rem; } #tapa img { height: 9rem; } #tapa img + img { height: 6.4rem; margin-left: 2.2rem; }
+#tapa h1 { font-size: 4.4rem; font-weight: 700; } #tapa p { margin-top: 1.4rem; font-size: 2.4rem; color: var(--suave); }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

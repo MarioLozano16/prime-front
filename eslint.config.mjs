@@ -12,6 +12,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    "public/tv/js/qrcode.js", // biblioteca de terceros (MIT), sin cambios
   ]),
 ]);
 

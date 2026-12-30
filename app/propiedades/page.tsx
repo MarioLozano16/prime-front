@@ -1,31 +1,36 @@
 "use client";
 import Link from "next/link";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import { Icono } from "@/componentes/Icono";
 import { ImportarInventario } from "@/componentes/Inventario";
 import { Foto, Medidas, operacion, Precio, VerPropiedad } from "@/componentes/Propiedad";
 import { useYo } from "@/componentes/Sesion";
-import { Area, Aviso, Boton, Campo, claseBoton, Datos, Dialogo, Entrada, Formulario, Interruptor, Lista, Pagina, valor } from "@/componentes/ui";
+import { Area, Aviso, Boton, Campo, claseBoton, Datos, Dialogo, Entrada, Etiqueta, Formulario, Interruptor, Lista, Pagina, valor } from "@/componentes/ui";
 import { api } from "@/lib/api";
 import { COLUMNAS, decodificar, type Renglon, revisar } from "@/lib/csv";
 import { dinero, PROPIEDADES } from "@/lib/formato";
-import { captura, configura } from "@/lib/permisos";
+import { sinEnlace } from "@/lib/enlaces";
+import { captura, configura, publicita } from "@/lib/permisos";
 import { extras, filtrarCasas, type FiltroCasas, municipio, SIN_FILTRO } from "@/lib/propiedades";
 import type { Asesor, Propiedad, PropiedadDatos } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 
-export default function Propiedades() {
-  const yo = useYo(), de = useDatos<Propiedad[]>("/propiedades"), as = useDatos<Asesor[]>("/asesores");
+export default function Pagina_() { return <Suspense><Propiedades /></Suspense>; }
+function Propiedades() {
+  const yo = useYo(), de = useDatos<Propiedad[]>("/propiedades"), as = useDatos<Asesor[]>(publicita(yo) ? null : "/asesores"), enlaces = useSearchParams().get("ver") === "enlaces" && !yo.demo;
   const [f, setF] = useState(SIN_FILTRO), [mas, setMas] = useState(false), pon = (x: Partial<FiltroCasas>) => setF({ ...f, ...x }), [limite, setLimite] = useState(60);
   const [ve, setVe] = useState<number | null>(null), [edita, setEdita] = useState<Propiedad | "nueva" | null>(null), [importa, setImporta] = useState<"csv" | "21online" | null>(null);
   const todas = de.datos ?? [], { xs, dudosas, otraMoneda } = filtrarCasas(todas, f), puestos = extras(f);
   const distintos = (v: (p: Propiedad) => string) => [...new Set(todas.map(v))].sort((a, b) => a.localeCompare(b, "es")).map((z) => [z, z]);
-  const vista = todas.find((p) => p.id === ve), captador = (p: Propiedad) => (p.captadorId === null ? undefined : as.datos?.find((a) => a.id === p.captadorId)?.nombre ?? "Otro asesor");
+  const vista = todas.find((p) => p.id === ve), captador = (p: Propiedad) => (p.captadorId === null ? undefined : as.datos?.find((a) => a.id === p.captadorId)?.nombre ?? p.captador ?? "Otro asesor"), claves = todas.flatMap((p) => p.clave21 ?? []);
+  const captan = [...new Map(todas.flatMap((p) => (p.captadorId ? [[String(p.captadorId), captador(p)!] as [string, string]] : [])))].sort((a, b) => a[1].localeCompare(b[1], "es"));
   const limpiar = () => setF(SIN_FILTRO);
   const minimo = (etiqueta: string, k: "recamaras" | "banos" | "autos" | "terreno" | "construccion" | "min" | "max") => <Campo etiqueta={etiqueta}><Entrada type="number" inputMode="numeric" min={0} value={f[k]} onChange={(e) => pon({ [k]: e.target.value })} /></Campo>;
   return (
     <Pagina sobre="Cuernavaca · Morelos" titulo="Propiedades" accion={<>
-      <Link href="/agenda" className={claseBoton()}><Icono n="calendar-days" />Ver agenda</Link>
+      {!yo.demo && <Link href={enlaces ? "/propiedades" : "/propiedades?ver=enlaces"} className={claseBoton()}><Icono n={enlaces ? "house" : "message-circle"} t={16} />{enlaces ? "Ver propiedades" : "Enlaces de WhatsApp y QR"}</Link>}
+      {!publicita(yo) && <Link href="/agenda" className={claseBoton()}><Icono n="calendar-days" />Ver agenda</Link>}
       {configura(yo) && <Boton onClick={() => setImporta("21online")}><Icono n="upload" t={16} />Importar de 21Online</Boton>}
       {captura(yo) && <><Boton onClick={() => setImporta("csv")}><Icono n="upload" t={16} />Importar CSV</Boton><Boton tono="principal" onClick={() => setEdita("nueva")}><Icono n="plus" />Agregar</Boton></>}
     </>}>
@@ -34,7 +39,7 @@ export default function Propiedades() {
         <Lista className="" aria-label="Operación" vacia="Todas las operaciones" opciones={{ VENTA: "Venta", RENTA: "Renta" }} value={f.op} onChange={(e) => pon({ op: e.target.value })} />
         <Lista className="" aria-label="Zona" vacia="Todas las zonas" opciones={distintos((p) => p.zona)} value={f.zona} onChange={(e) => pon({ zona: e.target.value })} />
         <Lista className="" aria-label="Estado" vacia="Todos los estados" opciones={PROPIEDADES} value={f.estado} onChange={(e) => pon({ estado: e.target.value })} />
-        <Lista className="" aria-label="Captador o asesor en la ficha" vacia="Todos los asesores" opciones={[["ninguno", "Sin asesor del equipo en la ficha"], ...(as.datos ?? []).filter((a) => todas.some((p) => p.captadorId === a.id)).map((a) => [String(a.id), a.nombre])]} value={f.capta} onChange={(e) => pon({ capta: e.target.value })} />
+        <Lista className="" aria-label="Captador o asesor en la ficha" vacia="Todos los asesores" opciones={[["ninguno", "Sin asesor del equipo en la ficha"], ...captan]} value={f.capta} onChange={(e) => pon({ capta: e.target.value })} />
         <Boton aria-expanded={mas} onClick={() => setMas(!mas)}><Icono n="sliders-horizontal" t={16} />Más filtros{puestos > 0 && ` (${puestos})`}</Boton>
         <span className="ag-count muted" role="status">{xs.length} {xs.length === 1 ? "inmueble" : "inmuebles"}</span>
       </div>
@@ -53,7 +58,10 @@ export default function Propiedades() {
       </section>}
       {(dudosas > 0 && !f.dudosas || otraMoneda > 0) && <p className="muted mb-4 text-sm" role="status">{dudosas > 0 && !f.dudosas && `${dudosas} más podrían servir, pero su ficha no indica algún dato que pidió. `}{otraMoneda > 0 && `${otraMoneda} con precio en otra moneda: no se compararon.`}</p>}
       <Datos de={de}>{() => <>
-        {xs.length ? <div className="ag-grid">{xs.slice(0, limite).map((p) => (
+        {xs.length && enlaces ? <ul className="panel divide-y divide-line px-4" aria-label="Propiedades y su enlace">{xs.slice(0, limite).map((p) => { const no = sinEnlace(p); return <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
+          <span className="min-w-0 flex-1 basis-60"><b className="block break-words">{p.titulo}</b><span className="block break-words text-sm text-muted">{[p.clave21 ?? p.clave, operacion(p), p.tipo, p.zona, captador(p)].filter(Boolean).join(" · ")}</span>{no && <span className="block text-sm text-muted">{no}</span>}</span>
+          <Etiqueta tono={no ? "aviso" : "bien"}>{no ? "Sin enlace" : "Clave verificada"}</Etiqueta>{p.fichaUrl?.startsWith("https://") && <a href={p.fichaUrl} target="_blank" rel="noopener noreferrer" className={claseBoton()}>Ficha <Icono n="arrow-up-right" t={16} /></a>}{!no && <Boton tono="principal" aria-label={`Enlace y QR de ${p.titulo}`} aria-haspopup="dialog" onClick={() => setVe(p.id)}>Enlace y QR</Boton>}</li>; })}</ul>
+          : xs.length ? <div className="ag-grid">{xs.slice(0, limite).map((p) => (
           <button key={p.id} type="button" className="ag-card" aria-haspopup="dialog" onClick={() => setVe(p.id)}>
             <div className="ag-cover"><Foto p={p} t={44} /><div className="ag-caption"><span className="ag-label">{operacion(p)} &nbsp;·&nbsp; ID {p.clave}</span>{p.estado !== "ACTIVA" && <span className="ag-label estado">{PROPIEDADES[p.estado]}</span>}</div></div>
             <div className="ag-body"><div className="ag-title"><h2>{p.titulo}</h2><Icono n="arrow-up-right" t={19} /></div><p className="muted mb-1 text-sm">{p.tipo} · {p.zona}</p><Precio p={p} /><Medidas p={p} corto /></div>
@@ -61,7 +69,7 @@ export default function Propiedades() {
         ))}</div> : <div className="panel ag-noitems"><Icono n="search-x" t={30} /><div><h2>{todas.length ? "Sin coincidencias" : "Inventario vacío"}</h2><p className="muted">{todas.length ? "Pruebe otra zona o modifique los filtros." : "Aquí aparecerán las propiedades que se registren."}</p></div>{todas.length > 0 && !(mas && puestos > 0) && <Boton onClick={limpiar}>Quitar filtros</Boton>}</div>}
         {xs.length > limite && <Boton className="mt-5" onClick={() => setLimite(limite + 60)}>Mostrar más</Boton>}
       </>}</Datos>
-      {vista && !edita && <VerPropiedad key={vista.id} p={vista} alVer={(id) => setVe(id)} captador={captador(vista)} alEditar={captura(yo) ? () => { setEdita(vista); setVe(null); } : undefined} alCerrar={() => setVe(null)} />}
+      {vista && !edita && <VerPropiedad key={vista.id} p={vista} claves={claves} enlaza={enlaces} alVer={(id) => setVe(id)} captador={captador(vista)} alEditar={captura(yo) ? () => { setEdita(vista); setVe(null); } : undefined} alCerrar={() => setVe(null)} />}
       {edita && <Dialogo titulo={edita === "nueva" ? "Agregar propiedad" : `Editar ${edita.clave}`} alCerrar={() => setEdita(null)}>
         <Datos de={as}>{(xs) => <Editar p={edita === "nueva" ? null : edita} asesores={xs} existentes={todas} alCerrar={() => setEdita(null)} />}</Datos>
       </Dialogo>}

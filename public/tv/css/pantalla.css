@@ -1,0 +1,100 @@
+/* 1rem = 10px en una TV de 1920x1080. js/pantalla.js recalcula el tamaño del
+   rem según la pantalla, así que todo se mide en rem, nunca en px. */
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("../fuentes/hanken-grotesk.woff2") format("woff2");
+  font-weight: 100 900;
+}
+:root {
+  --fondo: #0f1412; --columna: #1f2824; --tarjeta: #161c19; --linea: #34403a;
+  --texto: #f2f4f0; --suave: #afbab3; --oro: #d3bf80; --menta: #a9d8b0;
+  --alerta: #e5b46a; --perdido: #cf7f78;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 10px; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: var(--fondo); }
+body { color: var(--texto); font-family: "Hanken Grotesk", "Segoe UI", Arial, sans-serif; font-size: 1.9rem; line-height: 1.3; }
+[hidden] { display: none !important; }
+
+/* El margen exterior protege de las TV que recortan los bordes. */
+#pantalla {
+  width: 100%; height: 100%; padding: 2.8rem 4.4rem; display: grid;
+  grid-template-columns: minmax(0, 1fr) 34rem;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-gap: 2rem 1.6rem;
+  transition: transform 2s linear;
+}
+
+.cabecera { grid-column: 1 / -1; display: flex; align-items: center; }
+.marca { display: flex; align-items: center; flex: none; margin-right: 5rem; }
+.marca .sello { height: 7.6rem; width: auto; margin-right: 1.8rem; }
+.marca .nombre { height: 5.4rem; width: auto; }
+.total { font-size: 2.2rem; color: var(--suave); margin-right: auto; white-space: nowrap; }
+.total b { color: var(--texto); font-size: 3.2rem; }
+.aviso-sonido { color: var(--alerta); margin-left: 3rem; }
+.aviso-sonido.oculto { display: none; }
+.conexion { margin-left: 3rem; color: var(--menta); font-weight: 600; white-space: nowrap; }
+.conexion::before { content: ""; display: inline-block; width: 1.2rem; height: 1.2rem; margin-right: 1rem; border-radius: 50%; background: currentColor; }
+.conexion.caida { color: var(--alerta); }
+.reloj { margin-left: 4rem; text-align: right; line-height: 1.1; white-space: nowrap; }
+.reloj time { display: block; font-size: 3.8rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.reloj span { color: var(--suave); }
+
+.tablero { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-gap: 1.2rem; min-height: 0; }
+.columna {
+  --etapa: var(--suave);
+  display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  padding: 1.4rem 1.1rem 1.1rem; background: var(--columna);
+  border-top: .4rem solid var(--etapa); border-radius: 1.2rem;
+}
+.columna h2 { font-size: 2.3rem; font-weight: 600; line-height: 1.2; padding: 0 .4rem; white-space: nowrap; }
+.numero { font-size: 5rem; font-weight: 700; line-height: 1.1; padding: 0 .4rem; font-variant-numeric: tabular-nums; color: var(--etapa); }
+.lista { flex: 1; min-height: 0; overflow: hidden; margin-top: 1rem; transition: opacity .5s; }
+.lista.cambiando { opacity: 0; }
+.vacia { padding: 1rem .4rem; color: var(--suave); }
+
+.tarjeta { background: var(--tarjeta); border: .1rem solid var(--linea); border-radius: 1rem; padding: 1.2rem 1.3rem; margin-bottom: 1rem; }
+.tarjeta h3 { font-size: 2.4rem; font-weight: 700; line-height: 1.15; }
+.tarjeta h3, .una-linea { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tarjeta p { color: var(--suave); }
+.tarjeta .monto { color: var(--texto); font-size: 2.2rem; font-weight: 700; }
+.tarjeta .asesor { margin-top: .8rem; padding-top: .8rem; border-top: .1rem solid var(--linea); color: var(--texto); }
+.tarjeta .pendiente { color: var(--alerta); }
+.tarjeta.nueva { border-color: var(--oro); background: #2a281c; }
+
+.resultados { display: flex; flex-direction: column; min-height: 0; }
+.resultados .columna { flex: 1; margin-bottom: 1.2rem; }
+.resultados .cierres { flex: 1.35; }
+.otros { display: flex; background: var(--columna); border-radius: 1.2rem; padding: 1.2rem 1.5rem; }
+.otros p { flex: 1; color: var(--suave); }
+.otros b { display: block; font-size: 3rem; line-height: 1.1; color: var(--texto); }
+.otros .perdidos b { color: var(--perdido); }
+
+.demo { grid-column: 1 / -1; display: flex; align-items: center; color: var(--suave); }
+.demo span { margin-right: auto; }
+.demo button { margin-left: 1.2rem; padding: .7rem 2rem; font: inherit; font-weight: 600; color: var(--texto); background: var(--columna); border: .2rem solid var(--linea); border-radius: 1rem; cursor: pointer; }
+.demo button:focus, .demo button:hover { outline: none; border-color: var(--oro); }
+
+/* Aviso a pantalla completa */
+.anuncio { position: fixed; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; background: rgba(8, 11, 10, .86); opacity: 0; visibility: hidden; transition: opacity .35s, visibility .35s; }
+.anuncio.visible { opacity: 1; visibility: visible; }
+.anuncio-caja { width: 128rem; max-width: 90%; padding: 6rem 7rem; border-radius: 2.4rem; background: var(--oro); color: #17150c; transform: translateY(6rem); transition: transform .5s cubic-bezier(.16, 1, .3, 1); }
+.anuncio.cierre .anuncio-caja { background: var(--menta); color: #0c1a10; }
+.anuncio.visible .anuncio-caja { transform: none; }
+.anuncio-tipo { font-size: 4rem; font-weight: 600; }
+.anuncio-nombre { font-size: 11rem; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; margin: 1rem 0 2rem; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.anuncio-detalle { font-size: 4rem; font-weight: 500; }
+.anuncio-asesor { font-size: 4rem; font-weight: 700; margin-top: 1rem; }
+
+/* Pantallas verticales o casi cuadradas */
+.vertical #pantalla { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; }
+.vertical .cabecera { flex-wrap: wrap; }
+.vertical .tablero { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+.vertical .resultados { flex-direction: row; height: 38rem; }
+.vertical .resultados .columna { margin: 0 1.2rem 0 0; }
+.vertical .otros { flex-direction: column; justify-content: space-around; width: 20rem; }
+.vertical .otros p { flex: none; }
+.vertical .marca { margin-right: 3rem; }
+.vertical .aviso-sonido { order: 9; width: 100%; margin: 1rem 0 0; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

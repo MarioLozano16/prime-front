@@ -26,7 +26,8 @@ export default function config(fase: string): NextConfig {
     // Se resuelven al compilar: si cambia JLPRIME_API_URL hay que volver a desplegar.
     rewrites: async () => {
       if (!/^https?:\/\/[^/]+$/.test(api)) throw new Error("Falta JLPRIME_API_URL: ponga la dirección del servidor, sin ruta (ejemplo: https://api.ejemplo.com), y vuelva a compilar.");
-      return [{ source: "/api/v1/:path*", destination: `${api}/api/v1/:path*` }];
+      // La televisión es una página aparte, sin nada del CRM: así sus estilos no se mezclan.
+      return [{ source: "/tv", destination: "/tv/index.html" }, { source: "/tv/vincular", destination: "/tv/vincular.html" }, { source: "/api/v1/:path*", destination: `${api}/api/v1/:path*` }];
     },
     // Direcciones de antes, para no romper marcadores ni avisos ya enviados.
     redirects: async () => Object.entries({ "/embudo": "/clientes", "/guardias": "/asesores?ver=guardias", "/reparto": "/asesores?ver=reparto", "/pruebas": "/inteligencia/agente" })

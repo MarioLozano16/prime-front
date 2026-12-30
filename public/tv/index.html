@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pipeline · Century 21 JL Prime</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icono.png">
+<link rel="stylesheet" href="/tv/css/pantalla.css">
+<link rel="stylesheet" href="/tv/css/suave.css">
+</head>
+<body>
+<div id="pantalla">
+  <header class="cabecera">
+    <div class="marca"><img class="sello" src="/tv/img/logo-sello.png" alt=""><img class="nombre" src="/tv/img/logo-nombre.png" alt="Century 21 JL Prime"></div>
+    <p class="total"><b id="total">0</b> prospectos</p>
+    <p class="aviso-sonido" id="aviso-sonido">Presiona OK para activar el sonido</p>
+    <p class="conexion" id="conexion"></p>
+    <div class="reloj"><time id="hora"></time><span id="fecha"></span></div>
+  </header>
+  <main class="tablero" id="tablero"></main>
+  <aside class="resultados" id="resultados"></aside>
+</div>
+<div class="anuncio" id="anuncio" role="status" aria-live="polite">
+  <div class="anuncio-caja">
+    <p class="anuncio-tipo" id="anuncio-tipo"></p>
+    <p class="anuncio-nombre" id="anuncio-nombre"></p>
+    <p class="anuncio-detalle" id="anuncio-detalle"></p>
+    <p class="anuncio-asesor" id="anuncio-asesor"></p>
+  </div>
+</div>
+<script src="/tv/js/config.js"></script>
+<script src="/tv/js/sonido.js"></script>
+<script src="/tv/js/pantalla.js"></script>
+<script src="/tv/js/pedir.js"></script>
+<script src="/tv/js/datos.js"></script>
+</body>
+</html>

@@ -7,7 +7,10 @@ export const dirige = (u: Quien) => ["ADMIN", "DIRECCION"].includes(u.rol);
 export const administra = (u: Quien) => u.rol === "ADMIN";
 /** Las cuentas de administrador solo las crea o cambia otro administrador. */
 export const puedeDarRol = (u: Quien, rol: string) => administra(u) || dirige(u) && rol !== "ADMIN";
-export const opera = (u: Quien) => u.rol !== "CONSULTA";
+export const opera = (u: Quien) => !["CONSULTA", "MARKETING"].includes(u.rol);
+/** Marketing entra a las propiedades y a sus enlaces; el servidor le niega todo lo demás. */
+export const publicita = (u: Quien) => u.rol === "MARKETING";
+const dentro = (u: Quien) => !publicita(u);
 /** Configurar y capturar catálogos. En la demostración el servidor lo rechaza: todo eso queda en solo lectura. */
 export const configura = (u: Quien) => dirige(u) && !u.demo;
 export const captura = (u: Quien) => manda(u) && !u.demo;
@@ -17,19 +20,21 @@ const esSuyo = (u: Yo, l: Turno) => opera(u) && u.asesorId !== null && u.asesorI
 export const puedeAceptar = (u: Yo, l: Turno) => esSuyo(u, l) && l.reparto === "AVISADO";
 export const puedeSoltar = (u: Yo, l: Turno) => esSuyo(u, l) && ["AVISADO", "ACEPTADO"].includes(l.reparto);
 
-type Seccion = { ruta: string; nombre: string; icono: string; ve?: (u: Quien) => boolean };
+type Seccion = { ruta: string; nombre: string; icono: string; ve?: (u: Quien) => boolean; aparte?: boolean };
 export const SECCIONES: Seccion[] = [
-  { ruta: "/", nombre: "Inicio", icono: "layout-dashboard" },
-  { ruta: "/bandeja", nombre: "Conversaciones", icono: "message-circle-more" },
-  { ruta: "/clientes", nombre: "Prospectos", icono: "contact-round" },
-  { ruta: "/agenda", nombre: "Agenda", icono: "calendar-days" },
+  { ruta: "/", nombre: "Inicio", icono: "layout-dashboard", ve: dentro },
+  { ruta: "/bandeja", nombre: "Conversaciones", icono: "message-circle-more", ve: dentro },
+  { ruta: "/clientes", nombre: "Prospectos", icono: "contact-round", ve: dentro },
+  { ruta: "/agenda", nombre: "Agenda", icono: "calendar-days", ve: dentro },
   { ruta: "/propiedades", nombre: "Propiedades", icono: "house" },
-  { ruta: "/asesores", nombre: "Equipo", icono: "users-round" },
+  { ruta: "/asesores", nombre: "Equipo", icono: "users-round", ve: dentro },
   { ruta: "/inteligencia", nombre: "Inteligencia", icono: "sparkles", ve: dirige },
 ];
 /** Lo de administración: se llega desde el menú de las iniciales. */
 export const ADMINISTRACION: Seccion[] = [
   { ruta: "/direccion", nombre: "Lo que pasa en 21Online", icono: "chart-pie", ve: configura },
+  { ruta: "/tv", nombre: "Pantalla TV", icono: "layout-dashboard", ve: captura, aparte: true },
+  { ruta: "/televisiones", nombre: "Gestión de televisiones", icono: "monitor", ve: configura },
   { ruta: "/asignaciones", nombre: "Control de asignaciones", icono: "users-round", ve: captura },
   { ruta: "/calidad", nombre: "Calidad de datos", icono: "clipboard-list", ve: captura },
   { ruta: "/inteligencia/agente", nombre: "Configurar y probar al agente", icono: "sliders-horizontal", ve: dirige },
@@ -44,7 +49,7 @@ export const ADMINISTRACION: Seccion[] = [
   { ruta: "/ajustes?ver=auditoria", nombre: "Auditoría", icono: "history", ve: dirige },
   { ruta: "/ajustes", nombre: "Mi cuenta", icono: "user-round" },
 ];
-export const puedeVer = (ruta: string, u: Quien) => ruta.startsWith("/finanzas") ? administra(u) : ["/asignaciones", "/calidad"].some((r) => ruta.startsWith(r)) ? captura(u) : ruta.startsWith("/direccion") ? configura(u) : dirige(u) || !["/inteligencia", "/reportes"].some((r) => ruta.startsWith(r));
+export const puedeVer = (ruta: string, u: Quien) => publicita(u) ? ["/propiedades", "/ajustes"].some((r) => ruta.startsWith(r)) : ruta.startsWith("/finanzas") ? administra(u) : ["/asignaciones", "/calidad"].some((r) => ruta.startsWith(r)) ? captura(u) : ["/direccion", "/televisiones"].some((r) => ruta.startsWith(r)) ? configura(u) : dirige(u) || !["/inteligencia", "/reportes"].some((r) => ruta.startsWith(r));
 export const AJUSTES: { id: string; nombre: string; ve: (u: Quien) => boolean }[] = [
   { id: "cuenta", nombre: "Mi cuenta", ve: () => true },
   { id: "reglas", nombre: "Agente, consumo y reparto", ve: manda },
