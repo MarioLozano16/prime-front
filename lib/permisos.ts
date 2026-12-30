@@ -31,6 +31,7 @@ export const SECCIONES: Seccion[] = [
 export const ADMINISTRACION: Seccion[] = [
   { ruta: "/direccion", nombre: "Lo que pasa en 21Online", icono: "chart-pie", ve: configura },
   { ruta: "/tv", nombre: "Pantalla TV", icono: "layout-dashboard", ve: captura, aparte: true },
+  { ruta: "/televisiones", nombre: "Gestión de televisiones", icono: "monitor", ve: configura },
   { ruta: "/asignaciones", nombre: "Control de asignaciones", icono: "users-round", ve: captura },
   { ruta: "/calidad", nombre: "Calidad de datos", icono: "clipboard-list", ve: captura },
   { ruta: "/inteligencia/agente", nombre: "Configurar y probar al agente", icono: "sliders-horizontal", ve: dirige },
@@ -45,7 +46,7 @@ export const ADMINISTRACION: Seccion[] = [
   { ruta: "/ajustes?ver=auditoria", nombre: "Auditoría", icono: "history", ve: dirige },
   { ruta: "/ajustes", nombre: "Mi cuenta", icono: "user-round" },
 ];
-export const puedeVer = (ruta: string, u: Quien) => ruta.startsWith("/finanzas") ? administra(u) : ["/asignaciones", "/calidad"].some((r) => ruta.startsWith(r)) ? captura(u) : ruta.startsWith("/direccion") ? configura(u) : dirige(u) || !["/inteligencia", "/reportes"].some((r) => ruta.startsWith(r));
+export const puedeVer = (ruta: string, u: Quien) => ruta.startsWith("/finanzas") ? administra(u) : ["/asignaciones", "/calidad"].some((r) => ruta.startsWith(r)) ? captura(u) : ["/direccion", "/televisiones"].some((r) => ruta.startsWith(r)) ? configura(u) : dirige(u) || !["/inteligencia", "/reportes"].some((r) => ruta.startsWith(r));
 export const AJUSTES: { id: string; nombre: string; ve: (u: Quien) => boolean }[] = [
   { id: "cuenta", nombre: "Mi cuenta", ve: () => true },
   { id: "reglas", nombre: "Agente, consumo y reparto", ve: manda },

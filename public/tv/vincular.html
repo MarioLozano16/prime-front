@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vincular televisión · Salvia</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/icono.png">
+<link rel="stylesheet" href="/tv/css/vincular.css">
+</head>
+<body>
+<main id="vincular">
+  <section class="texto">
+    <div class="marca"><img src="/tv/img/logo-sello.png" alt=""><img src="/tv/img/logo-nombre.png" alt="Century 21 JL Prime"></div>
+    <h1 id="titulo">Vincula esta televisión con Salvia</h1>
+    <p id="ayuda">Escanea el código QR desde tu celular o escribe el código en Gestión de televisiones.</p>
+    <button type="button" id="otro" autofocus>Generar otro código</button>
+    <p id="conexion" role="status">Conectando…</p>
+  </section>
+  <section class="codigo">
+    <div id="qr" role="img" aria-label="Código QR para vincular"></div>
+    <p id="clave" aria-label="Código para escribir"></p>
+    <p id="resta"></p>
+  </section>
+</main>
+<script src="/tv/js/qrcode.js"></script>
+<script src="/tv/js/pedir.js"></script>
+<script src="/tv/js/vincular.js"></script>
+</body>
+</html>

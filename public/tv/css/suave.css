@@ -23,4 +23,10 @@
 .anuncio.visible p { animation: tv-sube .8s cubic-bezier(.22, 1, .36, 1) backwards; }
 .anuncio.visible .anuncio-tipo { animation-delay: .12s; } .anuncio.visible .anuncio-nombre { animation-delay: .2s; } .anuncio.visible .anuncio-detalle { animation-delay: .32s; } .anuncio.visible .anuncio-asesor { animation-delay: .42s; }
 
+/* Cubre todo cuando no debe haber datos a la vista. */
+#tapa { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; background: var(--fondo); transition: opacity .9s ease, visibility .9s; }
+#tapa.fuera { opacity: 0; visibility: hidden; }
+#tapa div { display: flex; align-items: center; margin-bottom: 5rem; } #tapa img { height: 9rem; } #tapa img + img { height: 6.4rem; margin-left: 2.2rem; }
+#tapa h1 { font-size: 4.4rem; font-weight: 700; } #tapa p { margin-top: 1.4rem; font-size: 2.4rem; color: var(--suave); }
+
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }

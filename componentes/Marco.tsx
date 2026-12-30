@@ -17,7 +17,7 @@ import { Boton, Circulo, Datos, Dialogo, Notificacion, Orden, Pagina, Vacio } fr
 export function Marco({ children }: { children: ReactNode }) {
   const ruta = usePathname(), { yo, salir } = useSesion();
   const [abre, setAbre] = useState<"menu" | "pendientes" | null>(null);
-  const enMarco = ruta !== "/monitor" && !ruta.startsWith("/tv");
+  const enMarco = ruta !== "/monitor";
   const leads = useDatos<Fila[]>(enMarco ? "/leads" : null), t = useDatos<Tablero>(enMarco ? "/tablero" : null);
   if (!enMarco) return <>{children}<Notificacion /></>;
   const activa = (r: string) => (r === "/" ? ruta === "/" : ruta.startsWith(r));

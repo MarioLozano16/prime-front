@@ -1,38 +1,18 @@
-/* Conecta la pantalla con Salvia. No dibuja nada: solo usa PantallaTV (ver pantalla.js).
-   Pide lo suyo a /api/v1/tv con la sesión de la persona; aquí no hay claves ni se habla con 21Online. */
+/* Conecta la pantalla con Salvia. No dibuja nada del tablero: solo usa PantallaTV (ver pantalla.js).
+   Pide lo suyo con la llave de esta televisión, que va en una cookie que aquí no se puede leer. No habla con 21Online. */
 (function () {
-  var T = window.PantallaTV, CADA = 15000, ESPERA = 20000, REPINTA = 60000;
-  var version = '', datos = null, vistos = null, pintado = 0, fallas = 0, reloj, pidiendo = false;
+  var T = window.PantallaTV, pedir = window.pedirTV, APP = '2.0', CADA = 15000, REPINTA = 60000, SIN_RED = 15 * 60000;
+  var version = '', datos = null, vistos = null, pintado = 0, fallas = 0, buena = Date.now(), recibida = '', pendiente = null, reloj, pidiendo = false;
 
-  function pedir(ruta, opciones) {
-    var corta = window.AbortController ? new AbortController() : null, o = opciones || {}, t;
-    o.credentials = 'same-origin'; o.cache = 'no-store'; if (corta) o.signal = corta.signal;
-    return Promise.race([
-      fetch('/api/v1' + ruta, o).then(function (r) { return r.text().then(function (x) { return { estado: r.status, texto: x }; }); }),
-      new Promise(function (_, no) { t = setTimeout(function () { if (corta) corta.abort(); no(new Error('tardó')); }, ESPERA); })
-    ]).then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
-  }
-
-  /* La misma renovación que el CRM, en el mismo turno entre pestañas: un refresco repetido cerraría la sesión. */
-  function renovar() {
-    function hacer() {
-      return pedir('/auth/yo').then(function (r) {
-        if (r.estado === 200) return true;
-        if (r.estado !== 401) throw new Error('sin servidor');
-        return pedir('/auth/inicio').then(function () {
-          var c = document.cookie.split('; ').filter(function (x) { return x.indexOf('XSRF-TOKEN=') === 0; })[0];
-          return pedir('/auth/refrescar', { method: 'POST', headers: { 'X-XSRF-TOKEN': c ? decodeURIComponent(c.slice(11)) : '' } });
-        }).then(function (x) {
-          if (x.estado >= 200 && x.estado < 300) return true;
-          if (x.estado === 401) return false;
-          throw new Error('no se pudo renovar');
-        });
-      });
-    }
-    return navigator.locks ? navigator.locks.request('jl-refresco', hacer) : hacer();
-  }
-  /* Sin permiso no se queda nada a la vista. */
-  function fuera() { datos = null; T.actualizar({}); T.conexion(false); location.replace('/tv/entrar'); }
+  /* Lo que se ve cuando no debe haber datos: al abrir, en pausa o tras mucho tiempo sin conexión. */
+  var tapa = document.body.appendChild(document.createElement('div'));
+  tapa.id = 'tapa'; tapa.setAttribute('role', 'status');
+  tapa.innerHTML = '<div><img src="/tv/img/logo-sello.png" alt=""><img src="/tv/img/logo-nombre.png" alt="Century 21 JL Prime"></div><h1></h1><p></p>';
+  function tapar(titulo, texto) { tapa.children[1].textContent = titulo; tapa.children[2].textContent = texto; tapa.className = ''; }
+  function destapar() { tapa.className = 'fuera'; }
+  tapar('Conectando…', '');
+  function vaciar() { datos = null; version = ''; vistos = null; T.actualizar({}); }
+  function fuera() { vaciar(); tapar('Conectando…', ''); location.replace('/tv/vincular'); }
 
   /* La API no da el último seguimiento: en ese lugar va cuándo entró el prospecto, y se dice así. */
   function tarjeta(p) { return { id: p.id, nombre: p.nombre, origen: p.origen, asesor: p.asesor, operacion: p.operacion, zona: p.zona, ultimoSeguimiento: p.entrada }; }
@@ -76,20 +56,35 @@
     });
   }
 
-  function leer(renovado) {
-    return pedir('/tv?version=' + encodeURIComponent(version)).then(function (r) {
-      if (r.estado === 401 && !renovado) return renovar().then(function (si) { if (si) return leer(true); fuera(); });
-      if (r.estado === 401 || r.estado === 403) return fuera();
-      if (r.estado !== 200) throw new Error('respondió ' + r.estado);
-      var x = JSON.parse(r.texto);
-      if (x.datos) { pintar(traducir(x.datos)); version = x.version; } else if (Date.now() - pintado > REPINTA) pintar();
-      avisar(x.avisos); T.conexion(x.enVivo); fallas = 0;
+  function estado() {
+    var p = window.devicePixelRatio || 1;
+    return '?version=' + encodeURIComponent(version) + '&mide=' + Math.round(innerWidth * p) + 'x' + Math.round(innerHeight * p) + '&sonido=' + window.SonidoTV.listo()
+      + '&completa=' + !!(document.fullscreenElement || document.webkitFullscreenElement) + '&app=' + APP + (recibida ? '&recibida=' + recibida : '');
+  }
+  function leer() {
+    var avisada = recibida;
+    return pedir('/tv/pantalla' + estado()).then(function (r) {
+      var x; try { x = JSON.parse(r.texto); } catch (_) { x = {}; }
+      if (r.estado === 401 && x.estado === 'SIN_VINCULO') return fuera();   // solo esto es «ya no está vinculada»; lo demás es falla de conexión
+      if (r.estado !== 200 || !x.estado) throw new Error('respondió ' + r.estado);
+      fallas = 0; buena = Date.now();
+      if (x.estado === 'SUSPENDIDA') { vaciar(); return tapar('Pantalla en pausa', 'Se reactiva desde Gestión de televisiones, en Salvia.'); }
+      var v = x.vista;
+      if (v.datos) { pintar(traducir(v.datos)); version = v.version; } else if (Date.now() - pintado > REPINTA) pintar();
+      avisar(v.avisos); T.conexion(v.enVivo); destapar();
+      // Primero se confirma y luego se cumple: así una recarga nunca se repite.
+      if (avisada && pendiente) { var que = pendiente; pendiente = null; recibida = ''; if (que === 'RECARGAR') return location.reload(); }
+      else if (x.orden) { recibida = x.orden.id; pendiente = x.orden.que; if (pendiente === 'ACTUALIZAR') version = ''; return leer(); }
     });
   }
   function vuelta() {
     clearTimeout(reloj); if (pidiendo) return; pidiendo = true;
     function sigue() { pidiendo = false; reloj = setTimeout(vuelta, Math.min(60000, CADA * Math.pow(2, Math.max(0, fallas - 1)))); }
-    leer(false).then(sigue, function () { fallas++; T.conexion(false); sigue(); });
+    leer().then(sigue, function () {
+      fallas++; T.conexion(false);
+      if (Date.now() - buena > SIN_RED) { vaciar(); tapar('Sin conexión', 'En cuanto regrese, la pantalla se actualiza sola.'); }
+      sigue();
+    });
   }
 
   /* OK, Enter o clic: el sonido lo activa pantalla.js; aquí, pantalla completa. */
