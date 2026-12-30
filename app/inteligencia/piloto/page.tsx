@@ -5,7 +5,7 @@ import { Area, Aviso, Boton, Datos, Dialogo, Etiqueta, Formulario, Interruptor, 
 import { api } from "@/lib/api";
 import { cuando, hora, legible, nombre, usd } from "@/lib/formato";
 import { configura } from "@/lib/permisos";
-import type { CasoPiloto, Piloto } from "@/lib/tipos";
+import type { CasoPiloto, FilaPiloto, Piloto } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 
 const MODOS = { APAGADO: "Apagado", OBSERVA: "Solo redacta", RESPONDE: "Contesta" };
@@ -15,25 +15,27 @@ const POR_ASIGNAR = ["PENDIENTE_ASIGNACION", "ASIGNACION_EN_PROCESO", "ERROR_ASI
 const AUTORES: Record<string, string> = { CLIENTE: "Cliente", BOT: "Centurionsito", PERSONA: "Asesor", SISTEMA: "Saludo automático", COMANDO: "Comando", DIAGNOSTICO: "Diagnóstico privado" };
 const ESCENARIOS = { REAL: "Identidad real", NUEVO: "Cliente nuevo", EXISTENTE: "Cliente con asesor" };
 const COMANDOS = ["/reiniciar", "/cliente_nuevo", "/cliente_existente", "/perfil", "/asignacion", "/resumen", "/estado", "/detener"];
+const GRUPOS = { TODAS: "Todas", IA: "Las atiende el asistente", ENTREGADO: "Esperan a su asesora", HUMANO: "Con una persona", PAUSA: "En pausa" };
 const VIAS: Record<string, string> = { borrador: "Borrador, no se envió", simulado: "Ensayo, no se envió" };
 const orden = (ruta: string, cuerpo: unknown = {}) => api(`/piloto${ruta}`, "POST", cuerpo);
 
 export default function PaginaPiloto() {
   const yo = useYo();
-  return configura(yo) ? <Centro /> : <Pagina titulo="Piloto institucional"><Vacio>Solo Dirección puede ver esta pantalla.</Vacio></Pagina>;
+  return configura(yo) ? <Centro /> : <Pagina titulo="Asistente comercial"><Vacio>Solo Dirección puede ver esta pantalla.</Vacio></Pagina>;
 }
 
 function Centro() {
-  const de = useDatos<Piloto>("/piloto"), [enciende, setEnciende] = useState(false), { recargar } = de;
+  const de = useDatos<Piloto>("/piloto"), [enciende, setEnciende] = useState(false), [abre, setAbre] = useState(false), { recargar } = de;
   useEffect(() => { const x = setInterval(() => { if (document.visibilityState === "visible") void recargar(); }, 4000); return () => clearInterval(x); }, [recargar]); // una conversación en curso se ve casi al momento
   return (
-    <Pagina sobre="Inteligencia" titulo="Piloto en el número institucional" nota="Centurionsito atiende un solo teléfono autorizado, por Zernio. Las asesoras siguen en 21Online como siempre."
+    <Pagina sobre="Inteligencia" titulo="Asistente comercial" nota="Centurionsito contesta en el WhatsApp institucional, conoce al cliente, le propone propiedades y lo deja listo para su asesora. Las asesoras siguen en 21Online como siempre."
       accion={de.datos && (de.datos.paro
         ? <Orden hace={() => orden("/paro", { paro: false })} disabled={de.datos.paroFijo} listo="Se quitó el paro; el piloto sigue apagado">Quitar paro de emergencia</Orden>
         : <Orden tono="peligro" icono="pause" hace={() => orden("/paro", { paro: true })} listo="Todo quedó detenido">Paro de emergencia</Orden>)}>
       <Datos de={de}>{(p) => <div className="flex flex-col gap-5">
         {p.paro && <Aviso>El paro de emergencia está puesto{p.paroFijo ? " en Render (ZERNIO_EMERGENCY_STOP)" : ""}: no se lee ni se contesta nada.</Aviso>}
         {p.error && <Aviso>{p.error}</Aviso>}
+        {p.alcance === "TODOS" && <Conversaciones />}
         <Caso titulo="Prueba aislada" c={p.ensayo} vacio="Escriba como cliente para ver qué contestaría. Usa la IA y el inventario reales, y nada sale de Salvia."
           accion={<Orden hace={() => orden("/ensayo")} disabled={p.paro}>Empezar de nuevo</Orden>}
           pie={p.ensayo && <>
@@ -46,7 +48,8 @@ function Centro() {
         <div className="grid gap-5 lg:grid-cols-2">
           <Tarjeta titulo="Estado" accion={<Etiqueta tono={p.modo === "RESPONDE" ? "bien" : "normal"}>{MODOS[p.modo]}</Etiqueta>}>
             <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2 text-sm">
-              <dt className="muted">Teléfono autorizado</dt><dd>{p.telefono ? `Termina en ${p.telefono}` : "Sin configurar"}</dd>
+              <dt className="muted">A quién atiende</dt><dd>{p.alcance === "TODOS" ? "A todos los clientes" : "Solo al teléfono de prueba"}</dd>
+              <dt className="muted">Teléfono de prueba</dt><dd>{p.telefono ? `Termina en ${p.telefono}` : "Sin configurar"}</dd>
               <dt className="muted">Zernio</dt><dd>{p.faltan.length ? "Sin conectar" : p.error ? "Con error" : "Configurado"}</dd>
               <dt className="muted">Envío</dt><dd>{p.envia ? "Permitido" : "Bloqueado en Render"}</dd>
               <dt className="muted">Inventario</dt><dd>{p.inventario.activas} propiedades activas{p.inventario.actualizado && `, al ${cuando(p.inventario.actualizado)}`}</dd>
@@ -57,6 +60,7 @@ function Centro() {
               {p.modo !== "RESPONDE" && <Boton tono="principal" disabled={p.paro || !p.envia || p.faltan.length > 0} onClick={() => setEnciende(true)}>Encender respuestas</Boton>}
               {p.modo !== "OBSERVA" && <Orden hace={() => orden("/modo", { modo: "OBSERVA" })} disabled={p.paro || p.faltan.length > 0}>Solo redactar</Orden>}
               {p.modo !== "APAGADO" && <Orden hace={() => orden("/modo", { modo: "APAGADO" })}>Apagar</Orden>}
+              {p.alcance === "TODOS" ? <Orden hace={() => orden("/alcance", { alcance: "PILOTO" })} disabled={p.paro} listo="Volvió a atender solo al teléfono de prueba">Dejar solo la prueba</Orden> : <Boton disabled={p.paro || p.faltan.length > 0} onClick={() => setAbre(true)}>Abrir a todos los clientes</Boton>}
             </div>
           </Tarjeta>
           <Tarjeta titulo="Movimientos"><Eventos xs={p.eventos} /></Tarjeta>
@@ -64,14 +68,42 @@ function Centro() {
         <Caso titulo="Conversación del piloto" c={p.caso} vacio="Aún no se ha iniciado una prueba real."
           accion={<Orden hace={() => orden("/iniciar")} disabled={p.modo === "APAGADO"} listo="Prueba lista: ya puede escribir desde el teléfono autorizado">Iniciar prueba limpia</Orden>} />
         {enciende && <Dialogo titulo="Encender respuestas" alCerrar={() => setEnciende(false)}>
-          <p>Centurionsito contestará desde el número institucional, únicamente al teléfono que termina en {p.telefono}. Nadie más recibe mensajes.</p>
+          <p>{p.alcance === "TODOS" ? "Centurionsito contestará desde el número institucional a todos los clientes que escriban a partir de ahora." : `Centurionsito contestará desde el número institucional, únicamente al teléfono que termina en ${p.telefono}. Nadie más recibe mensajes.`}</p>
           <Formulario className="mt-4" boton="Encender" alEnviar={() => orden("/modo", { modo: "RESPONDE" })} alListo={() => setEnciende(false)} />
+        </Dialogo>}
+        {abre && <Dialogo titulo="Abrir a todos los clientes" alCerrar={() => setAbre(false)}>
+          <p>{p.modo === "RESPONDE" ? "Centurionsito contestará a todos los clientes que escriban al WhatsApp institucional a partir de ahora." : "Con «Solo redactar» verá qué contestaría a cada cliente, sin enviar nada."}</p>
+          <p className="muted mt-3 text-sm">No entra donde ya escribió una persona, no contesta lo atrasado y se calla en cuanto conteste una asesora.</p>
+          <Formulario className="mt-4" boton="Abrir a todos" alEnviar={() => orden("/alcance", { alcance: "TODOS" })} alListo={() => setAbre(false)} />
         </Dialogo>}
       </div>}</Datos>
     </Pagina>
   );
 }
 
+function Conversaciones() {
+  const de = useDatos<FilaPiloto[]>("/piloto/casos"), [grupo, setGrupo] = useState<keyof typeof GRUPOS>("TODAS"), [id, setId] = useState<number | null>(null), { recargar } = de;
+  useEffect(() => { const x = setInterval(() => { if (document.visibilityState === "visible") void recargar(); }, 8000); return () => clearInterval(x); }, [recargar]);
+  return (
+    <Tarjeta titulo="Conversaciones">
+      <Datos de={de}>{(xs) => <>
+        <div className="row mb-4 flex-wrap" role="group" aria-label="Filtrar conversaciones">{(Object.keys(GRUPOS) as (keyof typeof GRUPOS)[]).map((g) => <Boton key={g} tono={g === grupo ? "principal" : undefined} aria-pressed={g === grupo} onClick={() => setGrupo(g)}>{GRUPOS[g]} ({g === "TODAS" ? xs.length : xs.filter((x) => x.estado === g).length})</Boton>)}</div>
+        {xs.some((x) => grupo === "TODAS" || x.estado === grupo) ? <ul className="flex max-h-[32rem] flex-col gap-2 overflow-y-auto">{xs.filter((x) => grupo === "TODAS" || x.estado === grupo).map((x) => <li key={x.id}>
+          <button type="button" className="panel w-full p-3 text-left text-sm" onClick={() => setId(x.id)}>
+            <span className="flex flex-wrap items-center gap-2"><strong>{x.quien ?? `Termina en ${x.telefono.slice(-4)}`}</strong><Etiqueta tono={x.estado === "IA" ? "bien" : x.estado === "HUMANO" ? "normal" : "aviso"}>{nombre(ESTADOS, x.estado)}</Etiqueta>{x.estado === "IA" && <Etiqueta>{nombre(ETAPAS, x.etapa)}</Etiqueta>}{x.cita && <Etiqueta tono="aviso">Pidió visita</Etiqueta>}{x.en && <time className="muted ml-auto" dateTime={x.en}>{cuando(x.en)}</time>}</span>
+            {x.ultimo && <span className="mt-1 line-clamp-2 block break-words">{nombre(AUTORES, x.autor ?? "")}: {x.ultimo}</span>}
+            <span className="muted mt-1 block">{x.en21 ? `En 21Online la tiene ${x.en21}` : "En 21Online todavía no consta quién la tiene"}{x.motivo && x.estado !== "IA" ? `. ${x.motivo}` : ""}</span>
+          </button>
+        </li>)}</ul> : <Vacio>No hay conversaciones aquí.</Vacio>}
+      </>}</Datos>
+      {id !== null && <Dialogo titulo="Conversación" alCerrar={() => setId(null)}><Una id={id} /></Dialogo>}
+    </Tarjeta>
+  );
+}
+function Una({ id }: { id: number }) {
+  const de = useDatos<CasoPiloto>(`/piloto/casos/${id}`);
+  return <Datos de={de}>{(c) => <Caso titulo={c.quien ?? "Cliente"} c={c} vacio="" accion={null} />}</Datos>;
+}
 const Eventos = ({ xs }: { xs: Piloto["eventos"] }) => xs.length
   ? <ul className="flex max-h-72 flex-col gap-2 overflow-y-auto text-sm">{xs.map((e, i) => <li key={`${e.en}${i}`}><time className="muted mr-2 tabular-nums" dateTime={e.en}>{cuando(e.en)}</time>{e.detalle}</li>)}</ul>
   : <Vacio>Sin movimientos.</Vacio>;

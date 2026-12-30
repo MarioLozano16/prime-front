@@ -89,11 +89,13 @@ export type CasoPiloto = {
   perfil: Record<string, unknown>; cita: { estado: string; lugar: string; claves?: string[]; cuando?: string } | null; tiempos: { ia: number | null; persona: number | null };
   opciones: { ronda: number; numero: number; clave: string; titulo: string; zona: string; estado: "MOSTRADA" | "FAVORITA" | "DESCARTADA"; motivo: string | null }[];
   mensajes: { id: number; autor: "CLIENTE" | "BOT" | "PERSONA" | "SISTEMA" | "COMANDO" | "DIAGNOSTICO"; texto: string; via: string | null; entrega: string | null; en: string; tipo?: string | null; url?: string | null }[]; escenario?: "REAL" | "NUEVO" | "EXISTENTE";
-  eventos: { tipo: string; detalle: string; en: string }[]; etapa?: string;
+  eventos: { tipo: string; detalle: string; en: string }[]; etapa?: string; quien?: string | null;
   entrega?: { id: number; quien: string; motivo: string; nota: string; estado: string; detalle: string | null; comprobo: string | null; asignado_en: string | null; notificado_en: string | null; avisos?: number; relevos?: number } | null;
 };
+/** Una conversación en la lista. «en21» es quien la tiene en 21Online según la última lectura; vacío es que no consta. */
+export type FilaPiloto = { id: number; quien: string | null; telefono: string; estado: CasoPiloto["estado"]; etapa: string; motivo: string | null; cita: boolean; ultimo?: string; autor?: string; en?: string; en21: string | null };
 export type Piloto = {
-  modo: "APAGADO" | "OBSERVA" | "RESPONDE"; paro: boolean; paroFijo: boolean; faltan: string[]; envia: boolean; error: string | null; telefono: string | null; conLlave: boolean;
+  modo: "APAGADO" | "OBSERVA" | "RESPONDE"; alcance?: "PILOTO" | "TODOS"; paro: boolean; paroFijo: boolean; faltan: string[]; envia: boolean; error: string | null; telefono: string | null; conLlave: boolean;
   consumoHoy: number; inventario: { activas: number; actualizado: string | null }; caso: CasoPiloto | null; ensayo: CasoPiloto | null; eventos: { tipo: string; detalle: string; en: string }[];
 };
 

@@ -39,7 +39,7 @@ export const ADMINISTRACION: Seccion[] = [
   { ruta: "/calidad", nombre: "Calidad de datos", icono: "clipboard-list", ve: captura },
   { ruta: "/inteligencia/agente", nombre: "Configurar y probar al agente", icono: "sliders-horizontal", ve: dirige },
   { ruta: "/inteligencia/asistente", nombre: "Asistente interno del equipo", icono: "users-round", ve: configura },
-  { ruta: "/inteligencia/piloto", nombre: "Piloto en el número institucional", icono: "message-circle", ve: configura },
+  { ruta: "/inteligencia/piloto", nombre: "Asistente comercial", icono: "message-circle", ve: configura },
   { ruta: "/reportes", nombre: "Reportes", icono: "file-text", ve: dirige },
   { ruta: "/finanzas", nombre: "Finanzas", icono: "chart-pie", ve: administra },
   { ruta: "/ajustes?ver=reglas", nombre: "Agente, consumo y reparto", icono: "settings-2", ve: manda },
