@@ -5,8 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { sinAsesor } from "@/lib/embudo";
 import { diaCorto, dia, hace, hora, hoy, iniciales, interes, masDias, ROLES } from "@/lib/formato";
-import { ADMINISTRACION, manda, dirige, publicita, puedeSoltar, puedeVer, SECCIONES } from "@/lib/permisos";
-import type { CitaVista, Fila, Tablero } from "@/lib/tipos";
+import { ADMINISTRACION, manda, dirige, esAsesor, publicita, puedeSoltar, puedeVer, SECCIONES } from "@/lib/permisos";
+import type { CitaVista, Fila, FilaPiloto, Tablero } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 import { Demo } from "./Demo";
 import { Icono } from "./Icono";
@@ -19,12 +19,13 @@ export function Marco({ children }: { children: ReactNode }) {
   const [abre, setAbre] = useState<"menu" | "pendientes" | null>(null);
   const enMarco = ruta !== "/monitor", suyo = enMarco && !publicita(yo), ir = useRouter(), aPropiedades = publicita(yo) && ruta === "/";
   useEffect(() => { if (aPropiedades) ir.replace("/propiedades?ver=enlaces"); }, [aPropiedades, ir]);
-  const leads = useDatos<Fila[]>(suyo ? "/leads" : null), t = useDatos<Tablero>(suyo ? "/tablero" : null);
+  const leads = useDatos<Fila[]>(suyo ? "/leads" : null), t = useDatos<Tablero>(suyo ? "/tablero" : null), ia = useDatos<FilaPiloto[]>(suyo && esAsesor(yo) ? "/piloto/casos" : null), { recargar } = ia;
+  useEffect(() => { if (!esAsesor(yo)) return; const x = setInterval(() => void recargar(), 60000); return () => clearInterval(x); }, [yo, recargar]);
   if (!enMarco) return <>{children}<Notificacion /></>;
   const activa = (r: string) => (r === "/" ? ruta === "/" : ruta.startsWith(r));
   const cerrar = () => setAbre(null);
   const suyas = SECCIONES.filter((s) => !s.ve || s.ve(yo)), ls = leads.datos ?? [];
-  const porResponder = ls.filter((l) => l.sinResponder > 0).length;
+  const nuevos = ia.datos?.filter((x) => x.nuevo).length ?? 0, porResponder = ls.filter((l) => l.sinResponder > 0).length;
   const sueltos = manda(yo) ? ls.filter(sinAsesor) : [], mios = ls.filter((l) => puedeSoltar(yo, l));
   const hay = (t.datos?.alertas.length ?? 0) + sueltos.length + mios.length > 0;
   return (
@@ -36,7 +37,7 @@ export function Marco({ children }: { children: ReactNode }) {
         <nav className="jlmenu" aria-label="Secciones">
           {suyas.map((s) => (
             <Link key={s.ruta} href={s.ruta} className={`jltab ${activa(s.ruta) ? "active" : ""}`} aria-current={activa(s.ruta) ? "page" : undefined}>
-              <Icono n={s.icono} t={17} />{s.nombre}{s.ruta === "/bandeja" && porResponder > 0 && <sup title="Sin responder">{porResponder}<span className="sr-only"> sin responder</span></sup>}
+              <Icono n={s.icono} t={17} />{s.nombre}{s.ruta === "/bandeja" && porResponder > 0 && <sup title="Sin responder">{porResponder}<span className="sr-only"> sin responder</span></sup>}{s.ruta === "/centurionsito" && nuevos > 0 && <sup title="Nuevos">{nuevos}<span className="sr-only"> nuevos</span></sup>}
             </Link>
           ))}
         </nav>

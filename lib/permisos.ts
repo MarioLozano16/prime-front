@@ -11,6 +11,8 @@ export const opera = (u: Quien) => !["CONSULTA", "MARKETING"].includes(u.rol);
 /** Marketing entra a las propiedades y a sus enlaces; el servidor le niega todo lo demás. */
 export const publicita = (u: Quien) => u.rol === "MARKETING";
 const dentro = (u: Quien) => !publicita(u);
+/** Solo un asesor tiene prospectos propios del asistente; Dirección los ve todos en Inteligencia. */
+export const esAsesor = (u: Quien) => u.rol === "ASESOR" && !u.demo;
 /** Configurar y capturar catálogos. En la demostración el servidor lo rechaza: todo eso queda en solo lectura. */
 export const configura = (u: Quien) => dirige(u) && !u.demo;
 export const captura = (u: Quien) => manda(u) && !u.demo;
@@ -24,6 +26,7 @@ type Seccion = { ruta: string; nombre: string; icono: string; ve?: (u: Quien) =>
 export const SECCIONES: Seccion[] = [
   { ruta: "/", nombre: "Inicio", icono: "layout-dashboard", ve: dentro },
   { ruta: "/bandeja", nombre: "Conversaciones", icono: "message-circle-more", ve: dentro },
+  { ruta: "/centurionsito", nombre: "Centurionsito", icono: "message-circle", ve: (u) => esAsesor(u) },
   { ruta: "/clientes", nombre: "Prospectos", icono: "contact-round", ve: dentro },
   { ruta: "/agenda", nombre: "Agenda", icono: "calendar-days", ve: dentro },
   { ruta: "/propiedades", nombre: "Propiedades", icono: "house" },
@@ -49,7 +52,7 @@ export const ADMINISTRACION: Seccion[] = [
   { ruta: "/ajustes?ver=auditoria", nombre: "Auditoría", icono: "history", ve: dirige },
   { ruta: "/ajustes", nombre: "Mi cuenta", icono: "user-round" },
 ];
-export const puedeVer = (ruta: string, u: Quien) => publicita(u) ? ["/propiedades", "/ajustes"].some((r) => ruta.startsWith(r)) : ruta.startsWith("/finanzas") ? administra(u) : ["/asignaciones", "/calidad"].some((r) => ruta.startsWith(r)) ? captura(u) : ["/direccion", "/televisiones"].some((r) => ruta.startsWith(r)) ? configura(u) : dirige(u) || !["/inteligencia", "/reportes"].some((r) => ruta.startsWith(r));
+export const puedeVer = (ruta: string, u: Quien) => publicita(u) ? ["/propiedades", "/ajustes"].some((r) => ruta.startsWith(r)) : ruta.startsWith("/finanzas") ? administra(u) : ruta.startsWith("/centurionsito") ? esAsesor(u) : ["/asignaciones", "/calidad"].some((r) => ruta.startsWith(r)) ? captura(u) : ["/direccion", "/televisiones"].some((r) => ruta.startsWith(r)) ? configura(u) : dirige(u) || !["/inteligencia", "/reportes"].some((r) => ruta.startsWith(r));
 export const AJUSTES: { id: string; nombre: string; ve: (u: Quien) => boolean }[] = [
   { id: "cuenta", nombre: "Mi cuenta", ve: () => true },
   { id: "reglas", nombre: "Agente, consumo y reparto", ve: manda },

@@ -869,6 +869,23 @@ test("asistente comercial: se abre a todos con confirmación y muestra a cada cl
   await expect.poll(() => ordenes("/piloto/casos/7/mensajes/3/automatico").length).toBe(1);
 });
 
+test("asesor: ve sus prospectos del asistente completos y no puede ordenar nada", async ({ page }) => {
+  const f = { id: 7, quien: "Clienta QA", telefono: "527775550001", estado: "ENTREGADO", etapa: "PENDIENTE_ASIGNACION", motivo: "VISITA", cita: true, ultimo: "Quiero verla", autor: "CLIENTE", en: T0, en21: "Otra Asesora", asignado: "Asesora QA", visto: null, coincide: false, nuevo: true };
+  const { w } = await montar(page, { rol: "ASESOR", asesorId: 7 });
+  w.extra["GET /piloto/casos"] = () => ({ cuerpo: [f] });
+  w.extra["GET /piloto/casos/7"] = () => { f.nuevo = false; return { cuerpo: { id: 7, quien: "Clienta QA", telefono: "527775550001", nota: "Operación: Compra", estado: "ENTREGADO", motivo: "VISITA", desde: T0, pensando: false, porSalir: 0, resumen: "Busca casa", perfil: { zonas: ["Palmira"] }, cita: null, tiempos: { ia: 9, persona: null }, opciones: [], mensajes: [{ id: 1, autor: "CLIENTE", texto: "Quiero verla", via: null, entrega: null, en: T0 }, { id: 2, autor: "PERSONA", texto: "Con gusto", via: "human", entrega: null, en: T0 }], en21: "Otra Asesora", asignado: "Asesora QA", coincide: false } }; };
+  await page.goto("/centurionsito");
+  await expect(page.locator("sup[title=Nuevos]")).toHaveText(/1/);
+  await page.getByRole("button", { name: /Clienta QA/ }).click();
+  const d = page.getByRole("dialog");
+  await expect(d.getByText("Operación: Compra")).toBeVisible();
+  await expect(d.getByRole("link", { name: "+527775550001" })).toBeVisible();
+  await expect(d.getByText("Le toca a Asesora QA: hay que asignarla allá a mano.")).toBeVisible();
+  for (const n of ["Pausar", "Devolver a Centurionsito", "Fue automático", "Ya lo vi asignado en 21Online"]) await expect(d.getByRole("button", { name: n })).toHaveCount(0);
+  await page.goto("/inteligencia/piloto"); await expect(page.getByText("No tiene permiso")).toBeVisible();
+  expect(w.pedidos.some((p) => p.ruta === "/piloto")).toBe(false);
+});
+
 test("piloto: la entrega en 21Online solo avanza cuando alguien la comprueba", async ({ page }) => {
   const e = { id: 9, quien: "Asesora QA", motivo: "Captó la propiedad", nota: "PRUEBA INTERNA DE DIRECCIÓN", estado: "PENDIENTE_ASIGNACION", detalle: "21Online todavía no habilita la conexión", comprobo: null, asignado_en: null as string | null, notificado_en: null };
   const caso = { id: 4, estado: "ENTREGADO", motivo: "PIDE_PERSONA", desde: T0, pensando: false, porSalir: 0, resumen: "x", perfil: {}, cita: null, tiempos: { ia: 9, persona: null }, opciones: [], mensajes: [], eventos: [], etapa: "PENDIENTE_ASIGNACION", entrega: e };
