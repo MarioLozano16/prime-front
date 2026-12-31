@@ -32,7 +32,7 @@ export function Casos() {
 function Renglon({ c, abrir }: { c: Caso; abrir: () => void }) {
   return <li><button type="button" onClick={abrir} className="flex w-full flex-wrap items-start justify-between gap-x-4 gap-y-2 py-3 text-left">
     <span className="min-w-0 flex-1 basis-60"><b className="break-words">{c.cliente}</b>{c.telefono && <span className="text-muted"> ···{c.telefono}</span>}<span className="block text-sm text-muted">{[c.canal, c.propiedad, cuando(c.entro_en)].filter(Boolean).join(" · ")}</span></span>
-    <span className="min-w-0 flex-1 basis-60 text-sm">Lo tiene <b>{c.actual ?? "nadie"}</b>{c.toca && c.toca !== c.actual && <span className="block">Le toca a <b>{c.toca}</b></span>}{c.porque && !c.acerto && <span className="block text-muted">{c.porque}</span>}</span><Estado k={c.estado} /></button></li>;
+    <span className="min-w-0 flex-1 basis-60 text-sm">Lo tiene <b>{c.actual ?? "nadie"}</b>{c.toca && c.toca !== c.actual && !c.acerto && <span className="block">Le toca a <b>{c.toca}</b></span>}{c.porque && !c.acerto && <span className="block text-muted">{c.porque}</span>}</span><Estado k={c.estado} /></button></li>;
 }
 /** Lo que concluye Salvia y, aparte, lo que concluye una persona. Nada de esto sale de Salvia. */
 function Revision({ c, id }: { c: Detalle; id: number }) {
