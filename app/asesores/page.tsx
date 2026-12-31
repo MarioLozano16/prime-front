@@ -9,12 +9,12 @@ import { Guardias } from "@/componentes/Guardias";
 import { Icono } from "@/componentes/Icono";
 import { Foto } from "@/componentes/Propiedad";
 import { useYo } from "@/componentes/Sesion";
-import { Avatar, Boton, Campo, claseBoton, Datos, Dialogo, Entrada, Etiqueta, Formulario, Interruptor, Lista, Orden, Pagina, Pestanas, Vacio, valor } from "@/componentes/ui";
+import { Area, Avatar, Boton, Campo, claseBoton, Datos, Dialogo, Entrada, Etiqueta, Formulario, Interruptor, Lista, Orden, Pagina, Pestanas, Vacio, valor } from "@/componentes/ui";
 import { api } from "@/lib/api";
 import { cerrado, enReparto, recientes, sinAsesor } from "@/lib/embudo";
-import { ESTADOS_ASESOR, ETAPAS, hora, hoy, interes, telefono, titular } from "@/lib/formato";
+import { cuando, ESTADOS_ASESOR, ETAPAS, hora, hoy, interes, telefono, titular } from "@/lib/formato";
 import { configura, manda } from "@/lib/permisos";
-import type { Asesor, CitaVista, Fila, Tablero } from "@/lib/tipos";
+import type { Asesor, AsignacionAsesor, CitaVista, Fila, Tablero } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 
 export default function Pagina_() { return <Suspense><Equipo /></Suspense>; }
@@ -52,6 +52,7 @@ function Equipo() {
           <Cifras a={suyo} ls={ls} citas={citas.datos} />
           <h3 className="mb-1 mt-5">Prospectos a cargo</h3>
           <div className="eq-boxlink">{ls.filter((l) => l.asesorId === suyo.id && !cerrado(l)).slice(0, 20).map((l) => <Link key={l.id} className="eq-line" href={`/clientes/${l.id}`}>{l.cliente} <span className="eq-tiny">{ETAPAS[l.etapa]} <Icono n="chevron-right" t={14} /></span></Link>)}{!ls.some((l) => l.asesorId === suyo.id && !cerrado(l)) && <p className="eq-small">Sin casos abiertos.</p>}</div>
+          {suyo.gestion && <Gestion a={suyo} />}
           {configura(yo) && <Boton className="mt-5" onClick={() => setEdita(suyo)}><Icono n="square-pen" t={16} />Editar asesor</Boton>}
         </Dialogo>
       )}
@@ -141,17 +142,40 @@ function Cifras({ a, ls, citas }: { a: Asesor; ls: Fila[]; citas: CitaVista[] | 
   </>;
 }
 
+function Gestion({ a }: { a: Asesor }) {
+  const g = a.gestion!, de = useDatos<AsignacionAsesor[]>(`/asesores/${a.id}/asignaciones`);
+  const fila = (t: string, x: React.ReactNode) => <><dt className="muted">{t}</dt><dd className="min-w-0 break-words">{x}</dd></>;
+  return <>
+    <h3 className="mb-1 mt-5">Fichas y 21Online</h3>
+    <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1 text-sm">
+      {fila("WhatsApp de fichas", g.whatsapp ? `${telefono(g.whatsapp)}, ${g.validado ? "validado" : "sin validar"}` : "Falta")}
+      {fila("Fichas de prospectos", g.avisos ? "Encendidas" : "Apagadas")}{fila("Última ficha", g.ultimaFicha ? cuando(g.ultimaFicha) : "Ninguna")}{fila("Guardias", g.haceGuardia ? "Participa" : "No participa")}
+      {fila("En 21Online", g.en21 ?? "Sin ligar")}{fila("Última sincronización", g.leido ? cuando(g.leido) : "Nunca")}{g.observaciones && fila("Observaciones", g.observaciones)}
+    </dl>
+    <h3 className="mb-1 mt-5">Prospectos de Centurionsito</h3>
+    <Datos de={de}>{(xs) => xs.length ? <ul className="flex flex-col gap-1 text-sm">{xs.map((x) => <li key={x.caso_id}>{x.cliente}. {x.motivo}. <span className="muted">{x.asignado_en ? `Confirmado en 21Online ${cuando(x.asignado_en)}` : `Sin confirmar en 21Online, ${cuando(x.creado_en)}`}</span></li>)}</ul> : <p className="eq-small">Todavía ninguno.</p>}</Datos>
+  </>;
+}
+
 function Editar({ a, alCerrar }: { a: Asesor | null; alCerrar: () => void }) {
+  const g = a?.gestion, gente = useDatos<{ clave: string; nombre: string }[]>("/asesores/miembros21");
   return (
     <Dialogo titulo={a ? `Editar a ${a.nombre}` : "Agregar asesor"} alCerrar={alCerrar}>
       <Formulario boton="Guardar" listo="Asesor guardado" alListo={alCerrar} alEnviar={(f) => api(a ? `/asesores/${a.id}` : "/asesores", a ? "PUT" : "POST", {
         nombre: valor(f, "nombre"), telefono: valor(f, "telefono"), correo: valor(f, "correo"), estado: valor(f, "estado"), recibe: f.has("recibe"),
+        whatsapp: valor(f, "whatsapp"), validado: f.has("validado"), avisos: f.has("avisos"), haceGuardia: f.has("haceGuardia"), observaciones: valor(f, "observaciones"), ...(gente.datos ? { externoId: valor(f, "externoId") } : {}),
       })}>
         <Campo etiqueta="Nombre"><Entrada name="nombre" required maxLength={120} defaultValue={a?.nombre} /></Campo>
-        <Campo etiqueta="WhatsApp" ayuda="A este número le llegan los avisos."><Entrada name="telefono" type="tel" maxLength={30} defaultValue={a?.telefono ?? ""} /></Campo>
+        <Campo etiqueta="Teléfono profesional" ayuda="21Online lo actualiza solo."><Entrada name="telefono" type="tel" maxLength={30} defaultValue={a?.telefono ?? ""} /></Campo>
         <Campo etiqueta="Correo"><Entrada name="correo" type="email" maxLength={200} defaultValue={a?.correo ?? ""} /></Campo>
         <Campo etiqueta="Estado"><Lista name="estado" opciones={ESTADOS_ASESOR} defaultValue={a?.estado ?? "ACTIVO"} /></Campo>
-        <Interruptor name="recibe" defaultChecked={a?.recibe ?? true}>Recibe prospectos del reparto</Interruptor>
+        <Interruptor name="recibe" defaultChecked={a?.recibe ?? true}>Activo: trabaja en la oficina y recibe prospectos</Interruptor>
+        <Interruptor name="haceGuardia" defaultChecked={g?.haceGuardia ?? true}>Participa en guardias</Interruptor>
+        <Campo etiqueta="WhatsApp de notificaciones" ayuda="Aquí le llegan las fichas de sus prospectos. Al cambiarlo hay que volver a validarlo."><Entrada name="whatsapp" type="tel" maxLength={30} defaultValue={g?.whatsapp ?? ""} /></Campo>
+        <Interruptor name="validado" defaultChecked={!!g?.validado}>Confirmé que este WhatsApp es suyo</Interruptor>
+        <Interruptor name="avisos" defaultChecked={g?.avisos ?? false}>Recibe las fichas de sus prospectos</Interruptor>
+        {gente.datos && <Campo etiqueta="Persona en 21Online"><Lista name="externoId" vacia="Sin ligar" opciones={[...(g?.externoId && !gente.datos.some((x) => x.clave === g.externoId) ? [[g.externoId, "Ya no está activa en 21Online"]] : []), ...gente.datos.map((x) => [x.clave, x.nombre])]} defaultValue={g?.externoId ?? ""} /></Campo>}
+        <Campo etiqueta="Observaciones"><Area name="observaciones" maxLength={1000} defaultValue={g?.observaciones ?? ""} /></Campo>
       </Formulario>
     </Dialogo>
   );

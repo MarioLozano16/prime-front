@@ -28,7 +28,12 @@ export type Tablero = {
   etapas: { etapa: Etapa; total: number; detenidos: number }[]; alertas: Alerta[]; abierto: boolean; whatsapp: boolean; bot: boolean;
 };
 export type Falta = { id: number; asesorId: number; leadId: number; fecha: string; en: string; cuenta: boolean; motivo: string };
-export type Asesor = { id: number; nombre: string; telefono: string | null; correo: string | null; estado: "ACTIVO" | "PAUSA" | "APAGADO"; recibe: boolean; recibidosHoy: number; abiertos: number; faltas: Falta[]; puesto?: string | null; foto?: string | null };
+export type Asesor = { id: number; nombre: string; telefono: string | null; correo: string | null; estado: "ACTIVO" | "PAUSA" | "APAGADO"; recibe: boolean; recibidosHoy: number; abiertos: number; faltas: Falta[]; puesto?: string | null; foto?: string | null; gestion?: GestionAsesor | null };
+/** Lo que solo administran Administración y Dirección. */
+export type GestionAsesor = { whatsapp: string | null; validado: string | null; avisos: boolean; haceGuardia: boolean; observaciones: string; externoId: string | null; en21: string | null; leido: string | null; ultimaFicha: string | null };
+export type AsignacionAsesor = { caso_id: number; cliente: string; motivo: string; estado: string; asignado_en: string | null; creado_en: string };
+export type FichaAsesor = { id: number; caso_id: number; tipo: "ASIGNACION" | "REASIGNACION" | "ACTUALIZACION"; reenvio: number; quien: string; asesor: string | null; prospecto: string | null; telefono: string | null; wa_id: string | null; intentos: number; seguimiento: string; en: string; completa_en: string | null; respondio: string | null; estado: string; error: string | null; en21: string | null };
+export type FichasAsesores = { desde: string | null; falta: string | null; numero: string | null; plantillas: Record<string, string>; filas: FichaAsesor[] };
 export type Guardia = { id: number; asesorId: number; fecha: string; inicio: string; fin: string };
 export type DiaGuardias = { fecha: string; cerrado: boolean; inicio: string; fin: string; turnos: number; personas: number; huecos: { desde: string; hasta: string }[]; avisos: string[] };
 export type Cobertura = { dias: DiaGuardias[]; proximos: { dias: number; abiertos: number; completos: number; incompletos: number; vacios: number }[]; ultima: string | null };

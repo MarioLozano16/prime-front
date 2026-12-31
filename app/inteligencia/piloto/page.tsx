@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Caso, Conversaciones, Eventos, orden } from "@/componentes/Centurionsito";
+import { Caso, Conversaciones, Eventos, Fichas, orden } from "@/componentes/Centurionsito";
 import { useYo } from "@/componentes/Sesion";
 import { Area, Aviso, Boton, Datos, Dialogo, Etiqueta, Formulario, Interruptor, Orden, Pagina, Tarjeta, Vacio, valor } from "@/componentes/ui";
 import { cuando, usd } from "@/lib/formato";
@@ -28,6 +28,7 @@ function Centro() {
         {p.paro && <Aviso>El paro de emergencia está puesto{p.paroFijo ? " en Render (ZERNIO_EMERGENCY_STOP)" : ""}: no se lee ni se contesta nada.</Aviso>}
         {p.error && <Aviso>{p.error}</Aviso>}
         <Conversaciones />
+        <Fichas />
         <Caso titulo="Prueba aislada" c={p.ensayo} vacio="Escriba como cliente para ver qué contestaría. Usa la IA y el inventario reales, y nada sale de Salvia."
           accion={<Orden hace={() => orden("/ensayo")} disabled={p.paro}>Empezar de nuevo</Orden>}
           pie={p.ensayo && <>
