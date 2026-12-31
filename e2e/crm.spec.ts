@@ -875,14 +875,14 @@ test("asistente comercial: se abre a todos con confirmación y muestra a cada cl
 
 test("fichas a asesores: se encienden, muestran su estado real y se reenvían", async ({ page }) => {
   const { w, ordenes } = await montar(page);
-  const x = { desde: null as string | null, falta: null, numero: "5215550000000", plantillas: { ficha: "PENDING" }, filas: [
+  const x = { desde: null as string | null, falta: null, numero: "5215550000000", plantillas: { ficha: "PENDING", ficha_v2: "PENDING" }, filas: [
     { id: 2, caso_id: 7, tipo: "ASIGNACION", reenvio: 0, quien: "sistema", asesor: "Asesora QA", prospecto: "Clienta QA", telefono: "7779990001", wa_id: "wamid.1", intentos: 1, seguimiento: "ENTREGADO", en: T0, completa_en: null, respondio: null, estado: "ENVIADA", error: null, en21: "Asesora QA" },
     { id: 1, caso_id: 8, tipo: "REASIGNACION", reenvio: 0, quien: "sistema", asesor: "Guardia QA", prospecto: null, telefono: null, wa_id: null, intentos: 0, seguimiento: "ENTREGADO", en: T0, completa_en: null, respondio: null, estado: "SIN_ENVIAR", error: "Falta validar el WhatsApp de Guardia QA", en21: null }] };
   w.extra["GET /piloto"] = () => ({ cuerpo: { modo: "RESPONDE", alcance: "TODOS", paro: false, paroFijo: false, faltan: [], envia: true, error: null, telefono: "4321", conLlave: true, consumoHoy: 0, inventario: { activas: 1, actualizado: T0 }, caso: null, ensayo: null, eventos: [] } });
   w.extra["GET /piloto/casos"] = () => ({ cuerpo: [] }); w.extra["GET /piloto/avisos"] = () => ({ cuerpo: x });
   w.extra["POST /piloto/avisos"] = (q) => { x.desde = q.cuerpo?.solas ? T0 : null; return {}; }; w.extra["POST /piloto/casos/7/ficha"] = () => ({});
   await page.goto("/inteligencia/piloto");
-  await expect(page.getByText("Enviada, sin confirmar")).toBeVisible(); await expect(page.getByText("Falta validar el WhatsApp de Guardia QA")).toBeVisible(); await expect(page.getByText("Meta todavía revisa la plantilla")).toBeVisible();
+  await expect(page.getByText("Enviada, sin confirmar")).toBeVisible(); await expect(page.getByText("Falta validar el WhatsApp de Guardia QA")).toBeVisible(); await expect(page.getByText("Meta todavía revisa la plantilla")).toBeVisible(); await expect(page.getByText("Meta todavía revisa la ficha con los botones")).toBeVisible();
   await expect(page.getByRole("button", { name: "Reenviar" }).first()).toBeDisabled();
   await page.getByRole("button", { name: "Encender fichas" }).click(); await page.getByRole("button", { name: "Reenviar" }).first().click();
   await expect.poll(() => ordenes("/piloto/casos/7/ficha").length).toBe(1);

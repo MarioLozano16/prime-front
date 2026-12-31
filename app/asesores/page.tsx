@@ -132,7 +132,7 @@ function Cifras({ a, ls, citas }: { a: Asesor; ls: Fila[]; citas: CitaVista[] | 
     </dl>
     {a.faltas.length > 0 && <ul className="mt-4">{a.faltas.map((f) => (
       <li key={f.id} className="flex flex-wrap items-center justify-between gap-2 border-t border-line py-2 text-sm">
-        <span className="min-w-0 flex-1 basis-40"><Etiqueta tono={f.cuenta ? "alerta" : "normal"}>{f.cuenta ? "Falta" : "Aviso, no cuenta"}</Etiqueta> {hora(f.en)}<span className="muted block text-[13px]">{f.motivo}</span></span>
+        <span className="min-w-0 flex-1 basis-40"><Etiqueta tono={f.cuenta ? "alerta" : "normal"}>{f.cuenta ? "Falta" : "Aviso, no cuenta"}</Etiqueta> {hora(f.en)}<span className="muted block text-[13px]">{f.motivo}{f.evidencia && `. ${f.evidencia}`}</span></span>
         {configura(yo) && <Orden className="small" listo="Falta quitada" hace={() => api(`/faltas/${f.id}`, "DELETE")}>Quitar</Orden>}
       </li>
     ))}</ul>}

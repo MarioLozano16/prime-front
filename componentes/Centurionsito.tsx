@@ -12,7 +12,7 @@ import { Boton, Datos, Dialogo, Etiqueta, Orden, Tarjeta, Vacio } from "./ui";
 const ESTADOS: Record<string, string> = { IA: "Atiende Centurionsito", ENTREGADO: "Entregada a un asesor", HUMANO: "Atiende una persona", PAUSA: "En pausa", BAJA: "Pidió no recibir mensajes" };
 const ETAPAS: Record<string, string> = { RECIBIDO: "Recibido", ATENDIENDO_IA: "En atención", PERFILADO: "Ya se sabe qué busca", INTERES_CONFIRMADO: "Interés confirmado", PENDIENTE_ASIGNACION: "Por asignar en 21Online", ASIGNACION_EN_PROCESO: "Asignación en proceso", ASIGNADO_EN_21ONLINE: "Asignado en 21Online", NOTIFICACION_ENVIADA: "Aviso enviado", NOTIFICACION_CONFIRMADA: "Aviso confirmado", ATENCION_HUMANA: "Atiende una persona", ERROR_ASIGNACION: "No se pudo asignar" };
 /** El paso exacto de la entrega. El plazo solo corre en ESPERANDO_RESPUESTA. */
-const FASES: Record<string, string> = { ...ETAPAS, ASESOR_DETERMINADO: "Se comprueba en 21Online", ASIGNACION_PENDIENTE: "Falta asignarlo en 21Online", ESPERANDO_RESPUESTA: "Lo tiene su asesora; corre el plazo", REASIGNACION_PENDIENTE: "Venció el plazo: falta pasarlo a la guardia", EXCEPCION_DIRECCION: "Lo decide Dirección" };
+const FASES: Record<string, string> = { ...ETAPAS, ASESOR_DETERMINADO: "Se comprueba en 21Online", ASIGNACION_PENDIENTE: "Falta asignarlo en 21Online", ESPERANDO_RESPUESTA: "Lo tiene su asesora; corre el plazo", REASIGNACION_PENDIENTE: "Falta pasarlo a otra persona en 21Online", EXCEPCION_DIRECCION: "Lo decide Dirección" };
 const POR_ASIGNAR = ["PENDIENTE_ASIGNACION", "ASIGNACION_EN_PROCESO", "ERROR_ASIGNACION"], POR_AVISAR = ["ASIGNADO_EN_21ONLINE", "NOTIFICACION_ENVIADA"];
 const AUTORES: Record<string, string> = { CLIENTE: "Cliente", BOT: "Centurionsito", PERSONA: "Asesor", SISTEMA: "Mensaje automático", COMANDO: "Comando", DIAGNOSTICO: "Diagnóstico privado" };
 const ESCENARIOS = { REAL: "Identidad real", NUEVO: "Cliente nuevo", EXISTENTE: "Cliente con asesor" };
@@ -45,7 +45,7 @@ function Una({ id }: { id: number }) {
   const de = useDatos<CasoPiloto>(`/piloto/casos/${id}`);
   return <Datos de={de}>{(c) => <Caso titulo={c.quien ?? "Cliente"} c={c} vacio="" accion={null} />}</Datos>;
 }
-const TIPOS = { ASIGNACION: "Asignación", REASIGNACION: "Relevo de guardia", ACTUALIZACION: "Cambio importante" };
+const TIPOS = { ASIGNACION: "Asignación", REASIGNACION: "Relevo de guardia", ACTUALIZACION: "Cambio importante", PARCIAL: "Perfil incompleto, ya lo atendía", COORDINAR: "Aviso a quien captó otra propiedad" };
 const ENVIOS: Record<string, [string, "normal" | "aviso" | "alerta" | "bien"]> = { SIN_ENVIAR: ["No ha salido", "alerta"], PENDIENTE: ["Pendiente", "normal"], REINTENTO: ["Reintento pendiente", "aviso"], ENVIANDO: ["Enviando", "normal"], ENVIADA: ["Enviada, sin confirmar", "normal"], ENTREGADA: ["Entregada", "bien"], LEIDA: ["Leída", "bien"], ERROR: ["Error", "alerta"], CANCELADA: ["Cancelada", "aviso"] };
 /** Lo que se le mandó a cada asesor por el número interno. «Entregada» solo cuando WhatsApp lo confirma. */
 export function Fichas() {
@@ -57,7 +57,8 @@ export function Fichas() {
       <Datos de={de}>{(x) => <>
         <p className="mb-3 text-sm"><Etiqueta tono={x.desde ? "bien" : "normal"}>{x.desde ? "Encendidas" : "Apagadas"}</Etiqueta> {x.numero ? `Salen del número interno que termina en ${x.numero.slice(-4)}.` : "Meta todavía no confirma el número interno."} Cada asesor recibe la suya cuando 21Online ya le muestra el prospecto.</p>
         {x.falta && <p className="nota mb-3">{x.falta}</p>}
-        {Object.values(x.plantillas).some((e) => e !== "APPROVED") && <p className="nota mb-3">Meta todavía revisa la plantilla. Mientras tanto solo llegan a quien le escribió al número interno en las últimas 24 horas.</p>}
+        {Object.entries(x.plantillas).some(([k, e]) => k.startsWith("ficha") && !k.endsWith("_v2") && e !== "APPROVED") && <p className="nota mb-3">Meta todavía revisa la plantilla. Mientras tanto solo llegan a quien le escribió al número interno en las últimas 24 horas.</p>}
+        {Object.entries(x.plantillas).some(([k, e]) => k.endsWith("_v2") && e !== "APPROVED") && <p className="nota mb-3">Meta todavía revisa la ficha con los botones «Acepto el lead» y «No disponible». Mientras tanto aparecen al tocar «Ver ficha completa».</p>}
         {x.filas.length ? <ul className="flex max-h-[32rem] flex-col gap-2 overflow-y-auto text-sm">{x.filas.map((f) => <li key={f.id} className="panel p-3">
           <div className="flex flex-wrap items-center gap-2"><strong>{f.prospecto ?? "Cliente"}</strong> para {f.asesor ?? "Dirección"}{f.telefono && `, termina en ${f.telefono.slice(-4)}`} <Etiqueta tono={ENVIOS[f.estado]?.[1]}>{ENVIOS[f.estado]?.[0] ?? f.estado}</Etiqueta><Etiqueta>{TIPOS[f.tipo]}{f.reenvio > 0 && ", repetida"}</Etiqueta><time className="muted ml-auto" dateTime={f.en}>{cuando(f.en)}</time></div>
           {f.error && <p className="mt-1">{f.error}</p>}
