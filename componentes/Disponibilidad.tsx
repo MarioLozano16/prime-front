@@ -20,7 +20,7 @@ export function Disponibilidad() {
     </div>
     <p className="muted mb-4 text-sm">Durante un descanso no recibe clientes nuevos. Conserva su guardia y los clientes que ya tiene.</p>
     <Datos de={de}>{(xs) => !xs.length ? <Vacio>No hay nadie que reciba clientes ni tenga guardia este día.</Vacio> : <ul className="panel divide-y divide-line px-4">{xs.map((x) => (
-      <li key={x.id} className="flex flex-wrap items-start justify-between gap-3 py-3">
+      <li key={`${x.id}-${x.inicio}`} className="flex flex-wrap items-start justify-between gap-3 py-3">
         <span className="min-w-0 flex-1 basis-60 text-sm"><b className="block break-words text-base">{x.nombre}</b>
           <span className="muted block">{x.inicio && x.fin ? `Guardia de ${x.inicio.slice(0, 5)} a ${x.fin.slice(0, 5)}${x.origen === "21ONLINE" ? " · de 21Online" : ""}` : "Sin guardia este día"}</span>
           {x.pausas.map((p) => <span key={p.id} className="flex flex-wrap items-center gap-x-2">{p.motivo}: {hora(p.desde)} a {p.hasta ? hora(p.hasta) : "su regreso"}{(!p.hasta || Date.parse(p.hasta) > Date.now()) && <Orden tono="texto" aria-label={`${Date.parse(p.desde) > Date.now() ? "Quitar descanso de" : "Ya regresó"} ${x.nombre}`} listo="Listo" hace={async () => { await api(`/asignaciones/pausas/${p.id}`, "DELETE"); await de.recargar(); }}>{Date.parse(p.desde) > Date.now() ? "Quitar" : "Ya regresó"}</Orden>}</span>)}
