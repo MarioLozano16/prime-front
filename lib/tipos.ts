@@ -35,6 +35,8 @@ export type AsignacionAsesor = { caso_id: number; cliente: string; motivo: strin
 export type FichaAsesor = { id: number; caso_id: number; tipo: "ASIGNACION" | "REASIGNACION" | "ACTUALIZACION" | "PARCIAL" | "COORDINAR"; reenvio: number; quien: string; asesor: string | null; prospecto: string | null; telefono: string | null; wa_id: string | null; intentos: number; seguimiento: string; en: string; completa_en: string | null; respondio: string | null; estado: string; error: string | null; en21: string | null };
 export type FichasAsesores = { desde: string | null; falta: string | null; numero: string | null; plantillas: Record<string, string>; filas: FichaAsesor[] };
 export type Guardia = { id: number; asesorId: number; fecha: string; inicio: string; fin: string };
+/** Un día de una persona, de /asignaciones/disponibilidad. */
+export type Disponible = { id: number; nombre: string; inicio: string | null; fin: string | null; origen: "SALVIA" | "21ONLINE" | null; impide: string | null; calendario: boolean; leido_en: string | null; error: string | null; atrasado: boolean; pausas: { id: number; desde: string; hasta: string | null; motivo: string }[]; citas: { inicio: string; fin: string; titulo: string }[] };
 export type DiaGuardias = { fecha: string; cerrado: boolean; inicio: string; fin: string; turnos: number; personas: number; huecos: { desde: string; hasta: string }[]; avisos: string[] };
 export type Cobertura = { dias: DiaGuardias[]; proximos: { dias: number; abiertos: number; completos: number; incompletos: number; vacios: number }[]; ultima: string | null };
 export type PropiedadDatos = {

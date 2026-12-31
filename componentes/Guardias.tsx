@@ -5,6 +5,7 @@ import { diaCorto, diaLargo, hoy, lunes, masDias, titular } from "@/lib/formato"
 import { captura, configura, manda } from "@/lib/permisos";
 import type { Asesor, Guardia } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
+import { Disponibilidad } from "./Disponibilidad";
 import { MesGuardias } from "./MesGuardias";
 import { ImportarDirectorio } from "./Directorio";
 import { Icono } from "./Icono";
@@ -14,15 +15,15 @@ import { Boton, Campo, Datos, Dialogo, Entrada, Formulario, Lista, Pestanas, val
 export function Guardias({ asesores }: { asesores: Asesor[] }) {
   const yo = useYo(), [desde, setDesde] = useState(() => lunes(hoy()));
   const de = useDatos<Guardia[]>(`/guardias?desde=${desde}&hasta=${masDias(desde, 6)}`);
-  const [porMes, setPorMes] = useState(false), [importa, setImporta] = useState(false), [nueva, setNueva] = useState<string | null>(null), [quita, setQuita] = useState<Guardia | null>(null);
+  const [vista, setVista] = useState("semana"), [importa, setImporta] = useState(false), [nueva, setNueva] = useState<string | null>(null), [quita, setQuita] = useState<Guardia | null>(null);
   const quien = (id: number) => asesores.find((a) => a.id === id)?.nombre ?? (yo.rol === "ASESOR" ? "Otro asesor" : "Asesor");
   return <>
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2>Guardias</h2>
       {configura(yo) && <Boton className="small" onClick={() => setImporta(true)}><Icono n="file-text" t={16} />Importar guardias</Boton>}
     </div>
-    {manda(yo) && <Pestanas etiqueta="Vista de guardias" activa={porMes ? "mes" : "semana"} alElegir={(v) => setPorMes(v === "mes")} opciones={[{ id: "semana", texto: "Semana" }, { id: "mes", texto: "Mes y cobertura" }]} />}
-    {porMes ? <MesGuardias alVer={(d) => { setDesde(lunes(d)); setPorMes(false); }} /> : <>
+    {manda(yo) && <Pestanas etiqueta="Vista de guardias" activa={vista} alElegir={setVista} opciones={[{ id: "semana", texto: "Semana" }, { id: "mes", texto: "Mes y cobertura" }, ...(captura(yo) ? [{ id: "dia", texto: "Descansos y disponibilidad" }] : [])]} />}
+    {vista === "dia" ? <Disponibilidad /> : vista === "mes" ? <MesGuardias alVer={(d) => { setDesde(lunes(d)); setVista("semana"); }} /> : <>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Boton className="small" aria-label="Semana anterior" onClick={() => setDesde(masDias(desde, -7))}><Icono n="chevron-left" t={17} /></Boton>
         <b role="status" className="min-w-32 text-center text-sm">{diaCorto(desde)} al {diaCorto(masDias(desde, 6))}</b>
@@ -57,7 +58,7 @@ export function Guardias({ asesores }: { asesores: Asesor[] }) {
           <Campo etiqueta="Asesor"><Lista name="asesorId" required vacia="Elija…" opciones={asesores.filter((a) => a.estado !== "APAGADO").map((a) => [String(a.id), a.nombre])} /></Campo>
           <div className="grid grid-cols-2 gap-3">
             <Campo etiqueta="Empieza"><Entrada name="inicio" type="time" required defaultValue="09:00" /></Campo>
-            <Campo etiqueta="Termina"><Entrada name="fin" type="time" required defaultValue="17:45" /></Campo>
+            <Campo etiqueta="Termina"><Entrada name="fin" type="time" required defaultValue={lunes(nueva) === masDias(nueva, -6) ? "20:00" : "17:45"} /></Campo>
           </div>
         </Formulario>
       </Dialogo>

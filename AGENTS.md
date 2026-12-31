@@ -15,3 +15,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+- **Restricción permanente** (personas, agentes, código y tareas programadas): no contactar a Soporte, Sistemas, Moyo Software ni Century 21 nacional; no entrar a los tickets de 21Online ni crear, consultar, modificar, cerrar o reabrir ninguno; no pedir permisos en nombre de la oficina; no contratar, comprar licencias ni cambiar facturación. Eso lo lleva solo Dirección. Si falta un permiso o un dato, se dice en el chat.
