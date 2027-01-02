@@ -1,7 +1,7 @@
 /* Conecta la pantalla con Salvia. No dibuja nada del tablero: solo usa PantallaTV (ver pantalla.js).
    Pide lo suyo con la llave de esta televisión, que va en una cookie que aquí no se puede leer. No habla con 21Online. */
 (function () {
-  var T = window.PantallaTV, pedir = window.pedirTV, APP = '3.0', CADA = 15000, REPINTA = 60000, SIN_RED = 15 * 60000;
+  var T = window.PantallaTV, pedir = window.pedirTV, APP = '4.0', CADA = 15000, REPINTA = 60000, SIN_RED = 15 * 60000;
   var version = '', datos = null, vistos = null, pintado = 0, fallas = 0, buena = Date.now(), de = null, recibida = '', pendiente = null, reloj, pidiendo = false;
 
   /* Lo que se ve cuando no debe haber datos: al abrir, en pausa o tras mucho tiempo sin conexión. */
@@ -78,7 +78,7 @@
     var vivos = Object.keys(window.CONFIG_TV.estados).map(function (e, i) { cuantos[e] = 1; var corre = e === 'POR_VENCER' || e === 'ASIGNADO', libre = /SIN_ASESOR|NUEVO|PERFILANDO|CENTURIONSITO/.test(e); return { id: 'v' + i, nombre: nombres[i], canal: canales[i % 6], asesor: libre ? null : 'Asesor Ejemplo', operacion: i % 2 ? 'Renta' : 'Compra', zona: 'Zona de ejemplo', entrada: hace(e === 'NUEVO' ? 2 : i * 13 + 8), estado: e, van: corre ? e === 'ASIGNADO' ? 3 : 12 : null, total: corre ? 15 : null }; });
     window.CONFIG_TV.etapas.forEach(function (e, i) { n[e.id] = 48 - i * 8; ps[e.id] = nombres.slice(0, 6 - i).map(function (x, j) { return { id: e.id + j, nombre: x, origen: canales[j % 6], asesor: 'Asesor Ejemplo', operacion: 'Compra', zona: 'Zona de ejemplo', entrada: hace(60 * (j + 1)) }; }); }); n.cerrado_ganado = 3; n.cerrado_perdido = 4; n.otro = 2;
     var turnos = [{ nombre: 'Asesor Ejemplo', desde: '09:00', hasta: '14:00', ahora: true }, { nombre: 'Asesora Ejemplo', desde: '14:00', hasta: '18:00' }];
-    T.ambiente({ tema: h.previa, titulo: h.titulo, mensaje: h.mensaje, intensidad: h.intensidad, animaciones: h.animaciones !== 'no', oculta: (h.oculta || '').split(',').filter(Boolean), mensajes: ['Vista previa con datos de ejemplo'].concat(h.mensajes ? h.mensajes.split('|') : []) });
+    T.ambiente({ tema: h.previa, dia: /^\d{4}-\d\d-\d\d$/.test(h.dia) ? h.dia : undefined, titulo: h.titulo, mensaje: h.mensaje, intensidad: h.intensidad, animaciones: h.animaciones !== 'no', oculta: (h.oculta || '').split(',').filter(Boolean), mensajes: ['Vista previa con datos de ejemplo'].concat(h.mensajes ? h.mensajes.split('|') : []) });
     pintar({ conteos: n, prospectos: ps, cierres: { recientes: [{ titulo: 'Casa de ejemplo', asesor: 'Asesor Ejemplo' }] }, captaciones: { total: 2, recientes: [{ titulo: 'Terreno de ejemplo', asesor: 'Asesora Ejemplo' }] } });
     T.vivos({ abierta: true, hoy: 10, cuantos: cuantos, vivos: h.vacia ? [] : vivos, guardias: { hoy: turnos, proximas: [] } }); T.conexion(true); document.getElementById('conexion').textContent = 'Vista previa · datos de ejemplo'; destapar();
   }

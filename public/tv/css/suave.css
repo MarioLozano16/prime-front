@@ -16,6 +16,11 @@
 .numero.cambia { animation: tv-sube .7s cubic-bezier(.22, 1, .36, 1); }
 .tarjeta.llega, .ficha.llega { animation: tv-llega .9s cubic-bezier(.22, 1, .36, 1) backwards; }
 
+/* Lo recién llegado recibe un destello que lo cruza una vez. */
+@keyframes tv-destello { 0% { transform: translateX(-110%) skewX(-18deg); opacity: 0; } 20% { opacity: .5; } 100% { transform: translateX(260%) skewX(-18deg); opacity: 0; } }
+.ficha.llega::after { content: ""; position: absolute; top: 0; left: 0; width: 45%; height: 100%; background: linear-gradient(90deg, transparent, var(--estado), transparent); opacity: 0; animation: tv-destello 1.6s ease-out .7s; }
+.quieta .ficha.llega::after { display: none; }
+
 /* Cambió de estado o de asesor: entra de lado y su franja se enciende dos veces. */
 @keyframes tv-cambia { 0% { opacity: 0; transform: translateX(3rem); } 100% { opacity: 1; transform: none; } }
 @keyframes tv-enciende { 50% { opacity: .35; } }
@@ -26,8 +31,11 @@
 @keyframes tv-baja { 0% { transform: translate3d(0, -6vh, 0) rotate(0); } 50% { transform: translate3d(3rem, 50vh, 0) rotate(170deg); } 100% { transform: translate3d(-1rem, 106vh, 0) rotate(340deg); } }
 @keyframes tv-eleva { 0% { transform: translate3d(0, 106vh, 0); } 50% { transform: translate3d(2.4rem, 50vh, 0); } 100% { transform: translate3d(-1rem, -8vh, 0); } }
 #lluvia .baja { animation: tv-baja 30s linear infinite; } #lluvia .sube { animation: tv-eleva 30s linear infinite; }
+/* La luz del fondo respira: una sola capa, muy lenta. */
+@keyframes tv-respira { 0% { transform: translate3d(-2.5%, -1%, 0); opacity: .82; } 100% { transform: translate3d(2.5%, 2%, 0); opacity: 1; } }
+#luz { animation: tv-respira 48s ease-in-out infinite alternate; }
 .foco { animation: tv-enciende 5s ease-in-out infinite; }
-.quieta #lluvia { display: none; } .quieta .foco { animation: none; }
+.quieta #lluvia { display: none; } .quieta .foco, .quieta #luz { animation: none; }
 
 /* El aviso crece y se va con calma; su texto entra por partes. */
 .anuncio { transition: opacity .55s ease, visibility .55s; }

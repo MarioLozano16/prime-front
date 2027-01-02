@@ -17,34 +17,44 @@ window.TemasTV = (function () {
     punto: '*M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16', papelito: '*M5 8h14v7H5z', petalo: '*M12 2c6 5 6 14 0 20C6 16 6 7 12 2'
   };
   var oro = ['#e8c872', '#fff1c4', '#c9a24b'], mx = ['#2f9e63', '#f4efe2', '#d2473f'], fiesta = ['#f0b43c', '#e0508c', '#8a5cc4', '#3fb0a0'];
-  // a: acento · b: luz del fondo · figura: junto al saludo · cae: lo que flota · de: sus colores · guia: adorno de arriba
+  // Los días de siempre: doce ambientes de la casa que se turnan. Veinticuatro días sin repetir, porque luego vuelven con otra luz.
+  var DIARIAS = 'arcos ciudad diagonales portales ondas ventanas terreno tejados plano haces panal escalera', LUCES = ['#1d1a12', '#1a1c22', '#21180f', '#17201c', '#221a1a'], OROS = ['#d9c58b', '#e3c27a', '#d6c9a4'];
+  // e: escenas que se turnan por día (js/escenas.js) · a: acento · b: luz del fondo · figura: junto al saludo · cae: lo que flota · de: sus colores · guia: adorno de arriba
   var T = {
-    normal:         { a: '#d9c58b', b: '#1d1a12' },
-    anio_nuevo:     { a: '#efcf78', b: '#4a380f', figura: 'estallido', cae: 'punto', de: oro, sube: true, guia: 'luces' },
-    fin_de_anio:    { a: '#efcf78', b: '#4a380f', figura: 'reloj', cae: 'punto', de: oro, sube: true, guia: 'luces' },
-    reyes:          { a: '#ecc862', b: '#2c1c48', figura: 'corona', cae: 'estrella', de: oro },
-    san_valentin:   { a: '#f3a9b6', b: '#45141f', figura: 'corazon', cae: 'corazon', de: ['#e0647a', '#f3a9b6'], sube: true },
-    mujer:          { a: '#cbb2ea', b: '#2a1c42', figura: 'flor' },
-    primavera:      { a: '#f3bccb', b: '#1f3018', figura: 'flor', cae: 'petalo', de: ['#f3bccb', '#fbe3ea', '#b9d9a6'] },
-    semana_santa:   { a: '#d2c3e0', b: '#221b30', figura: 'palma' },
-    nino:           { a: '#8fd3f0', b: '#12303f', figura: 'globo', cae: 'globo', de: ['#f2b53c', '#ec7468', '#5fb7e0', '#7cc47f'], sube: true, guia: 'banderines' },
-    madres:         { a: '#f6b4c6', b: '#42172a', figura: 'flor', cae: 'petalo', de: ['#f6b4c6', '#e07c98', '#fbe3ea'] },
-    maestro:        { a: '#d6dc8c', b: '#232a12', figura: 'libro' },
-    padre:          { a: '#a9cbe8', b: '#14263a', figura: 'estrella' },
-    verano:         { a: '#ffd166', b: '#0e3a42', figura: 'sol', cae: 'punto', de: ['#7fd6de', '#ffe3a1'], sube: true },
-    patrias:        { a: '#f1e7cd', b: '#0f3322', figura: 'estrella', cae: 'papelito', de: mx, guia: 'papel', guiaDe: mx },
-    otono:          { a: '#eda85a', b: '#38200d', figura: 'hoja', cae: 'hoja', de: ['#e08a35', '#b85c2b', '#e9bd5a'] },
-    halloween:      { a: '#f79a48', b: '#2f1838', figura: 'luna', guia: 'banderines', guiaDe: ['#e9792a', '#6d4391'] },
-    muertos:        { a: '#f7a838', b: '#3a1438', figura: 'flor', cae: 'petalo', de: ['#f59a23', '#f7c04a'], guia: 'papel', guiaDe: fiesta },
-    revolucion:     { a: '#dcb681', b: '#33200f', figura: 'estrella', guia: 'banderines', guiaDe: mx },
-    navidad:        { a: '#e9c66b', b: '#123524', figura: 'arbol', cae: 'copo', de: ['#ffffff', '#dfeaf2'], guia: 'luces', guiaDe: ['#e2564c', '#f2c75a', '#4fae78', '#f4efe2'] },
-    aniversario:    { a: '#efcf78', b: '#3c2e10', figura: 'trofeo', cae: 'papelito', de: oro, guia: 'banderines', guiaDe: oro },
-    cumpleanos:     { a: '#f2c065', b: '#33193a', figura: 'globo', cae: 'globo', de: fiesta, sube: true, guia: 'banderines' },
-    reconocimiento: { a: '#efcf78', b: '#33290f', figura: 'trofeo', cae: 'estrella', de: oro },
-    meta:           { a: '#a9e0b3', b: '#12331f', figura: 'trofeo', cae: 'papelito', de: ['#a9e0b3', '#efcf78', '#f4efe2'] },
-    evento:         { a: '#d9c58b', b: '#2a2413', figura: 'estrella' }
+    normal:         { a: '#d9c58b', b: '#1d1a12', e: DIARIAS },
+    anio_nuevo:     { a: '#efcf78', b: '#4a380f', e: 'fuegos destellos', figura: 'estallido', cae: 'punto', de: oro, sube: true, guia: 'luces' },
+    fin_de_anio:    { a: '#efcf78', b: '#4a380f', e: 'destellos fuegos', figura: 'reloj', cae: 'punto', de: oro, sube: true, guia: 'luces' },
+    reyes:          { a: '#ecc862', b: '#2c1c48', e: 'desierto', figura: 'corona', cae: 'estrella', de: oro },
+    san_valentin:   { a: '#f3a9b6', b: '#45141f', e: 'corazones', figura: 'corazon', cae: 'corazon', de: ['#e0647a', '#f3a9b6'], sube: true },
+    mujer:          { a: '#cbb2ea', b: '#2a1c42', e: 'circulos', figura: 'flor' },
+    primavera:      { a: '#f3bccb', b: '#1f3018', e: 'jardin', figura: 'flor', cae: 'petalo', de: ['#f3bccb', '#fbe3ea', '#b9d9a6'] },
+    semana_santa:   { a: '#d2c3e0', b: '#221b30', e: 'vitral', figura: 'palma' },
+    nino:           { a: '#8fd3f0', b: '#12303f', e: 'juguetes', figura: 'globo', cae: 'globo', de: ['#f2b53c', '#ec7468', '#5fb7e0', '#7cc47f'], sube: true, guia: 'banderines' },
+    madres:         { a: '#f6b4c6', b: '#42172a', e: 'jardin', figura: 'flor', cae: 'petalo', de: ['#f6b4c6', '#e07c98', '#fbe3ea'] },
+    maestro:        { a: '#d6dc8c', b: '#232a12', e: 'cuaderno', figura: 'libro' },
+    padre:          { a: '#a9cbe8', b: '#14263a', e: 'montes', figura: 'estrella' },
+    verano:         { a: '#ffd166', b: '#0e3a42', e: 'mar terreno ondas', figura: 'sol', cae: 'punto', de: ['#7fd6de', '#ffe3a1'], sube: true },
+    patrias:        { a: '#f1e7cd', b: '#0f3322', e: 'franjas portales', figura: 'estrella', de: mx, guia: 'banderines', guiaDe: mx },
+    independencia:  { a: '#f1e7cd', b: '#0f3322', e: 'franjas fuegos', figura: 'estallido', cae: 'papelito', de: mx, guia: 'papel', guiaDe: mx },
+    constitucion:   { a: '#f1e7cd', b: '#16302a', e: 'franjas', figura: 'libro', de: mx, guia: 'banderines', guiaDe: mx },
+    bandera:        { a: '#f1e7cd', b: '#0f3322', e: 'franjas', figura: 'estrella', de: mx, guia: 'banderines', guiaDe: mx },
+    expropiacion:   { a: '#e0b56a', b: '#2a2013', e: 'torres', figura: 'estrella' },
+    inicio_anio:    { a: '#a9d3e6', b: '#122c3d', e: 'horizonte montes', figura: 'sol' },
+    trabajo:        { a: '#f0b777', b: '#33210f', e: 'obra', figura: 'casco' },
+    cierre_anio:    { a: '#e6c987', b: '#33160f', e: 'ciudad ventanas', figura: 'casa', guia: 'luces' },
+    posadas:        { a: '#f5b96b', b: '#3b1233', e: 'farolitos', figura: 'estrella', cae: 'papelito', de: fiesta, guia: 'papel', guiaDe: fiesta },
+    otono:          { a: '#eda85a', b: '#38200d', e: 'hojarasca montes', figura: 'hoja', cae: 'hoja', de: ['#e08a35', '#b85c2b', '#e9bd5a'] },
+    halloween:      { a: '#f79a48', b: '#2f1838', e: 'noche', figura: 'luna', guia: 'banderines', guiaDe: ['#e9792a', '#6d4391'] },
+    muertos:        { a: '#f7a838', b: '#3a1438', e: 'cempasuchil', figura: 'flor', cae: 'petalo', de: ['#f59a23', '#f7c04a'], guia: 'papel', guiaDe: fiesta },
+    revolucion:     { a: '#dcb681', b: '#33200f', e: 'vias', figura: 'estrella', guia: 'banderines', guiaDe: mx },
+    navidad:        { a: '#e9c66b', b: '#123524', e: 'esferas pinos', figura: 'arbol', cae: 'copo', de: ['#ffffff', '#dfeaf2'], guia: 'luces', guiaDe: ['#e2564c', '#f2c75a', '#4fae78', '#f4efe2'] },
+    aniversario:    { a: '#efcf78', b: '#3c2e10', e: 'laurel fuegos', figura: 'trofeo', cae: 'papelito', de: oro, guia: 'banderines', guiaDe: oro },
+    cumpleanos:     { a: '#f2c065', b: '#33193a', e: 'circulos destellos', figura: 'globo', cae: 'globo', de: fiesta, sube: true, guia: 'banderines' },
+    reconocimiento: { a: '#efcf78', b: '#33290f', e: 'laurel', figura: 'trofeo', cae: 'estrella', de: oro },
+    meta:           { a: '#a9e0b3', b: '#12331f', e: 'laurel horizonte', figura: 'trofeo', cae: 'papelito', de: ['#a9e0b3', '#efcf78', '#f4efe2'] },
+    evento:         { a: '#d9c58b', b: '#2a2413', e: 'haces', figura: 'estrella' }
   };
-  var CUANTAS = { SUTIL: 10, MEDIA: 18, ALTA: 28 }, puesto = '';
+  var CUANTAS = { SIN: 0, SUTIL: 10, MEDIA: 18, ALTA: 28 }, FUERZA = { SIN: 0, SUTIL: .17, MEDIA: .3, ALTA: .42 }, puesto = '';
   function svg(ancho, alto) { var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 ' + ancho + ' ' + alto); s.setAttribute('aria-hidden', 'true'); return s; }
   function trazo(s, d, pon) { var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); Object.keys(pon || {}).forEach(function (k) { p.setAttribute(k, pon[k]); }); return s.appendChild(p), p; }
   function figura(cual) { var d = F[cual] || F.globo_red, llena = d.charAt(0) === '*', s = svg(24, 24); s.setAttribute('class', 'figura'); trazo(s, llena ? d.slice(1) : d, llena ? { fill: 'currentColor' } : { fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }); return s; }
@@ -61,17 +71,28 @@ window.TemasTV = (function () {
     }
     return s;
   }
+  /* Cómo toca vestir ese día. Sale solo de la fecha: no cambia durante el día ni depende de la conexión, y se sabe desde antes. */
+  function deDia(tema, iso) {
+    var t = T[tema] || T.normal, n = Math.floor(Date.parse(iso + 'T00:00:00Z') / 86400000) || 0, es = t.e.split(' '), normal = t === T.normal;
+    return { escena: es[n % es.length], acento: normal ? OROS[n % 3] : t.a, luz: normal ? LUCES[n % 5] : t.b, lado: [50, 18, 82][Math.floor(n / es.length) % 3], volteada: Math.floor(n / es.length) % 2 === 1, colores: t.de || [] };
+  }
+  /* El fondo de un día, como dibujo suelto: lo usan la pantalla y el calendario de Gestión de televisiones. */
+  function escena(v) {
+    var s = svg(1920, 1080), g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); s.setAttribute('preserveAspectRatio', 'xMidYMid slice'); if (v.volteada) g.setAttribute('transform', 'translate(1920 0) scale(-1 1)'); s.appendChild(g);
+    window.EscenasTV[v.escena]().forEach(function (x) { var c = typeof x[1] === 'number' ? v.colores[x[1]] : v.acento, p = trazo(s, x[0], x[1] === '' ? { fill: 'none', stroke: c, 'stroke-width': 2.5, 'stroke-opacity': x[2] } : { fill: c, 'fill-opacity': Math.min(1, x[2] * 3) }); g.appendChild(p); });
+    return s;
+  }
   function poner(h) {
-    var clave = [h.tema, h.intensidad, h.animaciones].join('|'); if (clave === puesto) return; puesto = clave;
-    var t = T[h.tema] || T.normal, r = document.documentElement.style, lluvia = document.getElementById('lluvia'), guia = document.getElementById('guia'), i, n, x, s;
-    r.setProperty('--acento', t.a); r.setProperty('--luz', t.b); document.body.setAttribute('data-tema', T[h.tema] ? h.tema : 'normal'); document.body.className = h.animaciones === false ? 'quieta' : '';
+    var clave = [h.tema, h.intensidad, h.animaciones, h.dia].join('|'); if (clave === puesto) return; puesto = clave;
+    var t = T[h.tema] || T.normal, v = deDia(h.tema, h.dia), fondo = document.getElementById('fondo'), fuerza = FUERZA[h.intensidad] === undefined ? FUERZA.MEDIA : FUERZA[h.intensidad], r = document.documentElement.style, lluvia = document.getElementById('lluvia'), guia = document.getElementById('guia'), i, n, x, s;
+    r.setProperty('--acento', v.acento); r.setProperty('--luz', v.luz); r.setProperty('--lado', v.lado + '%'); fondo.textContent = ''; fondo.setAttribute('data-escena', v.escena); if (fuerza) { fondo.appendChild(escena(v)); fondo.style.opacity = fuerza; } document.body.setAttribute('data-tema', T[h.tema] ? h.tema : 'normal'); document.body.className = h.animaciones === false ? 'quieta' : '';
     lluvia.textContent = ''; guia.textContent = ''; document.getElementById('glifo').textContent = ''; if (t.figura) document.getElementById('glifo').appendChild(figura(t.figura));
-    if (t.guia) guia.appendChild(guirnalda(t));
-    n = t.cae && h.animaciones !== false ? CUANTAS[h.intensidad] || CUANTAS.MEDIA : 0;
+    if (t.guia && fuerza) guia.appendChild(guirnalda(t));
+    n = t.cae && h.animaciones !== false ? CUANTAS[h.intensidad] === undefined ? CUANTAS.MEDIA : CUANTAS[h.intensidad] : 0;
     for (i = 0; i < n; i++) {                      // repartidas sin azar: el mismo dibujo en todas las televisiones
       x = document.createElement('span'); s = .9 + (i * 7 % 5) * .32; x.className = t.sube ? 'sube' : 'baja'; x.style.left = (i * 61.8 % 100) + '%'; x.style.width = x.style.height = (t.cae === 'punto' ? s * .6 : t.cae === 'globo' ? s * 2 : s * 1.3) + 'rem';
       x.style.color = t.de[i % t.de.length]; x.style.animationDuration = 26 + i * 5 % 19 + 's'; x.style.animationDelay = -(i * 11 % 45) + 's'; x.appendChild(figura(t.cae)); lluvia.appendChild(x);
     }
   }
-  return { poner: poner, figura: figura, claves: Object.keys(T) };
+  return { poner: poner, figura: figura, deDia: deDia, escena: escena, claves: Object.keys(T) };
 })();

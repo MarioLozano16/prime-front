@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { CalendarioTv } from "@/componentes/CalendarioTv";
 import { Icono } from "@/componentes/Icono";
 import { Area, Aviso, Boton, Campo, claseBoton, Datos, Dialogo, Entrada, Etiqueta, Formulario, Interruptor, Lista, notificar, Orden, Pestanas, Tarjeta, Vacio, valor } from "@/componentes/ui";
 import { api } from "@/lib/api";
@@ -17,7 +18,7 @@ export function Ambiente() {
 
 /** Lo que se cambia se queda aquí hasta guardar: un sondeo no lo borra, y si alguien más guardó antes, la API lo dice. */
 function Editor({ d }: { d: Tipo }) {
-  const [mio, setMio] = useState<{ version: number; a: Ajustes } | null>(null), [fiesta, setFiesta] = useState<Fiesta | null>(null), [evento, setEvento] = useState<number | null>(null), { hacer, ocupado, error } = useAccion();
+  const [mio, setMio] = useState<{ version: number; a: Ajustes } | null>(null), [fiesta, setFiesta] = useState<Fiesta | null>(null), [evento, setEvento] = useState<number | null>(null), [para, setPara] = useState(""), { hacer, ocupado, error } = useAccion();
   const a = mio?.a ?? d.ajustes, pon = (x: Partial<Ajustes>) => setMio({ version: mio?.version ?? d.version, a: { ...a, ...x } });
   const temas = [...Object.entries(d.temas), ...d.fiestas.map((f) => [f.clave, f.nombre])], nombre = (t: string) => temas.find(([k]) => k === t)?.[1] ?? t;
   const manda = async (x: Ajustes, version: number) => { await api("/televisiones/ambiente", "PUT", { version, ajustes: { ...x, mensajes: x.mensajes.map((m) => m.trim()).filter(Boolean) } }); setMio(null); notificar("Guardado: las pantallas cambian en unos segundos"); };
@@ -31,7 +32,7 @@ function Editor({ d }: { d: Tipo }) {
       <Campo etiqueta="Título (opcional)"><Entrada maxLength={60} value={a.titulo ?? ""} placeholder={fija?.fabrica.titulo ?? ""} onChange={(e) => pon({ titulo: e.target.value || null })} /></Campo>
       <Campo etiqueta="Mensaje (opcional)"><Entrada maxLength={140} value={a.mensaje ?? ""} placeholder={fija?.fabrica.mensaje ?? ""} onChange={(e) => pon({ mensaje: e.target.value || null })} /></Campo></div>}
     <div className="grid gap-4 sm:grid-cols-2">
-      <Campo etiqueta="Cantidad de adornos"><Lista value={a.intensidad} opciones={{ SUTIL: "Sutil", MEDIA: "Media", ALTA: "Alta" }} onChange={(e) => pon({ intensidad: e.target.value as Ajustes["intensidad"] })} /></Campo>
+      <Campo etiqueta="Cantidad de adornos"><Lista value={a.intensidad} opciones={{ SIN: "Sin adornos, solo colores", SUTIL: "Sutil", MEDIA: "Media", ALTA: "Alta" }} onChange={(e) => pon({ intensidad: e.target.value as Ajustes["intensidad"] })} /></Campo>
       <Interruptor checked={a.animaciones} onChange={(e) => pon({ animaciones: e.target.checked })}>Adornos con movimiento</Interruptor></div>
     <Campo etiqueta="Mensajes de la oficina" ayuda="Uno por renglón, hasta 12. Se turnan abajo de la pantalla. Los ve cualquiera que pase: nada privado."><Area value={a.mensajes.join("\n")} onChange={(e) => pon({ mensajes: e.target.value.split("\n").slice(0, 12).map((m) => m.slice(0, 140)) })} /></Campo>
     <fieldset><legend className="mb-1 font-semibold">Qué se ve en la pantalla</legend><div className="grid gap-x-4 sm:grid-cols-2 lg:grid-cols-3">{d.partes.map((p) => <Interruptor key={p} checked={!a.oculta.includes(p)} onChange={(e) => pon({ oculta: e.target.checked ? a.oculta.filter((x) => x !== p) : [...a.oculta, p] })}>{PARTES[p] ?? p}</Interruptor>)}</div></fieldset>
@@ -39,15 +40,16 @@ function Editor({ d }: { d: Tipo }) {
       const x = a.fiestas[f.clave] ?? f.fabrica, dias = f.movil && !x.desde ? f.esteAnio : x.desde && x.hasta ? [x.desde, x.hasta] : null;
       return <Renglon key={f.clave} titulo={f.nombre} nota={`${dias ? `${diaMes(dias[0])} al ${diaMes(dias[1])}` : ""}${f.movil && !x.desde ? " este año" : ""}`} activo={x.activa} abrir={() => setFiesta(f)} />;
     })}</ul></details>
-    <section><div className="flex flex-wrap items-center justify-between gap-2"><h3>Eventos de la oficina</h3><Boton disabled={a.eventos.length >= 60} onClick={() => setEvento(-1)}><Icono n="plus" t={16} />Agregar evento</Boton></div>
+    <section><div className="flex flex-wrap items-center justify-between gap-2"><h3>Eventos de la oficina</h3><Boton disabled={a.eventos.length >= 60} onClick={() => { setPara(""); setEvento(-1); }}><Icono n="plus" t={16} />Agregar evento</Boton></div>
       {!a.eventos.length ? <Vacio>Aquí van aniversarios, cumpleaños, reconocimientos o metas. Ninguno viene capturado.</Vacio> : <ul className="divide-y divide-line">{a.eventos.map((e, i) => <Renglon key={i} titulo={e.nombre} nota={`${nombre(e.tema)} · ${diaMes(e.desde)}${e.hasta === e.desde ? "" : ` al ${diaMes(e.hasta)}`} de ${e.hasta.slice(0, 4)}`} activo={e.activo} abrir={() => setEvento(i)} />)}</ul>}</section>
+    <CalendarioTv a={a} nombre={nombre} hoy={d.dia} alProgramar={(x) => { setPara(x); setEvento(-1); }} />
     {mio && <p className="nota aviso" role="status">Hay cambios sin guardar: las pantallas siguen como estaban.</p>}{error && <Aviso>{error}</Aviso>}
     <div className="flex flex-wrap gap-2">
       <Boton tono="principal" disabled={!mio || ocupado} onClick={() => void hacer(() => manda(a, mio!.version))}><Icono n="check" t={16} />{ocupado ? "Un momento…" : "Guardar ambiente"}</Boton>
       <Muestra a={a} x={muestra}>Vista previa</Muestra>
       {mio ? <Boton onClick={() => setMio(null)}>Descartar cambios</Boton> : d.ajustes.modo !== "NORMAL" && <Orden icono="rotate-ccw" hace={() => manda({ ...d.ajustes, modo: "NORMAL" }, d.version)}>Volver a la pantalla normal</Orden>}</div>
     {fiesta && <DeFiesta f={fiesta} x={a.fiestas[fiesta.clave] ?? fiesta.fabrica} a={a} alCerrar={() => setFiesta(null)} alPoner={(x) => { const { [fiesta.clave]: _, ...otras } = a.fiestas; pon({ fiestas: x ? { ...otras, [fiesta.clave]: x } : otras }); setFiesta(null); }} />}
-    {evento !== null && <DeEvento e={a.eventos[evento]} temas={temas} alCerrar={() => setEvento(null)} alPoner={(x) => { const xs = a.eventos.filter((_, i) => i !== evento); pon({ eventos: x ? (evento < 0 ? [...xs, x] : a.eventos.map((y, i) => (i === evento ? x : y))) : xs }); setEvento(null); }} />}
+    {evento !== null && <DeEvento e={a.eventos[evento]} para={para} temas={temas} alCerrar={() => setEvento(null)} alPoner={(x) => { const xs = a.eventos.filter((_, i) => i !== evento); pon({ eventos: x ? (evento < 0 ? [...xs, x] : a.eventos.map((y, i) => (i === evento ? x : y))) : xs }); setEvento(null); }} />}
   </div>;
 }
 
@@ -67,12 +69,12 @@ function DeFiesta({ f, x, a, alPoner, alCerrar }: { f: Fiesta; x: Ajuste; a: Aju
   </Formulario><div className="mt-3 flex flex-wrap gap-2"><Muestra a={a} x={{ tema: f.clave, titulo: x.titulo ?? f.fabrica.titulo, mensaje: x.mensaje ?? f.fabrica.mensaje }}>Ver este tema</Muestra><Boton onClick={() => alPoner(null)}>Dejarla como venía</Boton></div></Dialogo>;
 }
 
-function DeEvento({ e, temas, alPoner, alCerrar }: { e?: Evento; temas: string[][]; alPoner: (x: Evento | null) => void; alCerrar: () => void }) {
+function DeEvento({ e, para, temas, alPoner, alCerrar }: { e?: Evento; para: string; temas: string[][]; alPoner: (x: Evento | null) => void; alCerrar: () => void }) {
   return <Dialogo titulo={e ? "Evento" : "Agregar evento"} alCerrar={alCerrar}><Formulario boton="Listo" alEnviar={async (v) => {
     const desde = valor(v, "desde"), hasta = valor(v, "hasta") || desde; if (hasta < desde) throw new Error("El evento termina antes de empezar.");
     alPoner({ nombre: valor(v, "nombre"), tema: valor(v, "tema"), mensaje: valor(v, "mensaje") || null, desde, hasta, prioridad: Number(valor(v, "prioridad")), activo: v.has("activo") }); }}>
     <Campo etiqueta="Nombre" ayuda="Es el título que se ve en la pantalla."><Entrada name="nombre" required maxLength={60} defaultValue={e?.nombre} /></Campo><Campo etiqueta="Tema"><Lista name="tema" required opciones={temas} defaultValue={e?.tema ?? "evento"} /></Campo>
     <Campo etiqueta="Mensaje (opcional)"><Entrada name="mensaje" maxLength={140} defaultValue={e?.mensaje ?? ""} /></Campo>
-    <div className="grid grid-cols-2 gap-3"><Campo etiqueta="Empieza"><Entrada name="desde" type="date" required defaultValue={e?.desde} /></Campo><Campo etiqueta="Termina"><Entrada name="hasta" type="date" defaultValue={e?.hasta} /></Campo></div>
+    <div className="grid grid-cols-2 gap-3"><Campo etiqueta="Empieza"><Entrada name="desde" type="date" required defaultValue={e?.desde ?? para} /></Campo><Campo etiqueta="Termina"><Entrada name="hasta" type="date" defaultValue={e?.hasta ?? para} /></Campo></div>
     <Prioridad de={e?.prioridad ?? 80} /><Interruptor name="activo" defaultChecked={e?.activo ?? true}>Mostrarlo en las pantallas</Interruptor></Formulario>{e && <div className="mt-3"><Boton tono="peligro" onClick={() => alPoner(null)}><Icono n="x" t={16} />Quitar evento</Boton></div>}</Dialogo>;
 }

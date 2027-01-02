@@ -119,15 +119,25 @@ window.PantallaTV = (function () {
       var n = (piso.cuantos || {})[k]; if (!n) return;
       var x = $('cuantos').appendChild(crear('li')); x.style.setProperty('--estado', C.estados[k].color); x.appendChild(A.figura(C.estados[k].figura)); x.appendChild(crear('b', '', miles(n))); x.appendChild(document.createTextNode(' ' + C.estados[k].varios));
     });
+    var donde = {}; [].forEach.call(l.el.children, function (x) { if (x.id && x.offsetParent) donde[x.id] = x.getBoundingClientRect(); });
     l.el.textContent = ''; var antes = vistos, primero = -1; vistos = {};
     vivos.forEach(function (v, i) {
-      var t = l.el.appendChild(ficha(v)), era = antes && antes[v.id], es = v.estado + '|' + (v.asesor || ''); vistos[v.id] = es;
+      var t = l.el.appendChild(ficha(v)), era = antes && antes[v.id]; t.id = 'ficha-' + v.id; var es = v.estado + '|' + (v.asesor || ''); vistos[v.id] = es;
       if (antes && era !== es) { t.classList.add(era ? 'cambio' : 'llega'); if (primero < 0) primero = i; }
     });
     $('fichas').classList.toggle('sin', !vivos.length);
     if (!vivos.length) { var v = l.el.appendChild(crear('div', 'calma')); v.appendChild(crear('p', 'calma-titulo', amb.titulo || 'Sin prospectos nuevos en las últimas 24 horas')); v.appendChild(crear('p', '', abre() || (amb.titulo ? 'Sin prospectos nuevos en las últimas 24 horas' : 'En cuanto entre uno, aparece aquí'))); }
     if (primero >= 0) l.pagina = Math.floor(primero / l.caben());       // lo que acaba de cambiar se enseña de una vez
-    paginar(l);
+    paginar(l); acomodar(l.el, donde);
+  }
+
+  /* Las fichas que siguen no brincan: se deslizan de donde estaban a donde quedan. */
+  function acomodar(el, donde) {
+    if (document.body.className === 'quieta' || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    [].forEach.call(el.children, function (x) {
+      var d = donde[x.id], r; if (!d || !x.animate || !x.offsetParent) return; r = x.getBoundingClientRect(); var a = d.left - r.left, b = d.top - r.top;
+      if (Math.abs(a) + Math.abs(b) > 2) x.animate([{ transform: 'translate(' + a + 'px,' + b + 'px)' }, { transform: 'none' }], { duration: 800, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+    });
   }
 
   /* ---------- Tablero ---------- */
@@ -196,7 +206,7 @@ window.PantallaTV = (function () {
   function vestir() {
     // Sin conexión también termina a tiempo: pasado su último día vuelve la pantalla normal.
     var h = amb.hasta && hoy() > amb.hasta ? { tema: 'normal', intensidad: amb.intensidad, animaciones: amb.animaciones } : amb, cuenta = '';
-    A.poner({ tema: h.tema || 'normal', intensidad: h.intensidad, animaciones: h.animaciones });
+    A.poner({ tema: h.tema || 'normal', intensidad: h.intensidad, animaciones: h.animaciones, dia: amb.dia || hoy() });
     if (h.tema === 'fin_de_anio' && hoy().slice(5) === '12-31') { var d = mx(), s = 86400 - d.getUTCHours() * 3600 - d.getUTCMinutes() * 60 - d.getUTCSeconds(); cuenta = 'Faltan ' + dos(Math.floor(s / 3600)) + ':' + dos(Math.floor(s / 60) % 60) + ':' + dos(s % 60) + ' para el ' + (d.getUTCFullYear() + 1); }
     escribir('saludo-titulo', h.titulo || ''); escribir('saludo-mensaje', cuenta || h.mensaje || ''); $('saludo').classList.toggle('sin', !h.titulo && !h.mensaje);
   }
