@@ -7,7 +7,7 @@ import { type AccesoVista, type Catalogo, type MensajeInterno, VIAS } from "@/li
 import type { Asesor } from "@/lib/tipos";
 import { useAccion, useDatos } from "@/lib/usar";
 
-const PRUEBAS = ["Busco casa en Burgos de hasta 4 millones con alberca", "Dame el enlace de la segunda", "¿Quién captó la 900101?", "Compara la primera y la segunda", "Prepárame la ficha de la 900101", "¿Quién está de guardia hoy?"];
+const PRUEBAS = ["Busco casa en Burgos de hasta 4 millones con alberca", "Dame el enlace de la segunda", "¿Quién captó la 900101?", "Compara la primera y la segunda", "Prepárame la ficha de la 900101", "¿Quién está de guardia hoy?", "¿Qué requiere mi atención hoy?"];
 const LIGA = /(https?:\/\/[^\s*]+)/g;
 /** Negritas de WhatsApp y enlaces; el texto nunca se interpreta como HTML. */
 export function Texto({ t }: { t: string }) {
@@ -26,6 +26,7 @@ export function Tecnico({ m }: { m: MensajeInterno }) {
 export function Simulador() {
   const [reales, setReales] = useState(false), [quien, setQuien] = useState("rol:ASESOR"), [asesor, setAsesor] = useState(""), [texto, setTexto] = useState(""), [permisos, setPermisos] = useState<string[] | null>(null);
   const de = useDatos<MensajeInterno[]>(`/asistente/simulador?reales=${reales}`), cat = useDatos<Catalogo>("/asistente/permisos", false), ac = useDatos<AccesoVista[]>("/asistente/accesos", false), as = useDatos<Asesor[]>(reales ? "/asesores" : null, false), { hacer, ocupado, error } = useAccion();
+  const ofrece = useDatos<string[]>(`/asistente/simulador/herramientas?${quien.startsWith("acceso:") ? `accesoId=${quien.slice(7)}` : `rol=${quien.slice(4)}`}`, false);
   const ultimo = de.datos?.filter((m) => m.autor === "ASISTENTE").at(-1);
   const enviar = () => texto.trim() && void hacer(async () => {
     const [tipo, id] = quien.split(":"), r = await api<{ permisos: string[] }>("/asistente/simulador", "POST", { texto: texto.trim(), reales, ...(tipo === "acceso" ? { accesoId: Number(id) } : { rol: id, asesorId: Number(asesor) || null }) });
@@ -46,6 +47,7 @@ export function Simulador() {
         <Interruptor checked={reales} onChange={(e) => setReales(e.target.checked)}>Usar los datos reales de Salvia</Interruptor>
         {reales && quien.startsWith("rol:") && <Campo etiqueta="Como el asesor"><Lista vacia="Ninguno" value={asesor} onChange={(e) => setAsesor(e.target.value)} opciones={(as.datos ?? []).map((a) => [String(a.id), a.nombre])} /></Campo>}
         <div className="mt-3 flex flex-wrap gap-2">{PRUEBAS.map((p) => <Boton key={p} className="small" onClick={() => setTexto(p)}>{p}</Boton>)}</div>
+        {ofrece.datos && <details className="mt-3"><summary className="cursor-pointer">Herramientas a su alcance ({ofrece.datos.length})</summary><ul className="ml-5 mt-2 list-disc text-sm text-muted">{ofrece.datos.map((h) => <li key={h}>{h}</li>)}</ul></details>}
       </Tarjeta>
       <Tarjeta titulo="Última respuesta por dentro">{ultimo ? <Tecnico m={ultimo} /> : <Vacio>Todavía no hay respuestas.</Vacio>}{permisos && cat.datos && <details className="mt-3"><summary className="cursor-pointer">Permisos aplicados ({permisos.length})</summary><p className="mt-2 text-sm text-muted">{cat.datos.permisos.filter((p) => permisos.includes(p.clave)).map((p) => p.nombre).join(", ") || "Ninguno"}</p></details>}</Tarjeta>
     </div>

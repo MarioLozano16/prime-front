@@ -10,7 +10,7 @@ import type { Asesor, Usuario } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 
 export function Accesos() {
-  const yo = useYo(), de = useDatos<AccesoVista[]>("/asistente/accesos"), cat = useDatos<Catalogo>("/asistente/permisos"), [edita, setEdita] = useState<AccesoVista | "nuevo" | null>(null), [busca, setBusca] = useState("");
+  const yo = useYo(), de = useDatos<AccesoVista[]>("/asistente/accesos"), cat = useDatos<Catalogo>("/asistente/permisos"), [edita, setEdita] = useState<AccesoVista | "nuevo" | null>(null), [busca, setBusca] = useState(""), [historia, setHistoria] = useState<AccesoVista | null>(null);
   return (
     <Tarjeta titulo="Personas con acceso" accion={configura(yo) && cat.datos && <Boton tono="principal" onClick={() => setEdita("nuevo")}>Dar acceso</Boton>}>
       <p className="mb-3 text-muted">Solo contesta a estos números, completos. Suspender o revocar tiene efecto en el siguiente mensaje.</p>
@@ -21,19 +21,25 @@ export function Accesos() {
           <ul className="mt-3">{ve.map((x) => {
             const a = x.acceso, rol = cat.datos?.roles.find((r) => r.rol === a.rol)?.nombre ?? a.rol, nombre = `${a.nombre} ${a.apellidos}`.trim();
             return <li key={a.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3">
-              <span className="min-w-0"><b className="block break-words">{nombre}</b><span className="text-sm text-muted">{a.telefono} · {rol} · {x.efectivos.length} permisos · {x.mensajesMes} mensajes este mes · {usd(x.costoMes)}{x.ultimo && ` · último ${cuando(x.ultimo)}`}</span></span>
+              <span className="min-w-0"><b className="block break-words">{nombre}</b><span className="text-sm text-muted">{a.telefono} · {rol} · {x.efectivos.length} permisos · {x.mensajesMes} mensajes este mes · {usd(x.costoMes)}{x.ultimo && ` · último ${cuando(x.ultimo)}`}{a.vence && ` · vence ${a.vence}`}{x.autorizo && x.autorizadoEn && ` · autorizó ${x.autorizo}, ${cuando(x.autorizadoEn)}`}</span></span>
               <span className="flex flex-wrap items-center gap-2">{a.prueba && <Etiqueta>De prueba</Etiqueta>}<Etiqueta tono={x.impide ? "aviso" : "bien"}>{x.impide ? MOTIVOS[x.impide] ?? x.impide : "Activo"}</Etiqueta>
+                <Boton className="small" aria-label={`Historial de ${nombre}`} onClick={() => setHistoria(x)}>Historial</Boton>
                 {configura(yo) && <><Boton className="small" aria-label={`Editar a ${nombre}`} onClick={() => setEdita(x)}>Editar</Boton>
                   {a.estado === "ACTIVO" ? <Orden className="small" aria-label={`Suspender a ${nombre}`} hace={() => api(`/asistente/accesos/${a.id}/estado`, "POST", { estado: "SUSPENDIDO" })} listo="Acceso suspendido">Suspender</Orden> : a.estado !== "REVOCADO" && <Orden className="small" aria-label={`Activar a ${nombre}`} hace={() => api(`/asistente/accesos/${a.id}/estado`, "POST", { estado: "ACTIVO" })} listo="Acceso activo">Activar</Orden>}</>}</span>
             </li>;
           })}</ul>{!ve.length && <Vacio>Nadie coincide.</Vacio>}
         </>;
       }}</Datos>
+      {historia && <Dialogo titulo={`Cambios de ${historia.acceso.nombre}`} alCerrar={() => setHistoria(null)}><Historia id={historia.acceso.id} /></Dialogo>}
       {edita && cat.datos && <Dialogo titulo={edita === "nuevo" ? "Dar acceso" : `Editar a ${edita.acceso.nombre}`} alCerrar={() => setEdita(null)}><Ficha x={edita === "nuevo" ? null : edita.acceso} cat={cat.datos} alListo={() => setEdita(null)} /></Dialogo>}
     </Tarjeta>
   );
 }
 
+function Historia({ id }: { id: number }) {
+  const de = useDatos<{ quien: string; accion: string; detalle: string | null; en: string }[]>(`/asistente/accesos/${id}/historial`, false);
+  return <Datos de={de}>{(xs) => xs.length ? <ul>{xs.map((x, i) => <li key={i} className="border-t border-line py-2.5 break-words"><span className="text-sm text-muted">{cuando(x.en)} · {x.quien}</span><span className="block">{x.accion.replace("ASISTENTE_", "").replaceAll("_", " ").toLowerCase()}{x.detalle && `: ${x.detalle}`}</span></li>)}</ul> : <Vacio>Sin cambios anotados.</Vacio>}</Datos>;
+}
 function Ficha({ x, cat, alListo }: { x: AccesoVista["acceso"] | null; cat: Catalogo; alListo: () => void }) {
   const yo = useYo(), as = useDatos<Asesor[]>("/asesores", false), us = useDatos<Usuario[]>("/usuarios", false), [rol, setRol] = useState(x?.rol ?? "ASESOR"), [suyos, setSuyos] = useState<Record<string, boolean>>(x?.permisos ?? {});
   const elegido = cat.roles.find((r) => r.rol === rol), num = (f: FormData, k: string) => (valor(f, k) === "" ? null : Number(valor(f, k))), opc = (f: FormData, k: string) => valor(f, k) || null;
@@ -53,7 +59,7 @@ function Ficha({ x, cat, alListo }: { x: AccesoVista["acceso"] | null; cat: Cata
         <Campo etiqueta="Oficina"><Entrada name="oficina" maxLength={120} defaultValue={x?.oficina ?? ""} /></Campo><Campo etiqueta="Estado"><Lista name="estado" opciones={ESTADOS_ACCESO} defaultValue={x?.estado ?? "PENDIENTE"} /></Campo>
         <Campo etiqueta="Asesor que le corresponde" ayuda="Sin él no puede ver sus citas ni prospectos."><Lista name="asesorId" vacia="Ninguno" opciones={as.datos.map((a) => [String(a.id), a.nombre])} defaultValue={x?.asesorId ?? ""} /></Campo>
         <Campo etiqueta="Usuario de Salvia" ayuda="Si se le quita la entrada a Salvia, también pierde el asistente."><Lista name="usuarioId" vacia="Ninguno" opciones={us.datos.map((u) => [String(u.id), u.nombre])} defaultValue={x?.usuarioId ?? ""} /></Campo>
-        <Campo etiqueta="Desde el día"><Entrada name="inicia" type="date" defaultValue={x?.inicia ?? ""} /></Campo><Campo etiqueta="Vence el día"><Entrada name="vence" type="date" defaultValue={x?.vence ?? ""} /></Campo>
+        <Campo etiqueta="Desde el día"><Entrada name="inicia" type="date" defaultValue={x?.inicia ?? ""} /></Campo><Campo etiqueta="Vence el día" ayuda={rol === "TEMPORAL" ? "Obligatorio para un usuario temporal." : undefined}><Entrada name="vence" type="date" required={rol === "TEMPORAL"} defaultValue={x?.vence ?? ""} /></Campo>
         <Campo etiqueta="De la hora"><Entrada name="desdeHora" type="time" defaultValue={x?.desdeHora?.slice(0, 5) ?? ""} /></Campo><Campo etiqueta="A la hora"><Entrada name="hastaHora" type="time" defaultValue={x?.hastaHora?.slice(0, 5) ?? ""} /></Campo>
       </div>
       <fieldset><legend className="mb-1">Días</legend><div className="flex flex-wrap gap-x-4">{DIAS_SEMANA.map((d, i) => <Interruptor key={d} name="dias" value={i + 1} defaultChecked={!x || x.dias.includes(i + 1)}>{d}</Interruptor>)}</div></fieldset>
@@ -79,14 +85,18 @@ function Excepciones({ permisos, rol, suyos, alCambiar }: { permisos: Permiso[];
 }
 
 export function Roles() {
-  const yo = useYo(), de = useDatos<Catalogo>("/asistente/permisos"), [cual, setCual] = useState("ASESOR");
-  return <Tarjeta titulo="Roles y permisos"><Datos de={de}>{(c) => {
-    const r = c.roles.find((x) => x.rol === cual) ?? c.roles[0], todo = r.permisos.includes("*");
-    return <><div className="mb-4 max-w-sm"><Campo etiqueta="Rol"><Lista value={r.rol} onChange={(e) => setCual(e.target.value)} opciones={c.roles.map((x) => [x.rol, x.nombre])} /></Campo></div>
+  const yo = useYo(), de = useDatos<Catalogo>("/asistente/permisos"), [cual, setCual] = useState("ASESOR"), [contra, setContra] = useState(""), [nuevo, setNuevo] = useState(false);
+  return <Tarjeta titulo="Roles y permisos" accion={configura(yo) && <Boton onClick={() => setNuevo(true)}>Crear rol</Boton>}><Datos de={de}>{(c) => {
+    const r = c.roles.find((x) => x.rol === cual) ?? c.roles[0], todo = r.permisos.includes("*"), otro = c.roles.find((x) => x.rol === contra && x.rol !== r.rol), tiene = (x: typeof r, k: string) => x.permisos.includes("*") || x.permisos.includes(k), cambia = otro ? c.permisos.filter((p) => tiene(r, p.clave) !== tiene(otro, p.clave)) : [];
+    return <><div className="mb-4 grid gap-4 sm:grid-cols-2"><Campo etiqueta="Rol"><Lista value={r.rol} onChange={(e) => setCual(e.target.value)} opciones={c.roles.map((x) => [x.rol, x.nombre])} /></Campo><Campo etiqueta="Comparar con"><Lista vacia="Ninguno" value={otro?.rol ?? ""} onChange={(e) => setContra(e.target.value)} opciones={c.roles.filter((x) => x.rol !== r.rol).map((x) => [x.rol, x.nombre])} /></Campo></div>
+      {otro && <div className="mb-4 grid gap-4 rounded-[10px] bg-soft px-4 py-3 sm:grid-cols-2">{[[r, otro], [otro, r]].map(([a]) => <div key={a.rol}><b>Solo {a.nombre}</b><p className="text-sm">{cambia.filter((p) => tiene(a, p.clave)).map((p) => p.nombre).join(", ") || "Nada que el otro no tenga"}</p></div>)}</div>}
+      {r.propio && configura(yo) && <div className="mb-4"><Orden className="small" hace={() => api(`/asistente/roles/${r.rol}`, "DELETE")} listo="Rol quitado">Quitar este rol</Orden></div>}
       <Formulario key={r.rol + r.permisos.join()} boton="Guardar rol" listo="Rol guardado" alEnviar={(f) => { if (todo || !configura(yo)) throw new Error("Este rol no se puede cambiar."); const n = (k: string) => (valor(f, k) === "" ? null : Number(valor(f, k))); return api(`/asistente/roles/${r.rol}`, "PUT", { permisos: f.getAll("p"), limiteDia: n("dia"), limiteMes: n("mes"), presupuestoMesUsd: n("gasto") }); }}>
         <p className="text-muted">{todo ? "Siempre tiene todos los permisos." : "Los cambios valen desde el siguiente mensaje para todas las personas con este rol. Lo que no esté marcado queda negado."}</p>
         <fieldset disabled={todo || !configura(yo)} className="grid gap-x-8 gap-y-5 md:grid-cols-2">{grupos(c.permisos).map((g) => <div key={g.grupo}><h3>{g.grupo}</h3>{g.permisos.map((p) => <Interruptor key={p.clave} name="p" value={p.clave} defaultChecked={todo || r.permisos.includes(p.clave)}>{p.nombre}{p.nota && <small className="block text-muted">{p.nota}</small>}</Interruptor>)}</div>)}</fieldset>
         <div className="grid gap-4 sm:grid-cols-3"><Campo etiqueta="Mensajes al día"><Entrada name="dia" type="number" min={0} defaultValue={r.limiteDia ?? ""} /></Campo><Campo etiqueta="Mensajes al mes"><Entrada name="mes" type="number" min={0} defaultValue={r.limiteMes ?? ""} /></Campo><Campo etiqueta="IA al mes, en dólares"><Entrada name="gasto" type="number" min={0} step="0.01" defaultValue={r.presupuestoMesUsd ?? ""} /></Campo></div>
-      </Formulario></>;
+      </Formulario>
+      {nuevo && <Dialogo titulo="Crear rol" alCerrar={() => setNuevo(false)}><Formulario boton="Crear" listo="Rol creado" alListo={() => setNuevo(false)} alEnviar={async (f) => { const x = await api<{ rol: string }>("/asistente/roles", "POST", { nombre: valor(f, "nombre"), como: valor(f, "como") }); setCual(x.rol); }}>
+        <Campo etiqueta="Nombre del rol"><Entrada name="nombre" required minLength={3} maxLength={40} /></Campo><Campo etiqueta="Empieza como"><Lista name="como" opciones={c.roles.filter((x) => !x.permisos.includes("*")).map((x) => [x.rol, x.nombre])} defaultValue="PERSONALIZADO" /></Campo></Formulario></Dialogo>}</>;
   }}</Datos></Tarjeta>;
 }

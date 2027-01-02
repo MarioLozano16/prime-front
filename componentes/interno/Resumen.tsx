@@ -23,12 +23,16 @@ export function Resumen() {
       {!r.encendido && <Aviso>Falta conectar su número de WhatsApp. No recibe ni contesta mensajes; el simulador sí funciona.</Aviso>}
       <Tarjeta titulo="Estado" accion={<span className="flex flex-wrap gap-2"><Etiqueta tono={r.estado === "ACTIVO" ? "bien" : r.estado === "APAGADO" ? "normal" : "aviso"}>{MODOS[r.estado]}</Etiqueta><Etiqueta tono={r.envia ? "bien" : "normal"}>{r.envia ? "Envía respuestas" : "Sin envíos"}</Etiqueta></span>}>
         {r.pruebasFijas && r.estadoPedido === "ACTIVO" && <p className="mb-3">Se pidió activarlo, pero Render lo mantiene en pruebas (INTERNAL_ASSISTANT_TEST_MODE).</p>}
-        {r.faltan.length > 0 && <div className="mb-4"><p className="text-muted">Falta en Render:</p><ul className="ml-5 list-disc">{r.faltan.map((f) => <li key={f} className="break-all">{f}{f === "INTERNAL_ASSISTANT_REPLACES_BOT" && ": el número elegido es el del bot de clientes. Si lo confirma, el bot deja de contestar ahí"}</li>)}</ul></div>}
+        {r.faltan.length > 0 && <div className="mb-4"><p className="text-muted">Falta en Render:</p><ul className="ml-5 list-disc">{r.faltan.map((f) => <li key={f} className="break-all">{f}{f === "INTERNAL_ASSISTANT_SHARED_NUMBER" && ": para usar el mismo número de las fichas. Los botones y respuestas de una ficha siguen con su flujo de siempre"}</li>)}</ul></div>}
         {configura(yo) && <div className="flex flex-wrap gap-2">
           {(Object.keys(PASOS) as Modo[]).filter((m) => m !== r.estadoPedido).map((m) => <Boton key={m} tono={m === "APAGADO" ? "peligro" : "normal"} onClick={() => setPide(m)}>{PASOS[m][0]}</Boton>)}
           {r.enviosPermitidos ? <Boton tono="peligro" onClick={() => setPide("PARAR")}>Detener envíos</Boton> : <Boton onClick={() => setPide("ENVIAR")}>Permitir envíos</Boton>}
         </div>}
       </Tarjeta>
+      <Tarjeta titulo="Conexiones"><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Cifra t="Número" n={r.numero ?? "Sin confirmar"} nota={r.compartido ? "El mismo de las fichas" : undefined} /><Cifra t="WhatsApp de Meta" n={r.meta === "LISTO" ? "Conectado" : r.meta === "APAGADO" ? "Sin encender" : "Llave rechazada"} /><Cifra t="OpenAI" n={r.openai ? "No disponible" : "Disponible"} nota={r.openai ?? undefined} /><Cifra t="Prospectos de 21Online" n={r.prospectos ? cuando(r.prospectos) : "Sin dato"} nota="Última lectura" />
+        <Cifra t="Herramientas" n={`${r.herramientasActivas} de ${r.herramientas}`} nota="encendidas" /><Cifra t="Solicitudes por revisar" n={r.solicitudes} /><Cifra t="Consultas del mes" n={r.mensajesMes} nota={`${r.rechazadosMes} no atendidas`} /><Cifra t="Última actividad" n={r.ultimaActividad ? cuando(r.ultimaActividad) : "Ninguna este mes"} />
+      </div></Tarjeta>
       <Tarjeta titulo="Hoy"><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Cifra t="Mensajes" n={r.mensajesHoy} nota={`${r.personasHoy} personas`} /><Cifra t="Respuestas enviadas" n={r.enviadosHoy} nota={`${r.retenidos} retenidas · ${r.enviosFallidos} fallidas`} /><Cifra t="Números no autorizados" n={r.desconocidosHoy} nota={`${r.bloqueadosHoy} bloqueos por otros motivos`} /><Cifra t="Gasto de IA" n={usd(r.gastoHoy)} nota={`de ${usd(r.topeDia)} al día`} />
         <Cifra t="Gasto del mes" n={usd(r.gastoMes)} nota={`de ${usd(r.topeMes)}`} /><Cifra t="Respuestas sin IA disponible" n={r.sinIaHoy} /><Cifra t="Mensajes con falla" n={r.fallasHoy} /><Cifra t="Inventario leído" n={r.inventario ? cuando(r.inventario) : "Sin dato"} />
