@@ -8,7 +8,7 @@ export const PLANTILLAS: [string, string, string][] = [
   ["visita", "Visita", "Hola, me interesa la propiedad [CLAVE]. ¿Podríamos agendar una visita?"],
   ["publicidad", "Anuncio", "Hola, vi su anuncio de la propiedad [CLAVE] y me gustaría recibir más información."],
 ];
-/** claveGi es la que 21Online ya ligó sola a esta propiedad. Con solo el número no ha ligado a nadie (0 de 7 mensajes reales al 2-ene-2027). */
+/** claveGi es la que muestra su ficha en 21Online o la que 21Online ya ligó sola. Con solo el número no ha ligado a nadie (0 de 7 mensajes reales al 2-ene-2027). */
 export const claveDe = (p: Propiedad) => p.claveGi ?? p.clave21 ?? "";
 /** Todas las claves de las demás, para avisar si el mensaje nombra dos propiedades. */
 export const clavesDe = (ps: Propiedad[], menos: number) => ps.flatMap((p) => (p.id === menos ? [] : [p.clave21, p.claveGi, p.giSinVerificar])).filter((c) => !!c) as string[];
