@@ -3,6 +3,9 @@ export type Cuenta = { total: number; anterior: number | null };
 export type Grupo = { nombre: string; total: number };
 export type Va = "REQUIERE" | "FALLIDA" | "PENDIENTE" | "DESCONOCIDO" | "SUSPENDIDA" | "CONFIRMADA";
 export type Asunto = { nombre: string; nota: string; ruta: string; cuantos: Partial<Record<Va, number>> };
+/** Un pendiente de Dirección. «cierra»: hasta cuándo se le puede contestar libremente por WhatsApp. */
+export type Pendiente = { nivel: "URGENTE" | "ALTA" | "REVISAR"; sobre: string; que: string; quien: string | null; asesor: string | null; dice: string | null; desde: string | null; cierra: string | null; hacer: string; ruta: string | null };
+export const NIVELES: Record<Pendiente["nivel"], [string, "normal" | "aviso" | "alerta"]> = { URGENTE: ["Urgente", "alerta"], ALTA: ["Alta", "aviso"], REVISAR: ["Por revisar", "normal"] };
 /** Primero lo que necesita a alguien. */
 export const VA: Record<Va, [string, "normal" | "aviso" | "alerta" | "bien"]> = { REQUIERE: ["Requiere a alguien", "alerta"], FALLIDA: ["Con falla", "alerta"], PENDIENTE: ["Pendiente", "aviso"], DESCONOCIDO: ["No se sabe", "aviso"], SUSPENDIDA: ["Suspendida", "normal"], CONFIRMADA: ["Confirmada", "bien"] };
 export type Direccion = {

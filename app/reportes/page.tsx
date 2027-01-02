@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useYo } from "@/componentes/Sesion";
-import { Datos, Etiqueta, Orden, Pagina, Tarjeta, Vacio } from "@/componentes/ui";
+import { Aviso, Datos, Etiqueta, Orden, Pagina, Tarjeta, Vacio } from "@/componentes/ui";
 import { api } from "@/lib/api";
 import { cuando, envio, legible, REPORTES } from "@/lib/formato";
 import { configura } from "@/lib/permisos";
@@ -12,6 +12,7 @@ export default function Reportes() {
   const yo = useYo(), de = useDatos<Reporte[]>("/reportes"), envios = useDatos<EnvioReporte[]>("/reportes/envios");
   return (
     <Pagina sobre="Dirección" titulo="Reportes" nota={configura(yo) ? "Generar uno puede tardar medio minuto." : undefined} accion={configura(yo) && <Orden tono="principal" icono="file-text" listo="Reporte generado" hace={() => api("/reportes", "POST")}>Generar ahora</Orden>}>
+      {envios.error && <Aviso>No se pudo leer si los reportes se enviaron: {envios.error}</Aviso>}
       <Datos de={de}>{(xs) => xs.length ? <div className="grid gap-4">{xs.map((r) => (
         <Tarjeta key={r.id} titulo={REPORTES[r.tipo] ?? r.tipo} accion={<Etiqueta>{r.conIa ? "Redactado por la IA" : r.tipo === "MANUAL" ? "Sin IA" : "Automático"}</Etiqueta>}>
           <p className="mb-4 text-muted">Del {cuando(r.desde)} al {cuando(r.hasta)}</p>

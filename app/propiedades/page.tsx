@@ -99,7 +99,7 @@ function Editar({ p, asesores, existentes, alCerrar }: { p: Propiedad | null; as
         <Campo etiqueta="Operación"><Lista name="operacion" required vacia="Elija…" opciones={{ VENTA: "Venta", RENTA: "Renta" }} defaultValue={p?.operacion ?? ""} /></Campo>
         <Campo etiqueta="Estado"><Lista name="estado" required opciones={PROPIEDADES} defaultValue={p?.estado ?? "BORRADOR"} /></Campo>
         <Campo etiqueta="Tipo"><Entrada name="tipo" required maxLength={60} placeholder="Casa, terreno…" defaultValue={p?.tipo} /></Campo>
-        <Campo etiqueta="Precio en pesos"><Entrada name="precio" type="number" inputMode="decimal" required min={0.01} step="0.01" defaultValue={p?.precio} /></Campo>
+        <Campo etiqueta={p?.moneda === "USD" ? "Precio en dólares" : "Precio en pesos"}><Entrada name="precio" type="number" inputMode="decimal" required min={0.01} step="0.01" defaultValue={p?.precio} /></Campo>
       </div>
       <Campo etiqueta="Zona"><Entrada name="zona" required maxLength={120} defaultValue={p?.zona} /></Campo>
       <div className="grid grid-cols-3 gap-3">

@@ -6,13 +6,14 @@ import { avisar, escuchar, leer } from "./vivo";
 /** Datos de la API que se mantienen al día (con «alDia» en falso se piden una sola vez). Si un sondeo falla, se conserva lo último que llegó y se avisa. */
 export function useDatos<T>(ruta: string | null, alDia = true) {
   const [x, poner] = useState<{ ruta: string | null; texto: string; datos: T | null; error: string | null }>({ ruta: null, texto: "", datos: null, error: null });
-  const turno = useRef(0);
+  const turno = useRef(0), visto = useRef(0);       // vale toda respuesta más nueva que la que se ve: si el servidor va lento, no se descartan una tras otra
   const recargar = useCallback(async () => {
     if (!ruta) return;
     const mio = ++turno.current;
     try {
       const datos = await leer<T>(ruta);
-      if (mio !== turno.current) return;
+      if (mio < visto.current) return;
+      visto.current = mio;
       const texto = JSON.stringify(datos);
       poner((a) => (a.ruta === ruta && a.texto === texto && !a.error ? a : { ruta, texto, datos, error: null }));
     } catch (e) {
@@ -22,6 +23,7 @@ export function useDatos<T>(ruta: string | null, alDia = true) {
     }
   }, [ruta]);
   useEffect(() => {
+    visto.current = turno.current + 1;       // lo que se pidió para otra ruta ya no cuenta
     // La primera carga es una petición; el estado cambia cuando responde.
     void Promise.resolve().then(recargar);
     return alDia ? escuchar(recargar) : undefined;

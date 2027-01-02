@@ -62,19 +62,19 @@ export function Marco({ children }: { children: ReactNode }) {
           <div className="mt-3 flex flex-col gap-2"><Orden tono="peligro" icono="log-out" hace={salir}>Salir</Orden></div>
         </Dialogo>
       )}
-      {abre === "pendientes" && <Pendientes sueltos={sueltos} mios={mios} t={t} alCerrar={cerrar} />}
+      {abre === "pendientes" && <Pendientes sueltos={sueltos} mios={mios} leads={leads} t={t} alCerrar={cerrar} />}
       <Notificacion />
     </div>
   );
 }
 
-function Pendientes({ sueltos, mios, t, alCerrar }: { sueltos: Fila[]; mios: Fila[]; t: ReturnType<typeof useDatos<Tablero>>; alCerrar: () => void }) {
+function Pendientes({ sueltos, mios, leads, t, alCerrar }: { sueltos: Fila[]; mios: Fila[]; leads: ReturnType<typeof useDatos<Fila[]>>; t: ReturnType<typeof useDatos<Tablero>>; alCerrar: () => void }) {
   const { yo } = useSesion(), citas = useDatos<CitaVista[]>(`/citas?desde=${hoy()}&hasta=${masDias(hoy(), 6)}`);
   const [todos, setTodos] = useState(false);
   const fila = (k: string, a: string, icono: string, titulo: string, detalle: string) => <Link key={k} href={a} onClick={alCerrar}><Icono n={icono} /><div className="min-w-0 break-words">{titulo}<span>{detalle}</span></div><Icono n="chevron-right" /></Link>;
   return (
     <Dialogo titulo="Pendientes" alCerrar={alCerrar}>
-      <Datos de={t}>{(x) => <Datos de={citas}>{(cs) => {
+      <Datos de={leads}>{() => <Datos de={t}>{(x) => <Datos de={citas}>{(cs) => {
         const xs = [
           ...mios.map((l) => fila(`m${l.id}`, `/bandeja?cliente=${l.id}`, "message-circle-more", l.cliente, l.reparto === "AVISADO" ? "Falta que lo acepte" : "Falta que le escriba")),
           ...cs.filter((c) => c.cita.estado === "PROPUESTA").map((c) => fila(`c${c.cita.id}`, `/agenda?cita=${c.cita.id}&cliente=${c.cita.leadId}`, "calendar-clock", `${c.cliente} · ${dia(c.cita.inicio) === hoy() ? "hoy" : diaCorto(dia(c.cita.inicio))}, ${hora(c.cita.inicio)}`, "Visita por confirmar")),
@@ -87,7 +87,7 @@ function Pendientes({ sueltos, mios, t, alCerrar }: { sueltos: Fila[]; mios: Fil
           {!xs.length && <Vacio>No hay nada pendiente.</Vacio>}
           {dirige(yo) && <Link href="/inteligencia" onClick={alCerrar}><Icono n="sparkles" />Consultar a la IA de Dirección<Icono n="arrow-right" /></Link>}
         </div>;
-      }}</Datos>}</Datos>
+      }}</Datos>}</Datos>}</Datos>
     </Dialogo>
   );
 }

@@ -24,7 +24,7 @@ export default function Monitor() {
         </header>
         {t.datos && (
           <p className="flex flex-wrap gap-x-10 gap-y-2 text-2xl text-muted">
-            <span><b className="text-ink">{t.datos.llegaron}</b> llegaron hoy</span><span><b className="text-ink">{t.datos.atendidos}</b> atendidos</span>
+            <span><b className="text-ink">{t.datos.llegaron}</b> llegaron hoy</span><span><b className="text-ink">{t.datos.atendidos}</b> {t.datos.medibles !== undefined && t.datos.medibles < t.datos.llegaron ? `de ${t.datos.medibles} con contacto registrado` : "atendidos"}</span>
             {de.datos && <span><b className="text-ink">{enReparto(de.datos).length}</b> esperan</span>}{!t.datos.abierto && <span>Oficina cerrada: relojes detenidos</span>}
           </p>
         )}

@@ -4,9 +4,9 @@ import { useState } from "react";
 import { Cifra } from "@/componentes/interno/Resumen";
 import { Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Lista, Pagina, Pestanas, Tarjeta, Vacio } from "@/componentes/ui";
 import { descargar, escribirCsv } from "@/lib/csv";
-import { type Asunto, atrasada, contra, type Direccion as D, type Grupo, PERIODOS, type Por, type Que, type Registro, resumen, TIPOS_21, TRAMOS, type Va, VA } from "@/lib/direccion";
+import { type Asunto, atrasada, contra, type Direccion as D, type Grupo, NIVELES, type Pendiente, PERIODOS, type Por, type Que, type Registro, resumen, TIPOS_21, TRAMOS, type Va, VA } from "@/lib/direccion";
 import type { Resumen as Calidad } from "@/lib/calidad";
-import { cuando, dia, diaCorto, hoy, mes } from "@/lib/formato";
+import { cuando, dia, diaCorto, hoy, hace, mes } from "@/lib/formato";
 import type { Cobertura } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 
@@ -26,6 +26,7 @@ export default function Direccion() {
         <Campo etiqueta="Asesora"><Lista vacia="Todas" value={f.asesora} onChange={pon("asesora")} opciones={[["ninguna", "Sin responsable"], ...(d?.equipo ?? []).map((p): [string, string] => [p.llave, p.nombre])]} /></Campo>
         <Campo etiqueta="Operación"><Lista vacia="Todas" value={f.operacion} onChange={pon("operacion")} opciones={{ VENTA: "Venta", RENTA: "Renta" }} /></Campo>
       </div>
+      <Prioridades />
       <Operacion />
       <Pendientes />
       {mal ? <Vacio>La primera fecha debe ir antes que la segunda.</Vacio> : <Datos de={de}>{(x) => <Tablero d={x} abre={(que, titulo) => setAbre({ que, titulo })} />}</Datos>}
@@ -34,6 +35,17 @@ export default function Direccion() {
   );
 }
 
+/** Lo que no puede esperar, en orden. Es lo mismo que contesta Centurionsito a «¿qué necesita mi atención hoy?». */
+function Prioridades() {
+  const de = useDatos<Pendiente[]>("/direccion/prioridades"), [tope, setTope] = useState(8);
+  return <section aria-label="Lo que necesita su atención" className="mb-4"><Tarjeta titulo="Lo que necesita su atención"><Datos de={de}>{(xs) => !xs.length ? <Vacio>No hay nada urgente por ahora.</Vacio> : <>
+    <ul className="divide-y divide-line">{xs.slice(0, tope).map((x, i) => <li key={`${x.sobre}${x.quien}${x.desde}${i}`} className="py-3">
+      <span className="flex flex-wrap items-center gap-2"><Etiqueta tono={NIVELES[x.nivel][1]}>{NIVELES[x.nivel][0]}</Etiqueta>{x.ruta ? <Link className="enlace min-w-0 break-words font-bold" href={x.ruta}>{x.que}</Link> : <b className="min-w-0 break-words">{x.que}</b>}</span>
+      <span className="mt-1 block break-words text-sm">{[x.quien, x.asesor && `Lo atiende ${x.asesor}`, x.desde && hace(x.desde), x.cierra && `Se le puede escribir hasta ${cuando(x.cierra)}`].filter(Boolean).join(" · ")}</span>
+      {x.dice && <span className="block break-words text-sm text-muted">«{x.dice}»</span>}<span className="block break-words text-sm text-muted">{x.hacer}</span></li>)}</ul>
+    {xs.length > tope && <Boton className="mt-3" onClick={() => setTope(xs.length)}>Ver los {n(xs.length)}</Boton>}
+  </>}</Datos></Tarjeta></section>;
+}
 /** Cómo va cada cosa en este momento. Lo que no consta se dice «No se sabe». */
 function Operacion() {
   const de = useDatos<Asunto[]>("/direccion/operacion");

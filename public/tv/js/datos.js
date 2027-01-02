@@ -1,8 +1,8 @@
 /* Conecta la pantalla con Salvia. No dibuja nada del tablero: solo usa PantallaTV (ver pantalla.js).
    Pide lo suyo con la llave de esta televisión, que va en una cookie que aquí no se puede leer. No habla con 21Online. */
 (function () {
-  var T = window.PantallaTV, pedir = window.pedirTV, APP = '4.0', CADA = 15000, REPINTA = 60000, SIN_RED = 15 * 60000;
-  var version = '', datos = null, vistos = null, pintado = 0, fallas = 0, buena = Date.now(), de = null, recibida = '', pendiente = null, reloj, pidiendo = false;
+  var T = window.PantallaTV, pedir = window.pedirTV, APP = '4.0', CADA = 15000, REPINTA = 60000, SIN_RED = 15 * 60000, PISO_VIEJO = 5 * 60000;
+  var version = '', datos = null, vistos = null, pintado = 0, fallas = 0, buena = Date.now(), de = null, recibida = '', pendiente = null, reloj, pidiendo = false, piso = 0;
 
   /* Lo que se ve cuando no debe haber datos: al abrir, en pausa o tras mucho tiempo sin conexión. */
   var tapa = document.body.appendChild(document.createElement('div'));
@@ -38,7 +38,8 @@
       if (r.estado !== 200 || !x.estado) throw new Error('respondió ' + r.estado);
       fallas = 0; buena = Date.now();
       if (x.estado === 'SUSPENDIDA') { vaciar(); return tapar('Pantalla en pausa', 'Se reactiva desde Gestión de televisiones, en Salvia.'); }
-      var v = x.vista; if (x.ahora) T.ahora(x.ahora); T.ambiente(x.ambiente); T.vivos(x.piso);
+      var v = x.vista; if (x.ahora) T.ahora(x.ahora); if (x.ambiente) T.ambiente(x.ambiente);
+      if (x.piso) { T.vivos(x.piso); piso = Date.now(); } else if (Date.now() - piso > PISO_VIEJO) T.vivos(null);       // si una lectura no lo trae se conserva un rato: no se queda la pantalla vacía
       if (v.datos) { pintar(v.datos); version = v.version; } else if (Date.now() - pintado > REPINTA) pintar();
       avisar(v.avisos); de = v.al || de; T.conexion(v.enVivo, de); destapar();
       // Primero se confirma y luego se cumple: así una recarga nunca se repite.
