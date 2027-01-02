@@ -3,23 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pipeline · Century 21 JL Prime</title>
+<title>Prospectos en tiempo real · Century 21 JL Prime</title>
 <meta name="robots" content="noindex">
 <link rel="icon" href="/icono.png">
 <link rel="stylesheet" href="/tv/css/pantalla.css">
 <link rel="stylesheet" href="/tv/css/suave.css">
 </head>
 <body>
+<div id="adorno" aria-hidden="true"><div id="guia"></div><div id="lluvia"></div></div>
 <div id="pantalla">
   <header class="cabecera">
     <div class="marca"><img class="sello" src="/tv/img/logo-sello.png" alt=""><img class="nombre" src="/tv/img/logo-nombre.png" alt="Century 21 JL Prime"></div>
-    <p class="total"><b id="total">0</b> prospectos</p>
-    <p class="aviso-sonido" id="aviso-sonido">Presiona OK para activar el sonido</p>
-    <p class="conexion" id="conexion"></p>
+    <div class="saludo" id="saludo"><span class="glifo" id="glifo"></span><div><p class="saludo-titulo" id="saludo-titulo"></p><p class="saludo-mensaje" id="saludo-mensaje"></p></div></div>
+    <div class="pulso"><p class="conexion" id="conexion"></p><p class="atraso" id="atraso"></p><p class="total"><b id="total">0</b> prospectos</p></div>
     <div class="reloj"><time id="hora"></time><span id="fecha"></span></div>
   </header>
+  <section class="vivo" id="vivo" hidden>
+    <div class="vivo-cabeza"><h1>Tiempo real</h1><p class="hoy"><b id="hoy">0</b> <span id="hoy-texto">hoy</span></p><ul class="cuantos" id="cuantos"></ul></div>
+    <div class="fichas" id="fichas"></div>
+  </section>
   <main class="tablero" id="tablero"></main>
   <aside class="resultados" id="resultados"></aside>
+  <footer class="pie" id="pie"><p class="mensaje" id="mensaje"></p><p class="aviso-sonido" id="aviso-sonido">Presiona OK para activar el sonido</p></footer>
 </div>
 <div class="anuncio" id="anuncio" role="status" aria-live="polite">
   <div class="anuncio-caja">
@@ -31,6 +36,7 @@
 </div>
 <script src="/tv/js/config.js"></script>
 <script src="/tv/js/sonido.js"></script>
+<script src="/tv/js/temas.js"></script>
 <script src="/tv/js/pantalla.js"></script>
 <script src="/tv/js/pedir.js"></script>
 <script src="/tv/js/datos.js"></script>

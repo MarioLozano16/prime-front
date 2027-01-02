@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   icons: { icon: "/icono.png", apple: "/icono.png" },
   robots: { index: false, follow: false },
 };
-export const viewport: Viewport = { themeColor: "#151715", viewportFit: "cover", interactiveWidget: "resizes-content" };
+export const viewport: Viewport = { themeColor: "#151513", viewportFit: "cover", interactiveWidget: "resizes-content" };
 
 // Claro por defecto; el tema guardado se pone antes de pintar, para que no parpadee.
 const TEMA = `try{if(localStorage.getItem("jl-tema")==="oscuro")document.documentElement.dataset.theme="dark"}catch(e){}`;

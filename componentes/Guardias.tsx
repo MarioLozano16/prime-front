@@ -35,7 +35,7 @@ export function Guardias({ asesores }: { asesores: Asesor[] }) {
         {Array.from({ length: 7 }, (_, i) => masDias(desde, i)).map((d) => {
           const xs = gs.filter((g) => g.fecha === d);
           return (
-            <section key={d} className={`panel flex flex-col gap-2 p-4 ${d === hoy() ? "!border-green" : ""}`}>
+            <section key={d} className={`panel flex flex-col gap-2 p-4 ${d === hoy() ? "!border-acento" : ""}`}>
               <h3>{titular(d)}</h3>
               {xs.map((g) => (
                 <div key={g.id} className="rounded-[10px] bg-soft px-3 py-2 text-sm">

@@ -1,5 +1,4 @@
-/* Solo movimiento: en reposo la pantalla es exactamente la del diseño original (pantalla.css no se toca).
-   Únicamente opacity y transform, que la TV mueve sin esfuerzo. */
+/* Solo movimiento. Únicamente opacity y transform, que la TV mueve sin esfuerzo. */
 @keyframes tv-aparece { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tv-sube { from { opacity: 0; transform: translateY(1.4rem); } to { opacity: 1; transform: none; } }
 @keyframes tv-llega { 0% { opacity: 0; transform: translateY(-1.6rem) scale(.96); } 100% { opacity: 1; transform: none; } }
@@ -12,10 +11,23 @@
 .resultados .columna { animation-delay: .48s; } .resultados .columna:nth-child(2) { animation-delay: .56s; } .otros { animation-delay: .64s; }
 
 /* Las tarjetas cambian de página fundiéndose, con un leve desplazamiento. */
-.lista { transition: opacity .5s ease-in-out, transform .5s ease-in-out; }
-.lista.cambiando { transform: translateY(-.6rem); }
+.lista, .fichas { transition: opacity .5s ease-in-out, transform .5s ease-in-out; }
+.lista.cambiando, .fichas.cambiando { transform: translateY(-.6rem); }
 .numero.cambia { animation: tv-sube .7s cubic-bezier(.22, 1, .36, 1); }
-.tarjeta.llega { animation: tv-llega .9s cubic-bezier(.22, 1, .36, 1) backwards; }
+.tarjeta.llega, .ficha.llega { animation: tv-llega .9s cubic-bezier(.22, 1, .36, 1) backwards; }
+
+/* Cambió de estado o de asesor: entra de lado y su franja se enciende dos veces. */
+@keyframes tv-cambia { 0% { opacity: 0; transform: translateX(3rem); } 100% { opacity: 1; transform: none; } }
+@keyframes tv-enciende { 50% { opacity: .35; } }
+.ficha.cambio { animation: tv-cambia .9s cubic-bezier(.22, 1, .36, 1) backwards; } .ficha.cambio .ficha-estado, .ficha.llega .ficha-estado { animation: tv-enciende 1.2s ease-in-out .9s 2; }
+.estado-POR_VENCER .ficha-tiempo b, .estado-DIRECCION .ficha-estado .figura { animation: tv-enciende 2.4s ease-in-out infinite; }
+
+/* Adorno del tema. Lento y pocas piezas. */
+@keyframes tv-baja { 0% { transform: translate3d(0, -6vh, 0) rotate(0); } 50% { transform: translate3d(3rem, 50vh, 0) rotate(170deg); } 100% { transform: translate3d(-1rem, 106vh, 0) rotate(340deg); } }
+@keyframes tv-eleva { 0% { transform: translate3d(0, 106vh, 0); } 50% { transform: translate3d(2.4rem, 50vh, 0); } 100% { transform: translate3d(-1rem, -8vh, 0); } }
+#lluvia .baja { animation: tv-baja 30s linear infinite; } #lluvia .sube { animation: tv-eleva 30s linear infinite; }
+.foco { animation: tv-enciende 5s ease-in-out infinite; }
+.quieta #lluvia { display: none; } .quieta .foco { animation: none; }
 
 /* El aviso crece y se va con calma; su texto entra por partes. */
 .anuncio { transition: opacity .55s ease, visibility .55s; }
@@ -29,4 +41,4 @@
 #tapa div { display: flex; align-items: center; margin-bottom: 5rem; } #tapa img { height: 9rem; } #tapa img + img { height: 6.4rem; margin-left: 2.2rem; }
 #tapa h1 { font-size: 4.4rem; font-weight: 700; } #tapa p { margin-top: 1.4rem; font-size: 2.4rem; color: var(--suave); }
 
-@media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; } #lluvia { display: none; } }

@@ -53,7 +53,7 @@ function Saludo({ valor: guardado }: { valor: string }) {
     <form onSubmit={(e) => { e.preventDefault(); void hacer(() => api("/ajustes/saludo", "PUT", { valor: texto.trim() || "-" })).then(setListo); }}>
       <label className="eq-edit"><span className="eq-panel-title">Mensaje de bienvenida</span><textarea rows={4} maxLength={320} readOnly={!puede} placeholder="Saludo normal del sistema" value={texto} onChange={(e) => { setTexto(e.target.value); setListo(false); }} /></label>
       <div className="eq-footer"><span className="eq-tiny">{texto.length}/320</span>{puede && <button type="submit" className="btn primary small" disabled={ocupado || !cambia}><Icono n="check" t={16} />{ocupado ? "Un momento…" : "Guardar saludo"}</button>}</div>
-      {error && <Aviso>{error}</Aviso>}{listo && !cambia && <p role="status" className="eq-small text-green">Saludo guardado.</p>}
+      {error && <Aviso>{error}</Aviso>}{listo && !cambia && <p role="status" className="eq-small text-acento">Saludo guardado.</p>}
       <p className="eq-hint"><Icono n="message-circle" />Si lo deja vacío se usa el saludo normal. El aviso de privacidad se agrega por separado.</p>
     </form>
   );
@@ -133,7 +133,7 @@ function Registrado({ l }: { l: Fila }) {
   return (
     <section className="border-t border-line p-5" aria-label="Lo que quedó registrado">
       <div className="flex flex-wrap items-center justify-between gap-3"><div><div className="eq-tiny">Lo que quedó registrado</div><h3 className="mt-0.5">{l.cliente}</h3></div><span className="flex flex-wrap gap-1.5"><Etiqueta tono="aviso">{REPARTO[l.reparto]}</Etiqueta><Etiqueta>{l.asesor ?? "Sin asesor"}</Etiqueta></span></div>
-      {queda(l) && <p className="mt-1 text-sm font-semibold text-green">{queda(l)}</p>}
+      {queda(l) && <p className="mt-1 text-sm font-semibold text-acento">{queda(l)}</p>}
       <div className="mt-2">{dato("Etapa", ETAPAS[l.etapa])}{dato("Busca", nombre(TIPOS, l.tipo))}{dato("Zona", l.zona ?? "Por definir")}{dato("Presupuesto", <Dinero n={l.presupuesto} />)}{l.formaPago && dato("Forma de pago", l.formaPago)}{l.plazo && dato("Plazo", l.plazo)}{l.propiedad && dato("Propiedad", l.propiedad)}</div>
       <div className="mt-3 flex flex-wrap gap-2">
         {l.reparto === "AVISADO" && <Orden hace={() => api(`/pruebas/leads/${l.id}/aceptar`, "POST")}>Simular que el asesor acepta</Orden>}

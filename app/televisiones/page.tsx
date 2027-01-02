@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Ambiente } from "@/componentes/Ambiente";
 import { Icono } from "@/componentes/Icono";
 import { Aviso, Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Formulario, Interruptor, notificar, Orden, Pagina, Tarjeta, Vacio, valor } from "@/componentes/ui";
 import { api } from "@/lib/api";
@@ -29,6 +30,7 @@ export default function Gestion() {
           {fuera.length > 0 && <Tarjeta titulo="Desvinculadas" className="mt-4"><Filas xs={fuera} alDia={d.alDia} abrir={setId} /></Tarjeta>}
         </>;
       }}</Datos>
+      <Ambiente />
       {vincula !== null && <Vincular key={vincula} de={vincula} alCerrar={() => setVincula(null)} />}
       {t && <Ficha t={t} alDia={!!de.datos?.alDia} alCerrar={() => setId(null)} />}
     </Pagina>

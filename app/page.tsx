@@ -127,17 +127,17 @@ function Operacion() {
             <Renglon de="De hoy, con contacto registrado">{t.medibles === 0 ? "No se puede saber" : t.medibles !== undefined && t.medibles < t.llegaron ? `${t.atendidos} de ${t.medibles} medibles` : t.atendidos}</Renglon>
             <Renglon de="Esperan respuesta" tono={t.esperan > 0 ? "text-red" : ""}><Link className="enlace !text-inherit" href="/asesores?ver=reparto">{t.esperan} <Icono n="chevron-right" t={15} /></Link></Renglon>
             <Renglon de="Tiempo promedio de respuesta">{t.minutos === null ? "Sin respuestas que medir" : `${t.minutos} min`}</Renglon>
-            <Renglon de="Oficina" tono={t.abierto ? "text-green" : "text-muted"}>{t.abierto ? "Abierta" : "Cerrada: los relojes están detenidos"}</Renglon>
-            <Renglon de="WhatsApp" tono={t.whatsapp ? "text-green" : "text-muted"}>{t.whatsapp ? "Configurado" : "Sin conectar: no salen mensajes"}</Renglon>
-            <Renglon de="Respuestas automáticas" tono={t.bot && t.whatsapp ? "text-green" : "text-muted"}>{!t.bot ? "En pausa" : t.whatsapp ? "Encendidas" : "Encendidas, pero no salen sin WhatsApp"}</Renglon>
-            {(ia.datos || ia.error) && <Renglon de="Agente de IA" tono={ia.datos && estadoAgente(ia.datos).bien ? "text-green" : "text-muted"}>{ia.datos ? estadoAgente(ia.datos).texto : "No se pudo consultar"}</Renglon>}
+            <Renglon de="Oficina" tono={t.abierto ? "text-acento" : "text-muted"}>{t.abierto ? "Abierta" : "Cerrada: los relojes están detenidos"}</Renglon>
+            <Renglon de="WhatsApp" tono={t.whatsapp ? "text-acento" : "text-muted"}>{t.whatsapp ? "Configurado" : "Sin conectar: no salen mensajes"}</Renglon>
+            <Renglon de="Respuestas automáticas" tono={t.bot && t.whatsapp ? "text-acento" : "text-muted"}>{!t.bot ? "En pausa" : t.whatsapp ? "Encendidas" : "Encendidas, pero no salen sin WhatsApp"}</Renglon>
+            {(ia.datos || ia.error) && <Renglon de="Agente de IA" tono={ia.datos && estadoAgente(ia.datos).bien ? "text-acento" : "text-muted"}>{ia.datos ? estadoAgente(ia.datos).texto : "No se pudo consultar"}</Renglon>}
           </section>
           <section className="panel">
             <h2 className="mb-2">Prospectos por etapa</h2>
             <ul>{t.etapas.map((e) => (
               <li key={e.etapa}><Link href={`/clientes?vista=lista&etapa=${e.etapa}`} className="grid min-h-10 grid-cols-[92px_minmax(0,1fr)_auto] items-center gap-3 rounded-lg px-1 text-sm hover:bg-soft">
                 <span>{ETAPAS[e.etapa]}</span>
-                <span aria-hidden="true">{e.total > 0 && <i className="block h-1.5 rounded-full bg-green" style={{ width: `${Math.max(3, (e.total / tope) * 100)}%` }} />}</span>
+                <span aria-hidden="true">{e.total > 0 && <i className="block h-1.5 rounded-full bg-acento" style={{ width: `${Math.max(3, (e.total / tope) * 100)}%` }} />}</span>
                 <span className="text-right tabular-nums">{e.detenidos > 0 && <span className="mr-2 text-[13px] font-semibold text-red">{e.detenidos} {e.detenidos === 1 ? "detenido" : "detenidos"}</span>}<b>{e.total}</b></span>
               </Link></li>
             ))}</ul>

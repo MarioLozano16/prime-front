@@ -5,7 +5,7 @@ import { diaCorto } from "@/lib/formato";
 import type { Resumen } from "@/lib/tipos";
 import { Icono } from "./Icono";
 
-const Degradado = ({ id, fuerza }: { id: string; fuerza: number }) => <defs><linearGradient id={id} x2="0" y2="1"><stop stopColor="var(--green)" stopOpacity={fuerza} /><stop offset="1" stopColor="var(--green)" stopOpacity="0" /></linearGradient></defs>;
+const Degradado = ({ id, fuerza }: { id: string; fuerza: number }) => <defs><linearGradient id={id} x2="0" y2="1"><stop stopColor="var(--acento)" stopOpacity={fuerza} /><stop offset="1" stopColor="var(--acento)" stopOpacity="0" /></linearGradient></defs>;
 const corto = (d: string) => diaCorto(d).replace(".", "");
 const cuantos = (n: number) => `${n} ${n === 1 ? "prospecto" : "prospectos"}`;
 
@@ -17,7 +17,7 @@ export function Kpi({ icono, nombre, de }: { icono: string; nombre: string; de: 
       <span><Icono n={icono} t={17} /> {nombre}</span><b>{de.total.toLocaleString("es-MX")}</b>
       <small>{pct === null ? "Sin datos del periodo anterior"
         : <><strong className={pct < 0 ? "baja" : ""}>{pct !== 0 && <Icono n={pct > 0 ? "arrow-up-right" : "arrow-down-right"} t={14} />}{pct > 0 && "+"}{pct.toLocaleString("es-MX")}%</strong> vs. periodo anterior</>}</small>
-      {de.total > 0 && n > 1 && <svg viewBox="-1 0 98 40" aria-hidden="true"><Degradado id={id} fuerza={0.22} /><path d={`${linea} L96 40H0Z`} fill={`url(#${id})`} /><path d={linea} fill="none" stroke="var(--green)" strokeLinecap="round" strokeWidth="1.6" /></svg>}
+      {de.total > 0 && n > 1 && <svg viewBox="-1 0 98 40" aria-hidden="true"><Degradado id={id} fuerza={0.22} /><path d={`${linea} L96 40H0Z`} fill={`url(#${id})`} /><path d={linea} fill="none" stroke="var(--acento)" strokeLinecap="round" strokeWidth="1.6" /></svg>}
     </div>
   );
 }
@@ -48,10 +48,10 @@ export function PorDia({ dias }: { dias: Resumen["dias"] }) {
           {n > 1 && <>
             <path d={`${linea("actual")} L${der} ${abajo}H${izq}Z`} fill={`url(#${id})`} />
             <path d={linea("anterior")} fill="none" stroke="var(--muted)" strokeWidth="1.7" strokeDasharray="5 6" strokeLinecap="round" />
-            <path d={linea("actual")} fill="none" stroke="var(--green)" strokeWidth="2.6" strokeLinecap="round" />
+            <path d={linea("actual")} fill="none" stroke="var(--acento)" strokeWidth="2.6" strokeLinecap="round" />
           </>}
-          <path d={`M${x(i)} ${y(d.actual) + 6}V${abajo}`} stroke="var(--green)" opacity=".7" strokeDasharray="4 3" />
-          <circle cx={x(i)} cy={y(d.actual)} r="10" fill="#e5c588" opacity=".18" /><circle cx={x(i)} cy={y(d.actual)} r="4.6" stroke="var(--green)" strokeWidth="2.4" fill="#231e14" />
+          <path d={`M${x(i)} ${y(d.actual) + 6}V${abajo}`} stroke="var(--acento)" opacity=".7" strokeDasharray="4 3" />
+          <circle cx={x(i)} cy={y(d.actual)} r="10" fill="#e5c588" opacity=".18" /><circle cx={x(i)} cy={y(d.actual)} r="4.6" stroke="var(--acento)" strokeWidth="2.4" fill="#231e14" />
           <g transform={`translate(${Math.max(0, Math.min(w - ancho, x(i) - ancho / 2))} ${Math.max(2, y(d.actual) - 43)})`}>
             <rect width={ancho} height="27" rx="6" fill="var(--primary)" /><text x={ancho / 2} y="18" fontWeight="600" textAnchor="middle" fill="var(--on-primary)">{corto(d.fecha)} · {cuantos(d.actual)}</text>
           </g>

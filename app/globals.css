@@ -17,7 +17,7 @@
 
 @theme inline {
   --color-bg: var(--bg); --color-panel: var(--panel); --color-soft: var(--soft); --color-ink: var(--text); --color-muted: var(--muted); --color-line: var(--line);
-  --color-green: var(--green); --color-sage: var(--sage); --color-gold: var(--gold); --color-bronze: var(--bronze); --color-sand: var(--sand);
+  --color-acento: var(--acento); --color-tinte: var(--tinte); --color-green: var(--green); --color-sage: var(--sage); --color-gold: var(--gold); --color-bronze: var(--bronze); --color-sand: var(--sand);
   --color-red: var(--red); --color-rose: var(--rose); --color-primary: var(--primary); --color-on-primary: var(--on-primary);
   --font-sans: Hanken, Arial, sans-serif;
 }

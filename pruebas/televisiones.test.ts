@@ -1,8 +1,7 @@
-import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, test } from "vitest";
 import { puedeVer } from "../lib/permisos";
-import { codigo, comoEsta, mide, type Televisor } from "../lib/televisiones";
+import { codigo, comoEsta, diaMes, mide, previa, type Ajustes, type Televisor } from "../lib/televisiones";
 
 const t = (x: Partial<Televisor>) => ({ estado: "ACTIVA", conectada: true, vista_en: "2026-12-30T16:00:00Z", ...x }) as Televisor;
 test("el estado de cada televisión no presume lo que no se sabe", () => {
@@ -13,14 +12,14 @@ test("el código se acomoda como se escriba", () => { expect([codigo("bcdf ghjk"
 test("solo Dirección y Administración gestionan televisiones", () => {
   expect((["ADMIN", "DIRECCION", "OFICINA", "ASESOR", "CONSULTA"] as const).map((rol) => puedeVer("/televisiones", { rol, demo: false }))).toEqual([true, true, false, false, false]); expect(puedeVer("/televisiones", { rol: "ADMIN", demo: true })).toBe(false);
 });
-test("el diseño que entregó la oficina sigue intacto", () => {
-  const h = (f: string) => createHash("sha256").update(readFileSync(`public/tv/${f}`, "utf8").replace(/\r\n/g, "\n")).digest("hex").slice(0, 16);
-  expect(Object.fromEntries(["css/pantalla.css", "js/pantalla.js", "js/sonido.js", "js/config.js"].map((f) => [f, h(f)]))).toMatchInlineSnapshot(`
-    {
-      "css/pantalla.css": "3c4cdecb7911c8ce",
-      "js/config.js": "26d9c82b8e61a86b",
-      "js/pantalla.js": "831c90013627bf57",
-      "js/sonido.js": "9aa931744ba76bcc",
-    }
-  `);
+/** Sustituye a la huella del diseño original: Dirección pidió rediseñar la pantalla el 1 de enero de 2027. */
+test("la televisión sabe vestir todos los temas que Salvia puede mandar y distingue cada estado sin depender del color", () => {
+  const w: Record<string, unknown> = {}; for (const f of ["config", "temas"]) new Function("window", "document", readFileSync(`public/tv/js/${f}.js`, "utf8"))(w, {});
+  const temas = (w.TemasTV as { claves: string[] }).claves, estados = Object.values((w.CONFIG_TV as { estados: Record<string, { nombre: string; figura: string }> }).estados);
+  expect(temas).toEqual(expect.arrayContaining(["normal", "anio_nuevo", "reyes", "san_valentin", "mujer", "primavera", "semana_santa", "nino", "madres", "maestro", "padre", "verano", "patrias", "otono", "halloween", "muertos", "revolucion", "navidad", "fin_de_anio", "aniversario", "cumpleanos", "reconocimiento", "meta", "evento"]));
+  expect([estados.length, new Set(estados.map((e) => e.nombre)).size, new Set(estados.map((e) => e.figura)).size]).toEqual([10, 10, 10]);
+});
+test("la vista previa va después del «#» y no lleva lo vacío", () => {
+  const a = { modo: "AUTO", tema: null, hasta: null, titulo: null, mensaje: null, intensidad: "MEDIA", animaciones: false, mensajes: ["Hola & adiós"], oculta: [], fiestas: {}, eventos: [] } as Ajustes;
+  expect(previa(a, { tema: "navidad", titulo: "¡Feliz Navidad!" })).toBe("/tv#previa=navidad&titulo=%C2%A1Feliz%20Navidad!&intensidad=MEDIA&animaciones=no&mensajes=Hola%20%26%20adi%C3%B3s"); expect([diaMes("01-04"), diaMes("2027-03-28")]).toEqual(["4 de enero", "28 de marzo"]);
 });

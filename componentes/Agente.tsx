@@ -27,7 +27,7 @@ function Paso({ x }: { x: Accion }) {
     <li>
       <details>
         <summary className="flex min-h-10 items-center justify-between gap-3 text-sm">
-          <span className={x.ok ? "" : "font-semibold text-red"}>{herramienta(x.herramienta)}{!x.ok && ": no se pudo"}</span><span className="flex-none font-semibold text-green">Ver</span>
+          <span className={x.ok ? "" : "font-semibold text-red"}>{herramienta(x.herramienta)}{!x.ok && ": no se pudo"}</span><span className="flex-none font-semibold text-acento">Ver</span>
         </summary>
         <div className="mb-2 rounded-[10px] bg-soft px-4 py-3 text-[13px]">
           {datos.map(([k, v]) => <p key={k} className="break-words"><span className="text-muted">{legible(k)}:</span> {enTexto(v)}</p>)}
