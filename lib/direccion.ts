@@ -1,6 +1,10 @@
 /** Lo que entrega /api/v1/direccion. «anterior» es el mismo tramo del periodo pasado; vacío si entonces no había registros. */
 export type Cuenta = { total: number; anterior: number | null };
 export type Grupo = { nombre: string; total: number };
+export type Va = "REQUIERE" | "FALLIDA" | "PENDIENTE" | "DESCONOCIDO" | "SUSPENDIDA" | "CONFIRMADA";
+export type Asunto = { nombre: string; nota: string; ruta: string; cuantos: Partial<Record<Va, number>> };
+/** Primero lo que necesita a alguien. */
+export const VA: Record<Va, [string, "normal" | "aviso" | "alerta" | "bien"]> = { REQUIERE: ["Requiere a alguien", "alerta"], FALLIDA: ["Con falla", "alerta"], PENDIENTE: ["Pendiente", "aviso"], DESCONOCIDO: ["No se sabe", "aviso"], SUSPENDIDA: ["Suspendida", "normal"], CONFIRMADA: ["Confirmada", "bien"] };
 export type Direccion = {
   por: Por; desde: string; hasta: string; ahora: string; registrosDesde: string | null; filtrado: boolean; tramo: "DAYS" | "WEEKS" | "MONTHS"; prospectos: Cuenta; clientesNuevos: Cuenta; clientes: number;
   yaTenianRegistro: number; sinTelefono: number; sinPropiedad: number; sinMedio: number; abiertos: number; sinResponsable: number;

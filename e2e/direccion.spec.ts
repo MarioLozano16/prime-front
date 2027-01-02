@@ -14,6 +14,11 @@ test("Dirección: ve lo registrado, compara lo mismo y no presume lo que no mide
   await page.getByRole("button", { name: "Este mes" }).click(); await expect.poll(() => w.pedidos.filter((p) => p.ruta === "/direccion").at(-1)?.busca).toBe("?por=mes");
   for (const width of [360, 1280]) { await page.setViewportSize({ width, height: 800 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0); if (process.env.FOTOS) await page.screenshot({ path: `${process.env.FOTOS}/direccion-${width}.png`, fullPage: true }); }
 });
+test("Dirección: cómo va la operación, y lo que no consta se dice", async ({ page }) => {
+  const { w } = await montar(page); w.extra["GET /direccion"] = () => ({ cuerpo: D }); w.extra["GET /direccion/operacion"] = () => ({ cuerpo: [{ nombre: "Fichas a asesores", nota: "Últimas 24 horas", ruta: "/inteligencia/piloto", cuantos: { CONFIRMADA: 4, DESCONOCIDO: 1, REQUIERE: 2 } }, { nombre: "Órdenes del robot", nota: "Nada abierto", ruta: "/asignaciones", cuantos: {} }] }); await page.goto("/direccion");
+  const x = page.getByRole("region", { name: "Cómo va la operación" }); await expect(x.locator(".etq")).toHaveText(["Requiere a alguien: 2", "No se sabe: 1", "Confirmada: 4"]); await expect(x.getByText("Nada por ahora")).toBeVisible(); await expect(x.getByRole("link", { name: "Fichas a asesores" })).toHaveAttribute("href", "/inteligencia/piloto");
+  await page.setViewportSize({ width: 360, height: 800 }); expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
 test("Dirección: Gerencia y asesoras no la ven ni la piden", async ({ page }) => { const { w } = await montar(page, { rol: "OFICINA" }); await page.goto("/direccion"); await expect(page.getByText("No tiene permiso")).toBeVisible(); expect(w.pedidos.some((p) => p.ruta === "/direccion")).toBe(false); });
 test("Propiedades: más datos de 21Online y filtro por captador", async ({ page }) => {
   const { w } = await montar(page); const p = w.propiedades[0]; w.extra[`GET /propiedades/${p.id}/21online`] = () => ({ cuerpo: [{ nombre: "Amenidades", valor: "Alberca, Gimnasio" }] }); await page.goto("/propiedades");

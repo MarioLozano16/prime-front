@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Cifra } from "@/componentes/interno/Resumen";
 import { Boton, Campo, Datos, Dialogo, Entrada, Etiqueta, Lista, Pagina, Pestanas, Tarjeta, Vacio } from "@/componentes/ui";
 import { descargar, escribirCsv } from "@/lib/csv";
-import { atrasada, contra, type Direccion as D, type Grupo, PERIODOS, type Por, type Que, type Registro, resumen, TIPOS_21, TRAMOS } from "@/lib/direccion";
+import { type Asunto, atrasada, contra, type Direccion as D, type Grupo, PERIODOS, type Por, type Que, type Registro, resumen, TIPOS_21, TRAMOS, type Va, VA } from "@/lib/direccion";
 import type { Resumen as Calidad } from "@/lib/calidad";
 import { cuando, dia, diaCorto, hoy, mes } from "@/lib/formato";
 import type { Cobertura } from "@/lib/tipos";
@@ -26,6 +26,7 @@ export default function Direccion() {
         <Campo etiqueta="Asesora"><Lista vacia="Todas" value={f.asesora} onChange={pon("asesora")} opciones={[["ninguna", "Sin responsable"], ...(d?.equipo ?? []).map((p): [string, string] => [p.llave, p.nombre])]} /></Campo>
         <Campo etiqueta="Operación"><Lista vacia="Todas" value={f.operacion} onChange={pon("operacion")} opciones={{ VENTA: "Venta", RENTA: "Renta" }} /></Campo>
       </div>
+      <Operacion />
       <Pendientes />
       {mal ? <Vacio>La primera fecha debe ir antes que la segunda.</Vacio> : <Datos de={de}>{(x) => <Tablero d={x} abre={(que, titulo) => setAbre({ que, titulo })} />}</Datos>}
       {abre && <Registros q={q} {...abre} alCerrar={() => setAbre(null)} />}
@@ -33,6 +34,13 @@ export default function Direccion() {
   );
 }
 
+/** Cómo va cada cosa en este momento. Lo que no consta se dice «No se sabe». */
+function Operacion() {
+  const de = useDatos<Asunto[]>("/direccion/operacion");
+  return <section aria-label="Cómo va la operación" className="mb-4"><Tarjeta titulo="Cómo va la operación"><Datos de={de}>{(xs) => <ul className="divide-y divide-line">{xs.map((x) => { const hay = (Object.keys(VA) as Va[]).filter((k) => x.cuantos[k]); return <li key={x.nombre} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3">
+    <span className="min-w-0 flex-1 basis-60"><Link className="enlace font-bold" href={x.ruta}>{x.nombre}</Link><span className="block break-words text-sm text-muted">{x.nota}</span></span>
+    <span className="flex flex-wrap gap-2">{hay.length ? hay.map((k) => <Etiqueta key={k} tono={VA[k][1]}>{VA[k][0]}: {n(x.cuantos[k]!)}</Etiqueta>) : <span className="text-sm text-muted">Nada por ahora</span>}</span></li>; })}</ul>}</Datos></Tarjeta></section>;
+}
 /** Lo que alguien tiene que resolver, sin importar el periodo. Si una parte no responde, las demás se ven. */
 function Pendientes() {
   const c = useDatos<Calidad>("/calidad/resumen"), g = useDatos<Cobertura>(`/guardias/cobertura?desde=${hoy()}&hasta=${hoy()}`), k = useDatos<{ clientes: number }>("/coincidencias/pendientes"), mes = g.datos?.proximos.find((p) => p.dias === 30), faltan = mes ? mes.incompletos + mes.vacios : 0;
