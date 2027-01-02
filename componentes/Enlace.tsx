@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { enlace, llevaLiga, mensaje, PLANTILLAS, problema, sinEnlace } from "@/lib/enlaces";
+import { claveDe, enlace, llevaLiga, mensaje, PLANTILLAS, problema, sinEnlace } from "@/lib/enlaces";
 import type { Propiedad } from "@/lib/tipos";
 import { useDatos } from "@/lib/usar";
 import qrcode from "@/public/tv/js/qrcode.js";
@@ -22,7 +22,7 @@ function Codigo({ url, clave }: { url: string; clave: string }) {
 }
 /** El enlace de WhatsApp de una propiedad. No manda nada: solo prepara lo que escribirá el cliente. */
 export function Enlace({ p, claves, captador }: { p: Propiedad; claves: string[]; captador?: string }) {
-  const de = useDatos<{ numero?: string }>("/propiedades/whatsapp", false), no = sinEnlace(p), clave = p.clave21 ?? "";
+  const de = useDatos<{ numero?: string }>("/propiedades/whatsapp", false), no = sinEnlace(p), clave = claveDe(p);
   const [plantilla, setPlantilla] = useState(p.operacion === "RENTA" ? "renta" : "consulta"), [liga, setLiga] = useState(llevaLiga(clave)), ficha = p.fichaUrl?.startsWith("https://") ? p.fichaUrl : null, base = mensaje(plantilla, clave, liga ? ficha : null), [suyo, setSuyo] = useState<string | null>(null), texto = suyo ?? base;
   if (no) return <Aviso>{no}</Aviso>;
   const mal = problema(texto, clave, claves);
@@ -35,6 +35,7 @@ export function Enlace({ p, claves, captador }: { p: Propiedad; claves: string[]
       {ficha && <Interruptor checked={liga} onChange={(e) => { setLiga(e.target.checked); setSuyo(null); }}>Agregar la liga de la ficha</Interruptor>}
       <Campo etiqueta="Mensaje que enviará el cliente" ayuda="Lo pueden cambiar, pero la clave se queda. Una sola propiedad por mensaje."><Area rows={4} maxLength={600} value={texto} onChange={(e) => setSuyo(e.target.value)} /></Campo>
       {suyo !== null && <Boton className="self-start" onClick={() => setSuyo(null)}><Icono n="rotate-ccw" t={16} />Volver al mensaje sugerido</Boton>}
+      {!p.claveGi && <Aviso>Clave sin verificar: 21Online todavía no ha ligado a nadie con ella, así que no se garantiza que el cliente le llegue a quien captó la propiedad.{p.giSinVerificar && ` Un anuncio dice que es la ${p.giSinVerificar}; compruébenla en 21Online antes de usarla.`}</Aviso>}
       {mal ? <Aviso>{mal}</Aviso> : <>
         <p className="break-all rounded-[10px] bg-soft px-4 py-3 text-sm" aria-label="Enlace de WhatsApp">{url}</p>
         <div className="flex flex-wrap gap-2"><Boton tono="principal" onClick={() => copiar(url, "Enlace copiado")}>Copiar enlace</Boton><Boton onClick={() => copiar(texto, "Mensaje copiado")}>Copiar mensaje</Boton><a className={claseBoton()} href={url} target="_blank" rel="noopener noreferrer">Ver en WhatsApp <Icono n="arrow-up-right" t={16} /></a>

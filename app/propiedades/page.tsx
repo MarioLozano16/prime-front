@@ -10,7 +10,7 @@ import { Area, Aviso, Boton, Campo, claseBoton, Datos, Dialogo, Entrada, Etiquet
 import { api } from "@/lib/api";
 import { COLUMNAS, decodificar, type Renglon, revisar } from "@/lib/csv";
 import { dinero, PROPIEDADES } from "@/lib/formato";
-import { sinEnlace } from "@/lib/enlaces";
+import { clavesDe, sinEnlace } from "@/lib/enlaces";
 import { captura, configura, publicita } from "@/lib/permisos";
 import { extras, filtrarCasas, type FiltroCasas, municipio, SIN_FILTRO } from "@/lib/propiedades";
 import type { Asesor, Propiedad, PropiedadDatos } from "@/lib/tipos";
@@ -23,7 +23,7 @@ function Propiedades() {
   const [ve, setVe] = useState<number | null>(null), [edita, setEdita] = useState<Propiedad | "nueva" | null>(null), [importa, setImporta] = useState<"csv" | "21online" | null>(null);
   const todas = de.datos ?? [], { xs, dudosas, otraMoneda } = filtrarCasas(todas, f), puestos = extras(f);
   const distintos = (v: (p: Propiedad) => string) => [...new Set(todas.map(v))].sort((a, b) => a.localeCompare(b, "es")).map((z) => [z, z]);
-  const vista = todas.find((p) => p.id === ve), captador = (p: Propiedad) => (p.captadorId === null ? undefined : as.datos?.find((a) => a.id === p.captadorId)?.nombre ?? p.captador ?? "Otro asesor"), claves = todas.flatMap((p) => p.clave21 ?? []);
+  const vista = todas.find((p) => p.id === ve), captador = (p: Propiedad) => (p.captadorId === null ? undefined : as.datos?.find((a) => a.id === p.captadorId)?.nombre ?? p.captador ?? "Otro asesor"), claves = vista && clavesDe(todas, vista.id);
   const captan = [...new Map(todas.flatMap((p) => (p.captadorId ? [[String(p.captadorId), captador(p)!] as [string, string]] : [])))].sort((a, b) => a[1].localeCompare(b[1], "es"));
   const limpiar = () => setF(SIN_FILTRO);
   const minimo = (etiqueta: string, k: "recamaras" | "banos" | "autos" | "terreno" | "construccion" | "min" | "max") => <Campo etiqueta={etiqueta}><Entrada type="number" inputMode="numeric" min={0} value={f[k]} onChange={(e) => pon({ [k]: e.target.value })} /></Campo>;
@@ -60,7 +60,7 @@ function Propiedades() {
       <Datos de={de}>{() => <>
         {xs.length && enlaces ? <ul className="panel divide-y divide-line px-4" aria-label="Propiedades y su enlace">{xs.slice(0, limite).map((p) => { const no = sinEnlace(p); return <li key={p.id} className="flex flex-wrap items-center gap-3 py-3">
           <span className="min-w-0 flex-1 basis-60"><b className="block break-words">{p.titulo}</b><span className="block break-words text-sm text-muted">{[p.clave21 ?? p.clave, operacion(p), p.tipo, p.zona, captador(p)].filter(Boolean).join(" · ")}</span>{no && <span className="block text-sm text-muted">{no}</span>}</span>
-          <Etiqueta tono={no ? "aviso" : "bien"}>{no ? "Sin enlace" : "Clave verificada"}</Etiqueta>{p.fichaUrl?.startsWith("https://") && <a href={p.fichaUrl} target="_blank" rel="noopener noreferrer" className={claseBoton()}>Ficha <Icono n="arrow-up-right" t={16} /></a>}{!no && <Boton tono="principal" aria-label={`Enlace y QR de ${p.titulo}`} aria-haspopup="dialog" onClick={() => setVe(p.id)}>Enlace y QR</Boton>}</li>; })}</ul>
+          <Etiqueta tono={no || !p.claveGi ? "aviso" : "bien"}>{no ? "Sin enlace" : p.claveGi ? "Clave verificada" : "Clave sin verificar"}</Etiqueta>{p.fichaUrl?.startsWith("https://") && <a href={p.fichaUrl} target="_blank" rel="noopener noreferrer" className={claseBoton()}>Ficha <Icono n="arrow-up-right" t={16} /></a>}{!no && <Boton tono="principal" aria-label={`Enlace y QR de ${p.titulo}`} aria-haspopup="dialog" onClick={() => setVe(p.id)}>Enlace y QR</Boton>}</li>; })}</ul>
           : xs.length ? <div className="ag-grid">{xs.slice(0, limite).map((p) => (
           <button key={p.id} type="button" className="ag-card" aria-haspopup="dialog" onClick={() => setVe(p.id)}>
             <div className="ag-cover"><Foto p={p} t={44} /><div className="ag-caption"><span className="ag-label">{operacion(p)} &nbsp;·&nbsp; ID {p.clave}</span>{p.estado !== "ACTIVA" && <span className="ag-label estado">{PROPIEDADES[p.estado]}</span>}</div></div>

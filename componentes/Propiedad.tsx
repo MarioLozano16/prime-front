@@ -7,6 +7,7 @@ import { grupo } from "@/lib/embudo";
 import { dia, dinero, PROPIEDADES, rango } from "@/lib/formato";
 import { captura, opera, publicita } from "@/lib/permisos";
 import type { DetallePropiedad, Fila, Propiedad } from "@/lib/tipos";
+import { clavesDe } from "@/lib/enlaces";
 import { useDatos } from "@/lib/usar";
 import { ClientesPara } from "./Coincidencias";
 import { Enlace } from "./Enlace";
@@ -113,7 +114,7 @@ function MasDeLaFicha({ p, alVer }: { p: Propiedad; alVer?: (id: number) => void
 
 export function VerPropiedad({ p, captador = p.captador ?? undefined, claves, enlaza = false, alEditar, alVer, alCerrar }: { p: Propiedad; captador?: string; claves?: string[]; enlaza?: boolean; alEditar?: () => void; alVer?: (id: number) => void; alCerrar: () => void }) {
   const yo = useYo(), leads = useDatos<Fila[]>(publicita(yo) || enlaza ? null : "/leads"), [enlazando, setEnlazando] = useState(enlaza), todas = useDatos<Propiedad[]>(enlazando && !claves ? "/propiedades" : null, false);
-  if (enlazando) return <Dialogo titulo={`Enlace de WhatsApp · ${p.clave21 ?? p.clave}`} alCerrar={alCerrar}><div className="ag-detail"><p className="mb-3 break-words"><b>{p.titulo}</b><span className="muted block text-sm">{p.tipo} · {p.zona}</span></p><Enlace p={p} captador={captador} claves={claves ?? (todas.datos ?? []).flatMap((x) => x.clave21 ?? [])} />{!enlaza && <Boton className="mt-4" onClick={() => setEnlazando(false)}><Icono n="arrow-left" t={16} />Volver a la propiedad</Boton>}</div></Dialogo>;
+  if (enlazando) return <Dialogo titulo={`Enlace de WhatsApp · ${p.clave21 ?? p.clave}`} alCerrar={alCerrar}><div className="ag-detail"><p className="mb-3 break-words"><b>{p.titulo}</b><span className="muted block text-sm">{p.tipo} · {p.zona}</span></p><Enlace p={p} captador={captador} claves={claves ?? clavesDe(todas.datos ?? [], p.id)} />{!enlaza && <Boton className="mt-4" onClick={() => setEnlazando(false)}><Icono n="arrow-left" t={16} />Volver a la propiedad</Boton>}</div></Dialogo>;
   return (
     <Dialogo titulo={p.titulo} alCerrar={alCerrar}>
       <div className="ag-detail">

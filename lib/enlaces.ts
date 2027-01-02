@@ -8,7 +8,11 @@ export const PLANTILLAS: [string, string, string][] = [
   ["visita", "Visita", "Hola, me interesa la propiedad [CLAVE]. ¿Podríamos agendar una visita?"],
   ["publicidad", "Anuncio", "Hola, vi su anuncio de la propiedad [CLAVE] y me gustaría recibir más información."],
 ];
-/** Con clave de solo números se agrega la liga de la ficha: 21Online reconoce las dos y así no depende de una. */
+/** claveGi es la que 21Online ya ligó sola a esta propiedad. Con solo el número no ha ligado a nadie (0 de 7 mensajes reales al 2-ene-2027). */
+export const claveDe = (p: Propiedad) => p.claveGi ?? p.clave21 ?? "";
+/** Todas las claves de las demás, para avisar si el mensaje nombra dos propiedades. */
+export const clavesDe = (ps: Propiedad[], menos: number) => ps.flatMap((p) => (p.id === menos ? [] : [p.clave21, p.claveGi, p.giSinVerificar])).filter((c) => !!c) as string[];
+/** Sin GI se agrega la liga de la ficha, por si ayuda; no está comprobado que 21Online la reconozca. */
 export const llevaLiga = (clave: string) => !/^GI-/i.test(clave);
 export function mensaje(plantilla: string, clave: string, ficha: string | null) {
   const t = (PLANTILLAS.find(([k]) => k === plantilla) ?? PLANTILLAS[0])[2].replace("[CLAVE]", clave);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { enlace, llevaLiga, mensaje, PLANTILLAS, problema, sinEnlace } from "../lib/enlaces";
+import { claveDe, clavesDe, enlace, llevaLiga, mensaje, PLANTILLAS, problema, sinEnlace } from "../lib/enlaces";
 import { opera, publicita, puedeVer } from "../lib/permisos";
 import { avance, CATEGORIAS, conclusiones, csv, deCuantos, explica, type Informe } from "../lib/supervision";
 import type { Propiedad } from "../lib/tipos";
@@ -13,6 +13,10 @@ describe("enlaces de WhatsApp", () => {
   it("las claves de solo números van con la liga de su ficha", () => {
     expect(llevaLiga("700001")).toBe(true); expect(llevaLiga(GI)).toBe(false);
     const t = mensaje("visita", "700001", "https://example.com/propiedad/700001"); expect(t).toContain("\nhttps://example.com/propiedad/700001"); expect(problema(t, "700001", ["700001", "70000"])).toBeNull();
+  });
+  it("usa la GI cuando se conoce y no confunde las dos claves de una misma propiedad", () => {
+    const a = { id: 1, clave21: "700001", claveGi: "GI-1234567" } as Propiedad, b = { id: 2, clave21: "700002" } as Propiedad; expect(claveDe(a)).toBe("GI-1234567"); expect(claveDe(b)).toBe("700002");
+    expect(problema("la GI-1234567 / 700001", "GI-1234567", clavesDe([a, b], 1))).toBeNull(); expect(problema("la 700002 y la GI-1234567", "700002", clavesDe([a, b], 2))).toContain("dos propiedades");
   });
   it("avisa si falta la clave, si hay dos o si la liga está acortada", () => {
     expect(problema("Hola, quiero informes", GI, [])).toContain("ya no tiene la clave"); expect(problema(`Hola, ${GI}9`, GI, [])).toContain("ya no tiene la clave");
